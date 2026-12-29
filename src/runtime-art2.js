@@ -45,6 +45,7 @@ function hero2(sp) {
     if (sp.hat === 'crown') { pg(c, [-hw * 0.36, top + h * 0.02, -hw * 0.4, top - h * 0.13, -hw * 0.18, top - h * 0.05, 0, top - h * 0.16, hw * 0.18, top - h * 0.05, hw * 0.4, top - h * 0.13, hw * 0.36, top + h * 0.02]); fs(c, c2, lit(c2, -0.55), lw); el(c, 0, top - h * 0.04, w * 0.05, w * 0.05); fs(c, '#e5372b'); }
     if (sp.hat === 'helmet') { c.beginPath(); c.moveTo(hx - 3, top + headH * 0.3); c.bezierCurveTo(hx, top - h * 0.16, hx + hw, top - h * 0.16, hx + hw + 3, top + headH * 0.3); c.closePath(); fs(c, c2, lit(c2, -0.55), lw); rr(c, w * 0.1, top - h * 0.03, w * 0.24, h * 0.07, 4); fs(c, '#fff3b0', '#3b4450', lw * 0.7); }
     if (sp.hat === 'pirate') { c.beginPath(); c.moveTo(hx - w * 0.12, top + headH * 0.16); c.quadraticCurveTo(0, top - h * 0.3, hx + hw + w * 0.12, top + headH * 0.16); c.closePath(); fs(c, '#22242c', '#0c0d10', lw); el(c, w * 0.04, top - h * 0.03, w * 0.07, w * 0.07); fs(c, '#f4f1ea'); }
+    if (sp.x) sp.x(c, { w: w, h: h, top: top, headH: headH, hw: hw, hx: hx, by: by, bb: bb, lw: lw, ol: ol, col: col, c2: c2, skin: skin, t: t });
     c.restore();
   };
 }

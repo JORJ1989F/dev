@@ -346,7 +346,7 @@ function placePos(d, wx, wy) {
   if (!snap) return { x: Math.round(wx), y: Math.round(wy), cx: Math.round(wx), cy: Math.round(wy) };
   const cx = Math.floor(wx / grid) * grid, cy = Math.floor(wy / grid) * grid;
   let y = cy + grid / 2;
-  if (SIT.has(d.id)) y = cy + grid - d.h / 2; else if (d.role === 'platform') y = cy + d.h / 2;
+  if (SIT.has(d.id) || d.sit) y = cy + grid - d.h / 2; else if (d.role === 'platform') y = cy + d.h / 2;
   return { x: cx + grid / 2, y: y, cx: cx, cy: cy };
 }
 function tileBox(d, a, b) {

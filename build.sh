@@ -5,10 +5,14 @@ cd "$(dirname "$0")"
 {
   cat src/head.html
   printf '<script id="gds-runtime">\n'
-  cat src/runtime-art.js src/runtime-art2.js src/runtime-data.js src/runtime-play.js src/runtime-tail.js
+  cat src/runtime-art.js src/runtime-art2.js
+  for f in src/runtime-art[3-9]*.js; do [ -f "$f" ] && cat "$f"; done
+  cat src/runtime-data.js
+  for f in src/runtime-data[2-9]*.js; do [ -f "$f" ] && cat "$f"; done
+  cat src/runtime-play.js src/runtime-tail.js
   printf '</script>\n<script id="gds-editor">\n'
   cat src/editor.js
-  [ -f src/editor-more.js ] && cat src/editor-more.js
+  for f in src/editor-more*.js; do [ -f "$f" ] && cat "$f"; done
   printf '</script>\n</body>\n</html>\n'
 } > index.html
 wc -c index.html
