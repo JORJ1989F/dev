@@ -93,6 +93,10 @@ body.playing .side{opacity:.35;pointer-events:none}
 .tile canvas{width:64px;height:48px;display:block;flex:none}
 .tile span{overflow-wrap:anywhere}
 .note{color:var(--dim);font-size:13px;line-height:1.35;margin:0}
+#padCursor{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #101113,inset 0 0 0 2px #101113;pointer-events:none;z-index:6}
+#padCursor::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--amber)}
+#padCursor.down{border-color:var(--amber);width:24px;height:24px;margin:-12px 0 0 -12px}
+#padHelp{color:var(--amber)}
 .cathead{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 0 0;border-top:1px solid var(--line);margin-top:2px}
 .cathead:first-child{border-top:0;margin-top:0;padding-top:0}
 .lrow{display:flex;gap:2px;align-items:stretch}.lrow .item{flex:1;min-width:0}
@@ -254,6 +258,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 
   <footer id="status">
     <span id="hint">Loading</span>
+    <span id="padHelp" hidden>Controller: stick moves the pointer · A place or grab · B cancel · X tool · Y undo · LB RB piece · triggers zoom · Start play</span>
     <span class="ro">X <b id="roX">0</b> Y <b id="roY">0</b></span>
     <span class="ro"><b id="roSel">0</b> selected</span>
     <span class="ro">Stage <b>3840 × 2160</b></span>

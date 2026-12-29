@@ -19,6 +19,8 @@ Open `index.html` in a browser. With GitHub Pages switched on for this repositor
 
 Side view or top-down. Run, jump, double jump, wall jump, dash, glide, ground pound, swim, climb ladders, shoot, swing a sword, or run by itself. Ground can be ice, mud, bouncy, a moving belt, crumbling or breakable. Machines include switches and gates on four channels, levers, timers, coin gates, one-way valves, teleporters, fans, push crates, pits that crates fill, lasers, falling icicles, crushers, mines, cannons and enemy nests. Ten power-ups: shield, speed, magnet, power star, high jump, blaster, jet pack, freeze, double points and extra time. Enemies patrol, fly, hop, charge, chase, swoop or stay and shoot.
 
+A controller works throughout: in the editor it drives a pointer (A places or grabs, B cancels, X changes tool, Y undoes, LB and RB step through the Library, Start plays), and in games it moves, jumps, fires, dashes, pauses and works the menus, with rumble when you are hurt.
+
 Exported games have a title screen, level select with stars and best times, pause and settings (sound, music, picture quality, effects, hearts), and work with keyboard, gamepad and touch.
 
 ## Exports

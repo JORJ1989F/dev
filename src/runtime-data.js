@@ -215,7 +215,7 @@ const GAME_CSS = [
   '.gds-btn{appearance:none;-webkit-appearance:none;min-width:min(max(200px,calc(var(--u)*15)),86%);min-height:48px;padding:calc(var(--u)*.45) calc(var(--u)*1.2);font:700 max(14px,calc(var(--u)*1.1))/1.1 ' + FONT + ';letter-spacing:.08em;text-transform:uppercase;color:#f4f1ea;background:#1b1c1e;border:2px solid #555962;border-radius:0;cursor:pointer;flex:none}',
   '.gds-btn:hover{border-color:#f4f1ea}',
   '.gds-btn.gds-main{background:var(--acc);border-color:var(--acc);color:#141414}',
-  '.gds-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}',
+  '.gds-btn:focus-visible,.gds-pad .gds-btn:focus{outline:3px solid #fff;outline-offset:3px}',
   '.gds-pause{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:48px;height:48px;padding:0;border:2px solid rgba(255,255,255,.55);border-radius:0;background:rgba(12,13,16,.55);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}',
   '.gds-pause i{display:block;width:6px;height:18px;background:#fff}',
   '.gds-pause:focus-visible{outline:3px solid #fff;outline-offset:2px}',
@@ -242,7 +242,7 @@ const GAME_HTML =
   '<h1 data-t="name"></h1><p data-t="levels"></p>' +
   '<button class="gds-btn gds-main" data-act="play" type="button">Play</button><button class="gds-btn" data-act="levels" type="button">Levels</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="full" type="button">Full screen</button>' +
   '<small data-t="keys"></small><small data-t="credits"></small></section>' +
-  '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p>' +
+  '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small>' +
   '<button class="gds-btn gds-main" data-act="resume" type="button">Resume</button><button class="gds-btn" data-act="restart" type="button">Restart level</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="quit" type="button"></button></section>' +
   '<section class="gds-screen" data-screen="settings" hidden><h2>Settings</h2>' +
   '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button>' +

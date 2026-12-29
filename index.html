@@ -93,6 +93,10 @@ body.playing .side{opacity:.35;pointer-events:none}
 .tile canvas{width:64px;height:48px;display:block;flex:none}
 .tile span{overflow-wrap:anywhere}
 .note{color:var(--dim);font-size:13px;line-height:1.35;margin:0}
+#padCursor{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #101113,inset 0 0 0 2px #101113;pointer-events:none;z-index:6}
+#padCursor::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--amber)}
+#padCursor.down{border-color:var(--amber);width:24px;height:24px;margin:-12px 0 0 -12px}
+#padHelp{color:var(--amber)}
 .cathead{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 0 0;border-top:1px solid var(--line);margin-top:2px}
 .cathead:first-child{border-top:0;margin-top:0;padding-top:0}
 .lrow{display:flex;gap:2px;align-items:stretch}.lrow .item{flex:1;min-width:0}
@@ -254,6 +258,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 
   <footer id="status">
     <span id="hint">Loading</span>
+    <span id="padHelp" hidden>Controller: stick moves the pointer · A place or grab · B cancel · X tool · Y undo · LB RB piece · triggers zoom · Start play</span>
     <span class="ro">X <b id="roX">0</b> Y <b id="roY">0</b></span>
     <span class="ro"><b id="roSel">0</b> selected</span>
     <span class="ro">Stage <b>3840 × 2160</b></span>
@@ -2817,7 +2822,7 @@ const GAME_CSS = [
   '.gds-btn{appearance:none;-webkit-appearance:none;min-width:min(max(200px,calc(var(--u)*15)),86%);min-height:48px;padding:calc(var(--u)*.45) calc(var(--u)*1.2);font:700 max(14px,calc(var(--u)*1.1))/1.1 ' + FONT + ';letter-spacing:.08em;text-transform:uppercase;color:#f4f1ea;background:#1b1c1e;border:2px solid #555962;border-radius:0;cursor:pointer;flex:none}',
   '.gds-btn:hover{border-color:#f4f1ea}',
   '.gds-btn.gds-main{background:var(--acc);border-color:var(--acc);color:#141414}',
-  '.gds-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}',
+  '.gds-btn:focus-visible,.gds-pad .gds-btn:focus{outline:3px solid #fff;outline-offset:3px}',
   '.gds-pause{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:48px;height:48px;padding:0;border:2px solid rgba(255,255,255,.55);border-radius:0;background:rgba(12,13,16,.55);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}',
   '.gds-pause i{display:block;width:6px;height:18px;background:#fff}',
   '.gds-pause:focus-visible{outline:3px solid #fff;outline-offset:2px}',
@@ -2844,7 +2849,7 @@ const GAME_HTML =
   '<h1 data-t="name"></h1><p data-t="levels"></p>' +
   '<button class="gds-btn gds-main" data-act="play" type="button">Play</button><button class="gds-btn" data-act="levels" type="button">Levels</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="full" type="button">Full screen</button>' +
   '<small data-t="keys"></small><small data-t="credits"></small></section>' +
-  '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p>' +
+  '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small>' +
   '<button class="gds-btn gds-main" data-act="resume" type="button">Resume</button><button class="gds-btn" data-act="restart" type="button">Restart level</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="quit" type="button"></button></section>' +
   '<section class="gds-screen" data-screen="settings" hidden><h2>Settings</h2>' +
   '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button>' +
@@ -3185,7 +3190,7 @@ function createGame(host, projectIn, opts) {
         if (p.grounded) {
           p.jumping = false;
           const g2 = p.ground;
-          if (p.pounding) { p.pounding = false; if (settings.shake) shake = 0.14; burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 10, 520); sfx('stomp'); if (g2.role === 'breakable') { breakBlock(g2); p.vy = 500; } for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 330 && Math.abs(e.y - p.y) < 200) hitEnemy(e, 1); }
+          if (p.pounding) { p.pounding = false; if (settings.shake) shake = 0.14; rumble(90, 0.5); burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 10, 520); sfx('stomp'); if (g2.role === 'breakable') { breakBlock(g2); p.vy = 500; } for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 330 && Math.abs(e.y - p.y) < 200) hitEnemy(e, 1); }
           else if (g2.p.surface === 'bouncy' && fall > 420) { p.vy = -Math.min(fall * 0.95 + 300, j.v0 * 1.5); p.grounded = false; p.sinceGround = 9; g2.s.squash = 1; sfx('spring'); }
           else if (wasAir && fall > 1500) burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 5, 240);
           if (g2.role === 'crumble' && !(g2.crT > 0)) { g2.crT = clamp(+g2.p.delay || 0.5, 0.05, 10); sfx('crumble'); }
@@ -3225,6 +3230,7 @@ function createGame(host, projectIn, opts) {
     if (!(cheat.god || settings.difficulty === 'relaxed')) lives--;
     hits++; sfx('hurt'); freeze = 0.08;
     if (settings.shake) shake = 0.22;
+    rumble(180, 0.8);
     burst(p.x, clamp(p.y, 0, scene.h), '#ffffff', 12);
     if (lives <= 0) { p.gone = true; ending = 0.9; endKind = 'over'; audio.stopMusic(); sfx('over'); return; }
     p.inv = 1.4; p.climb = false; p.dashT = 0; p.pounding = false;
@@ -3695,7 +3701,7 @@ function createGame(host, projectIn, opts) {
     const onoff = v => v ? 'On' : 'Off';
     const set = (k, v) => { const b = $('[data-set="' + k + '"]'); if (b) b.textContent = v; };
     set('sound', 'Sound: ' + onoff(settings.sound)); set('music', 'Music: ' + onoff(settings.music));
-    set('shake', 'Screen shake: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
+    set('shake', 'Shake and rumble: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
     set('effects', 'Effects: ' + (settings.effects ? 'Full' : 'Simple')); set('difficulty', 'Hearts: ' + ({ relaxed: 'Never run out', normal: 'Normal', hard: 'One only' })[settings.difficulty]);
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
   }
@@ -3713,6 +3719,7 @@ function createGame(host, projectIn, opts) {
     });
   }
   function show(name) {
+    if (padSeen) padHints(true);
     if (name !== 'settings' && name !== 'levels') prevScreen = name;
     screen = name; state = name === 'settings' || name === 'levels' ? state : name;
     if (name === 'levels') fillLevels();
@@ -3813,29 +3820,52 @@ function createGame(host, projectIn, opts) {
     const onLad = side && player && player.climb;
     input.jumpHeld = (onLad ? held.has('Space') || held.has('KeyZ') : JUMP.some(k => held.has(k))) || touch.jump || pad.jump;
   }
-  let padOK = true, padNext = 0;
+  /* Controller. Every connected pad is read together, so an idle second device never blocks the one in your hands.
+     Play: stick or D-pad move, A jump (A fires in top-down), X Y LB or LT fire, B RB or RT dash, Start pause.
+     Menus: stick or D-pad move, A choose, B or Start go back. */
+  let padOK = true, padNext = 0, padDev = null, padSeen = false;
+  function rumble(ms, power) {
+    if (!settings.shake || !padDev) return;
+    try { const v = padDev.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: power, weakMagnitude: power * 0.6 }); } catch (e) {}
+  }
+  function padHints(on) {
+    padSeen = on; root.classList.toggle('gds-pad', on);
+    $$('.gds-padhint').forEach(n => { n.hidden = !on; n.textContent = side ? 'Controller: stick or D-pad to move, A jump, X fire, B or RB dash, Start pause' : 'Controller: stick or D-pad to move, A or X fire, B or RB dash, Start pause'; });
+  }
   function pollPad(now) {
     if (!padOK) return;
-    let g = null;
-    try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i]) { g = gs[i]; break; } } catch (e) { padOK = false; return; }
-    if (!g) { pad.x = pad.y = 0; pad.jump = false; return; }
-    const on = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-    const now2 = { a: on(0), b: on(1), x: on(2), rb: on(5) || on(7), start: on(9), up: on(12) || ay < -0.5, down: on(13) || ay > 0.5 };
+    let list = [];
+    try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected !== false && gs[i].buttons) list.push(gs[i]); } catch (e) { padOK = false; return; }
+    if (!list.length) { pad.x = pad.y = 0; pad.jump = false; pad.was = {}; pad.primed = false; if (padSeen) padHints(false); padDev = null; return; }
+    if (!padSeen) padHints(true);
+    let ax = 0, ay = 0; const down = {};
+    for (const g of list) {
+      const on = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+      const gx = g.axes[0] || 0, gy = g.axes[1] || 0;
+      if (Math.abs(gx) > Math.abs(ax)) ax = gx; if (Math.abs(gy) > Math.abs(ay)) ay = gy;
+      for (const m of [['a', 0], ['b', 1], ['x', 2], ['x', 3], ['x', 4], ['x', 6], ['b', 5], ['b', 7], ['start', 9], ['du', 12], ['dd', 13], ['dl', 14], ['dr', 15]]) if (on(m[1])) { down[m[0]] = true; padDev = g; }
+      if (Math.abs(gx) > 0.3 || Math.abs(gy) > 0.3) padDev = g;
+    }
+    if (!padDev) padDev = list[0];
+    const now2 = { a: !!down.a, b: !!down.b, x: !!down.x, start: !!down.start, up: !!down.du || ay < -0.5, down: !!down.dd || ay > 0.5, left: !!down.dl || ax < -0.5, right: !!down.dr || ax > 0.5 };
+    if (!pad.primed) { pad.primed = true; pad.was = now2; return; }          // a button already held when the game starts is not a new press
     const hit = k => now2[k] && !pad.was[k];
     if (state === 'play') {
-      pad.x = on(14) ? -1 : on(15) ? 1 : Math.abs(ax) > 0.3 ? ax : 0;
-      pad.y = on(12) ? -1 : on(13) ? 1 : Math.abs(ay) > 0.3 ? ay : 0;
+      pad.x = down.dl ? -1 : down.dr ? 1 : Math.abs(ax) > 0.3 ? ax : 0;
+      pad.y = down.du ? -1 : down.dd ? 1 : Math.abs(ay) > 0.3 ? ay : 0;
       pad.jump = now2.a;
+      if (hit('a')) audio.wake();
       if (hit('a') && side) pressJump();
       if (hit('x') || (hit('a') && !side)) fire();
-      if ((hit('b') || hit('rb')) && player) player.wantDash = true;
+      if (hit('b') && player) player.wantDash = true;
       if (hit('start')) pause();
     } else if (screen) {
       pad.x = pad.y = 0; pad.jump = false;
-      if ((now2.up || now2.down) && now > padNext) { moveFocus(now2.down ? 1 : -1); padNext = now + 220; }
-      if (!now2.up && !now2.down) padNext = 0;
-      if (hit('a') && document.activeElement && root.contains(document.activeElement)) document.activeElement.click();
-      if (hit('b') || hit('start')) { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); }
+      const dir = now2.down || now2.right ? 1 : now2.up || now2.left ? -1 : 0;
+      if (dir && now > padNext) { moveFocus(dir); padNext = now + (padNext ? 150 : 320); }
+      if (!dir) padNext = 0;
+      if (hit('a')) { audio.wake(); const f = document.activeElement; if (f && root.contains(f) && f.tagName === 'BUTTON') f.click(); else moveFocus(1); }
+      if (hit('b') || hit('start')) { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); else if (hit('start') && document.activeElement && root.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') document.activeElement.click(); }
     }
     pad.was = now2;
   }
@@ -5344,7 +5374,8 @@ async function exportPanorama() {
 function shortcutsDialog() {
   const keys = h('div', { class: 'keys' });
   for (const k of [['V  B  E  C  H', 'Select, draw, erase, paint, pan'], ['Scroll', 'Zoom in and out'], ['Space + drag', 'Move the view'], ['Arrow keys', 'Nudge the selection (Shift: 1 pixel)'], ['Shift + drag', 'With the draw tool: fill a box with the piece'], ['Alt + drag', 'Drag a copy'], ['Ctrl+D  Ctrl+C  Ctrl+V', 'Duplicate, copy, paste'], ['Ctrl+A', 'Select everything'], ['Ctrl+Z  Ctrl+Shift+Z', 'Undo, redo'], ['Delete', 'Remove'], ['R  M', 'Turn a quarter, flip'], ['[  ]', 'Send back, bring forward'], ['I', 'Pick up the piece under the pointer'], ['G', 'Snap on or off'], ['F  1', 'Fit level, true 4K size'], ['L', 'Live preview on or off'], ['Tab', 'Hide or show the side panels'], ['P', 'Play from the pointer or selection'], ['Ctrl+Enter', 'Play or stop'], ['Ctrl+S', 'Save the project file'], ['?', 'This list']]) keys.appendChild(h('kbd', { text: k[0] })), keys.appendChild(h('span', { text: k[1] }));
-  dialog('Keyboard shortcuts', [keys, h('p', { text: 'In a game: arrows or A D to move, Space to jump, Shift to dash, X for the blaster or sword, Up and Down on ladders, Esc to pause.' })]);
+  dialog('Keyboard shortcuts', [keys, h('p', { text: 'In a game: arrows or A D to move, Space to jump, Shift to dash, X for the blaster or sword, Up and Down on ladders, Esc to pause.' }),
+    h('p', { text: 'Controller in the editor: left stick or D-pad moves a pointer, A places or grabs, B cancels, X changes tool, Y undoes, LB and RB step through the Library, right stick pans, triggers zoom, Start plays, Back opens the File menu, pressing the left stick deletes. In a game: stick or D-pad to move, A jump, X fire, B or RB dash, Start pause.' })]);
 }
 
 /* =====================================================================
@@ -5439,6 +5470,81 @@ function newGameDialog() {
       card('Empty level', 'One 4K screen with ground, a hero and a finish flag.', tplEmpty, 'Empty level with ground, a robot and a flag. Pick pieces in the Library to build.'))
   ], [['Cancel']]);
 }
+
+/* =====================================================================
+   CONTROLLER IN THE EDITOR
+   Left stick or D-pad moves a pointer over the stage. A is the mouse button (place, grab, drag).
+   B cancel, X next tool, Y undo, LB and RB step through the Library, right stick pans,
+   triggers zoom, Start plays, Back opens the File menu, press the left stick to delete.
+   In a menu or dialog: stick or D-pad moves, A chooses, B closes.
+   During a play-test the game reads the controller itself.
+   ===================================================================== */
+const padEd = { x: 0, y: 0, was: {}, on: false, down: false, t: 0, rep: 0 };
+const padCur = h('div', { id: 'padCursor', hidden: true, 'aria-hidden': 'true' }); wrap.appendChild(padCur);
+function padEvt(type, pressed) {
+  const r = stage.getBoundingClientRect();
+  stage.dispatchEvent(new PointerEvent(type, { clientX: r.left + padEd.x, clientY: r.top + padEd.y, pointerId: 77, pointerType: 'mouse', button: 0, buttons: pressed ? 1 : 0, bubbles: true, isPrimary: true }));
+}
+function padStepPiece(d) {
+  const tiles = Array.prototype.slice.call(document.querySelectorAll('#libGrid .tile')); if (!tiles.length) return;
+  let i = tiles.findIndex(t => t.dataset.a === armed); i = (i < 0 ? 0 : i + d + tiles.length) % tiles.length;
+  arm(tiles[i].dataset.a); renderLibrary(); const el2 = document.querySelector('#libGrid .tile.on'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'nearest' });
+  toast(defOf(armed).name);
+}
+function padEditor(now) {
+  requestAnimationFrame(padEditor);
+  let list = [];
+  try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected !== false && gs[i].buttons) list.push(gs[i]); } catch (e) { return; }
+  const dt = Math.min(0.05, (now - (padEd.t || now)) / 1000); padEd.t = now;
+  if (!list.length) { if (padEd.on) { padEd.on = false; padCur.hidden = true; $('padHelp').hidden = true; } return; }
+  let ax = 0, ay = 0, rx = 0, ry = 0; const d = {};
+  for (const g of list) {
+    const on = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5)), big = (a, b) => Math.abs(b) > Math.abs(a) ? b : a;
+    ax = big(ax, g.axes[0] || 0); ay = big(ay, g.axes[1] || 0); rx = big(rx, g.axes[2] || 0); ry = big(ry, g.axes[3] || 0);
+    ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'ls', 'rs', 'du', 'dd', 'dl', 'dr'].forEach((k, i) => { if (on(i)) d[k] = true; });
+  }
+  const hit = k => d[k] && !padEd.was[k];
+  if (!padEd.on) { padEd.on = true; padEd.x = wrap.clientWidth / 2; padEd.y = wrap.clientHeight / 2; $('padHelp').hidden = false; toast('Controller connected. A places or grabs, Start plays.', 4000); }
+  if (game) { padCur.hidden = true; if (padEd.down) { padEd.down = false; } padEd.was = d; return; }          // the game has the controller
+  const over = menuEl || (!$('veil').hidden ? $('dlg') : null);
+  if (over) {
+    padCur.hidden = true;
+    const items = Array.prototype.slice.call(over.querySelectorAll('button,select,input,textarea,[role=menuitem]')).filter(n => !n.disabled && n.offsetParent !== null);
+    const dir = d.dd || d.dr || ay > 0.5 || ax > 0.5 ? 1 : d.du || d.dl || ay < -0.5 || ax < -0.5 ? -1 : 0;
+    if (dir && now > padEd.rep) { const i = items.indexOf(document.activeElement); const n = items[(i < 0 ? (dir > 0 ? 0 : items.length - 1) : i + dir + items.length) % items.length]; if (n) n.focus(); padEd.rep = now + (padEd.rep ? 160 : 340); }
+    if (!dir) padEd.rep = 0;
+    if (hit('a')) { const f = document.activeElement; if (f && over.contains(f)) f.click(); else if (items[0]) items[0].focus(); }
+    if (hit('b') || hit('back')) { if (menuEl) closeMenu(); else closeDialog(); }
+    padEd.was = d; return;
+  }
+  padCur.hidden = false;
+  let moved = false;
+  const mag = Math.hypot(ax, ay);
+  if (mag > 0.2) { const sp = 1100 * mag * mag * dt / mag; padEd.x += ax * sp; padEd.y += ay * sp; moved = true; }
+  const sx = d.dr ? 1 : d.dl ? -1 : 0, sy = d.dd ? 1 : d.du ? -1 : 0;
+  if ((sx || sy) && now > padEd.rep) { const st = Math.max(6, grid * view.z); padEd.x += sx * st; padEd.y += sy * st; moved = true; padEd.rep = now + (padEd.rep ? 90 : 300); }
+  if (!sx && !sy) padEd.rep = 0;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  for (const e of [['x', W], ['y', H]]) { const v = padEd[e[0]]; if (v < 24) { view[e[0]] -= (24 - v) / view.z; padEd[e[0]] = 24; redraw(); } else if (v > e[1] - 24) { view[e[0]] += (v - e[1] + 24) / view.z; padEd[e[0]] = e[1] - 24; redraw(); } }
+  if (Math.hypot(rx, ry) > 0.25) { view.x += rx * 1400 * dt / view.z; view.y += ry * 1400 * dt / view.z; redraw(); moved = true; }
+  if (d.rt) { zoomAt(1 + dt * 1.6, padEd.x, padEd.y); moved = true; }
+  if (d.lt) { zoomAt(1 - dt * 1.4, padEd.x, padEd.y); moved = true; }
+  padCur.style.transform = 'translate(' + Math.round(padEd.x) + 'px,' + Math.round(padEd.y) + 'px)'; padCur.classList.toggle('down', !!d.a);
+  if (hit('a')) { padEvt('pointerdown', true); padEd.down = true; }
+  else if (moved) padEvt('pointermove', padEd.down);
+  if (!d.a && padEd.down) { padEvt('pointerup', false); padEd.down = false; }
+  if (hit('b')) { if (tool !== 'select') setTool('select'); else if (sel.size) { sel.clear(); selChanged(); } }
+  if (hit('x')) setTool(tool === 'select' ? 'draw' : tool === 'draw' ? 'erase' : tool === 'erase' ? 'paint' : 'select');
+  if (hit('y')) undo();
+  if (hit('lb')) padStepPiece(-1);
+  if (hit('rb')) padStepPiece(1);
+  if (hit('ls')) del();
+  if (hit('rs')) frameAll();
+  if (hit('back')) $('fileBtn').click();
+  if (hit('start')) togglePlay();
+  padEd.was = d;
+}
+requestAnimationFrame(padEditor);
 
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.

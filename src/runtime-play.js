@@ -285,7 +285,7 @@ function createGame(host, projectIn, opts) {
         if (p.grounded) {
           p.jumping = false;
           const g2 = p.ground;
-          if (p.pounding) { p.pounding = false; if (settings.shake) shake = 0.14; burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 10, 520); sfx('stomp'); if (g2.role === 'breakable') { breakBlock(g2); p.vy = 500; } for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 330 && Math.abs(e.y - p.y) < 200) hitEnemy(e, 1); }
+          if (p.pounding) { p.pounding = false; if (settings.shake) shake = 0.14; rumble(90, 0.5); burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 10, 520); sfx('stomp'); if (g2.role === 'breakable') { breakBlock(g2); p.vy = 500; } for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 330 && Math.abs(e.y - p.y) < 200) hitEnemy(e, 1); }
           else if (g2.p.surface === 'bouncy' && fall > 420) { p.vy = -Math.min(fall * 0.95 + 300, j.v0 * 1.5); p.grounded = false; p.sinceGround = 9; g2.s.squash = 1; sfx('spring'); }
           else if (wasAir && fall > 1500) burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 5, 240);
           if (g2.role === 'crumble' && !(g2.crT > 0)) { g2.crT = clamp(+g2.p.delay || 0.5, 0.05, 10); sfx('crumble'); }
@@ -325,6 +325,7 @@ function createGame(host, projectIn, opts) {
     if (!(cheat.god || settings.difficulty === 'relaxed')) lives--;
     hits++; sfx('hurt'); freeze = 0.08;
     if (settings.shake) shake = 0.22;
+    rumble(180, 0.8);
     burst(p.x, clamp(p.y, 0, scene.h), '#ffffff', 12);
     if (lives <= 0) { p.gone = true; ending = 0.9; endKind = 'over'; audio.stopMusic(); sfx('over'); return; }
     p.inv = 1.4; p.climb = false; p.dashT = 0; p.pounding = false;
@@ -795,7 +796,7 @@ function createGame(host, projectIn, opts) {
     const onoff = v => v ? 'On' : 'Off';
     const set = (k, v) => { const b = $('[data-set="' + k + '"]'); if (b) b.textContent = v; };
     set('sound', 'Sound: ' + onoff(settings.sound)); set('music', 'Music: ' + onoff(settings.music));
-    set('shake', 'Screen shake: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
+    set('shake', 'Shake and rumble: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
     set('effects', 'Effects: ' + (settings.effects ? 'Full' : 'Simple')); set('difficulty', 'Hearts: ' + ({ relaxed: 'Never run out', normal: 'Normal', hard: 'One only' })[settings.difficulty]);
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
   }
@@ -813,6 +814,7 @@ function createGame(host, projectIn, opts) {
     });
   }
   function show(name) {
+    if (padSeen) padHints(true);
     if (name !== 'settings' && name !== 'levels') prevScreen = name;
     screen = name; state = name === 'settings' || name === 'levels' ? state : name;
     if (name === 'levels') fillLevels();
@@ -913,29 +915,52 @@ function createGame(host, projectIn, opts) {
     const onLad = side && player && player.climb;
     input.jumpHeld = (onLad ? held.has('Space') || held.has('KeyZ') : JUMP.some(k => held.has(k))) || touch.jump || pad.jump;
   }
-  let padOK = true, padNext = 0;
+  /* Controller. Every connected pad is read together, so an idle second device never blocks the one in your hands.
+     Play: stick or D-pad move, A jump (A fires in top-down), X Y LB or LT fire, B RB or RT dash, Start pause.
+     Menus: stick or D-pad move, A choose, B or Start go back. */
+  let padOK = true, padNext = 0, padDev = null, padSeen = false;
+  function rumble(ms, power) {
+    if (!settings.shake || !padDev) return;
+    try { const v = padDev.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: power, weakMagnitude: power * 0.6 }); } catch (e) {}
+  }
+  function padHints(on) {
+    padSeen = on; root.classList.toggle('gds-pad', on);
+    $$('.gds-padhint').forEach(n => { n.hidden = !on; n.textContent = side ? 'Controller: stick or D-pad to move, A jump, X fire, B or RB dash, Start pause' : 'Controller: stick or D-pad to move, A or X fire, B or RB dash, Start pause'; });
+  }
   function pollPad(now) {
     if (!padOK) return;
-    let g = null;
-    try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i]) { g = gs[i]; break; } } catch (e) { padOK = false; return; }
-    if (!g) { pad.x = pad.y = 0; pad.jump = false; return; }
-    const on = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-    const now2 = { a: on(0), b: on(1), x: on(2), rb: on(5) || on(7), start: on(9), up: on(12) || ay < -0.5, down: on(13) || ay > 0.5 };
+    let list = [];
+    try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected !== false && gs[i].buttons) list.push(gs[i]); } catch (e) { padOK = false; return; }
+    if (!list.length) { pad.x = pad.y = 0; pad.jump = false; pad.was = {}; pad.primed = false; if (padSeen) padHints(false); padDev = null; return; }
+    if (!padSeen) padHints(true);
+    let ax = 0, ay = 0; const down = {};
+    for (const g of list) {
+      const on = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+      const gx = g.axes[0] || 0, gy = g.axes[1] || 0;
+      if (Math.abs(gx) > Math.abs(ax)) ax = gx; if (Math.abs(gy) > Math.abs(ay)) ay = gy;
+      for (const m of [['a', 0], ['b', 1], ['x', 2], ['x', 3], ['x', 4], ['x', 6], ['b', 5], ['b', 7], ['start', 9], ['du', 12], ['dd', 13], ['dl', 14], ['dr', 15]]) if (on(m[1])) { down[m[0]] = true; padDev = g; }
+      if (Math.abs(gx) > 0.3 || Math.abs(gy) > 0.3) padDev = g;
+    }
+    if (!padDev) padDev = list[0];
+    const now2 = { a: !!down.a, b: !!down.b, x: !!down.x, start: !!down.start, up: !!down.du || ay < -0.5, down: !!down.dd || ay > 0.5, left: !!down.dl || ax < -0.5, right: !!down.dr || ax > 0.5 };
+    if (!pad.primed) { pad.primed = true; pad.was = now2; return; }          // a button already held when the game starts is not a new press
     const hit = k => now2[k] && !pad.was[k];
     if (state === 'play') {
-      pad.x = on(14) ? -1 : on(15) ? 1 : Math.abs(ax) > 0.3 ? ax : 0;
-      pad.y = on(12) ? -1 : on(13) ? 1 : Math.abs(ay) > 0.3 ? ay : 0;
+      pad.x = down.dl ? -1 : down.dr ? 1 : Math.abs(ax) > 0.3 ? ax : 0;
+      pad.y = down.du ? -1 : down.dd ? 1 : Math.abs(ay) > 0.3 ? ay : 0;
       pad.jump = now2.a;
+      if (hit('a')) audio.wake();
       if (hit('a') && side) pressJump();
       if (hit('x') || (hit('a') && !side)) fire();
-      if ((hit('b') || hit('rb')) && player) player.wantDash = true;
+      if (hit('b') && player) player.wantDash = true;
       if (hit('start')) pause();
     } else if (screen) {
       pad.x = pad.y = 0; pad.jump = false;
-      if ((now2.up || now2.down) && now > padNext) { moveFocus(now2.down ? 1 : -1); padNext = now + 220; }
-      if (!now2.up && !now2.down) padNext = 0;
-      if (hit('a') && document.activeElement && root.contains(document.activeElement)) document.activeElement.click();
-      if (hit('b') || hit('start')) { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); }
+      const dir = now2.down || now2.right ? 1 : now2.up || now2.left ? -1 : 0;
+      if (dir && now > padNext) { moveFocus(dir); padNext = now + (padNext ? 150 : 320); }
+      if (!dir) padNext = 0;
+      if (hit('a')) { audio.wake(); const f = document.activeElement; if (f && root.contains(f) && f.tagName === 'BUTTON') f.click(); else moveFocus(1); }
+      if (hit('b') || hit('start')) { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); else if (hit('start') && document.activeElement && root.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') document.activeElement.click(); }
     }
     pad.was = now2;
   }

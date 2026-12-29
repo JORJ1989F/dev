@@ -338,7 +338,8 @@ async function exportPanorama() {
 function shortcutsDialog() {
   const keys = h('div', { class: 'keys' });
   for (const k of [['V  B  E  C  H', 'Select, draw, erase, paint, pan'], ['Scroll', 'Zoom in and out'], ['Space + drag', 'Move the view'], ['Arrow keys', 'Nudge the selection (Shift: 1 pixel)'], ['Shift + drag', 'With the draw tool: fill a box with the piece'], ['Alt + drag', 'Drag a copy'], ['Ctrl+D  Ctrl+C  Ctrl+V', 'Duplicate, copy, paste'], ['Ctrl+A', 'Select everything'], ['Ctrl+Z  Ctrl+Shift+Z', 'Undo, redo'], ['Delete', 'Remove'], ['R  M', 'Turn a quarter, flip'], ['[  ]', 'Send back, bring forward'], ['I', 'Pick up the piece under the pointer'], ['G', 'Snap on or off'], ['F  1', 'Fit level, true 4K size'], ['L', 'Live preview on or off'], ['Tab', 'Hide or show the side panels'], ['P', 'Play from the pointer or selection'], ['Ctrl+Enter', 'Play or stop'], ['Ctrl+S', 'Save the project file'], ['?', 'This list']]) keys.appendChild(h('kbd', { text: k[0] })), keys.appendChild(h('span', { text: k[1] }));
-  dialog('Keyboard shortcuts', [keys, h('p', { text: 'In a game: arrows or A D to move, Space to jump, Shift to dash, X for the blaster or sword, Up and Down on ladders, Esc to pause.' })]);
+  dialog('Keyboard shortcuts', [keys, h('p', { text: 'In a game: arrows or A D to move, Space to jump, Shift to dash, X for the blaster or sword, Up and Down on ladders, Esc to pause.' }),
+    h('p', { text: 'Controller in the editor: left stick or D-pad moves a pointer, A places or grabs, B cancels, X changes tool, Y undoes, LB and RB step through the Library, right stick pans, triggers zoom, Start plays, Back opens the File menu, pressing the left stick deletes. In a game: stick or D-pad to move, A jump, X fire, B or RB dash, Start pause.' })]);
 }
 
 /* =====================================================================
@@ -433,6 +434,81 @@ function newGameDialog() {
       card('Empty level', 'One 4K screen with ground, a hero and a finish flag.', tplEmpty, 'Empty level with ground, a robot and a flag. Pick pieces in the Library to build.'))
   ], [['Cancel']]);
 }
+
+/* =====================================================================
+   CONTROLLER IN THE EDITOR
+   Left stick or D-pad moves a pointer over the stage. A is the mouse button (place, grab, drag).
+   B cancel, X next tool, Y undo, LB and RB step through the Library, right stick pans,
+   triggers zoom, Start plays, Back opens the File menu, press the left stick to delete.
+   In a menu or dialog: stick or D-pad moves, A chooses, B closes.
+   During a play-test the game reads the controller itself.
+   ===================================================================== */
+const padEd = { x: 0, y: 0, was: {}, on: false, down: false, t: 0, rep: 0 };
+const padCur = h('div', { id: 'padCursor', hidden: true, 'aria-hidden': 'true' }); wrap.appendChild(padCur);
+function padEvt(type, pressed) {
+  const r = stage.getBoundingClientRect();
+  stage.dispatchEvent(new PointerEvent(type, { clientX: r.left + padEd.x, clientY: r.top + padEd.y, pointerId: 77, pointerType: 'mouse', button: 0, buttons: pressed ? 1 : 0, bubbles: true, isPrimary: true }));
+}
+function padStepPiece(d) {
+  const tiles = Array.prototype.slice.call(document.querySelectorAll('#libGrid .tile')); if (!tiles.length) return;
+  let i = tiles.findIndex(t => t.dataset.a === armed); i = (i < 0 ? 0 : i + d + tiles.length) % tiles.length;
+  arm(tiles[i].dataset.a); renderLibrary(); const el2 = document.querySelector('#libGrid .tile.on'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'nearest' });
+  toast(defOf(armed).name);
+}
+function padEditor(now) {
+  requestAnimationFrame(padEditor);
+  let list = [];
+  try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected !== false && gs[i].buttons) list.push(gs[i]); } catch (e) { return; }
+  const dt = Math.min(0.05, (now - (padEd.t || now)) / 1000); padEd.t = now;
+  if (!list.length) { if (padEd.on) { padEd.on = false; padCur.hidden = true; $('padHelp').hidden = true; } return; }
+  let ax = 0, ay = 0, rx = 0, ry = 0; const d = {};
+  for (const g of list) {
+    const on = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5)), big = (a, b) => Math.abs(b) > Math.abs(a) ? b : a;
+    ax = big(ax, g.axes[0] || 0); ay = big(ay, g.axes[1] || 0); rx = big(rx, g.axes[2] || 0); ry = big(ry, g.axes[3] || 0);
+    ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'ls', 'rs', 'du', 'dd', 'dl', 'dr'].forEach((k, i) => { if (on(i)) d[k] = true; });
+  }
+  const hit = k => d[k] && !padEd.was[k];
+  if (!padEd.on) { padEd.on = true; padEd.x = wrap.clientWidth / 2; padEd.y = wrap.clientHeight / 2; $('padHelp').hidden = false; toast('Controller connected. A places or grabs, Start plays.', 4000); }
+  if (game) { padCur.hidden = true; if (padEd.down) { padEd.down = false; } padEd.was = d; return; }          // the game has the controller
+  const over = menuEl || (!$('veil').hidden ? $('dlg') : null);
+  if (over) {
+    padCur.hidden = true;
+    const items = Array.prototype.slice.call(over.querySelectorAll('button,select,input,textarea,[role=menuitem]')).filter(n => !n.disabled && n.offsetParent !== null);
+    const dir = d.dd || d.dr || ay > 0.5 || ax > 0.5 ? 1 : d.du || d.dl || ay < -0.5 || ax < -0.5 ? -1 : 0;
+    if (dir && now > padEd.rep) { const i = items.indexOf(document.activeElement); const n = items[(i < 0 ? (dir > 0 ? 0 : items.length - 1) : i + dir + items.length) % items.length]; if (n) n.focus(); padEd.rep = now + (padEd.rep ? 160 : 340); }
+    if (!dir) padEd.rep = 0;
+    if (hit('a')) { const f = document.activeElement; if (f && over.contains(f)) f.click(); else if (items[0]) items[0].focus(); }
+    if (hit('b') || hit('back')) { if (menuEl) closeMenu(); else closeDialog(); }
+    padEd.was = d; return;
+  }
+  padCur.hidden = false;
+  let moved = false;
+  const mag = Math.hypot(ax, ay);
+  if (mag > 0.2) { const sp = 1100 * mag * mag * dt / mag; padEd.x += ax * sp; padEd.y += ay * sp; moved = true; }
+  const sx = d.dr ? 1 : d.dl ? -1 : 0, sy = d.dd ? 1 : d.du ? -1 : 0;
+  if ((sx || sy) && now > padEd.rep) { const st = Math.max(6, grid * view.z); padEd.x += sx * st; padEd.y += sy * st; moved = true; padEd.rep = now + (padEd.rep ? 90 : 300); }
+  if (!sx && !sy) padEd.rep = 0;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  for (const e of [['x', W], ['y', H]]) { const v = padEd[e[0]]; if (v < 24) { view[e[0]] -= (24 - v) / view.z; padEd[e[0]] = 24; redraw(); } else if (v > e[1] - 24) { view[e[0]] += (v - e[1] + 24) / view.z; padEd[e[0]] = e[1] - 24; redraw(); } }
+  if (Math.hypot(rx, ry) > 0.25) { view.x += rx * 1400 * dt / view.z; view.y += ry * 1400 * dt / view.z; redraw(); moved = true; }
+  if (d.rt) { zoomAt(1 + dt * 1.6, padEd.x, padEd.y); moved = true; }
+  if (d.lt) { zoomAt(1 - dt * 1.4, padEd.x, padEd.y); moved = true; }
+  padCur.style.transform = 'translate(' + Math.round(padEd.x) + 'px,' + Math.round(padEd.y) + 'px)'; padCur.classList.toggle('down', !!d.a);
+  if (hit('a')) { padEvt('pointerdown', true); padEd.down = true; }
+  else if (moved) padEvt('pointermove', padEd.down);
+  if (!d.a && padEd.down) { padEvt('pointerup', false); padEd.down = false; }
+  if (hit('b')) { if (tool !== 'select') setTool('select'); else if (sel.size) { sel.clear(); selChanged(); } }
+  if (hit('x')) setTool(tool === 'select' ? 'draw' : tool === 'draw' ? 'erase' : tool === 'erase' ? 'paint' : 'select');
+  if (hit('y')) undo();
+  if (hit('lb')) padStepPiece(-1);
+  if (hit('rb')) padStepPiece(1);
+  if (hit('ls')) del();
+  if (hit('rs')) frameAll();
+  if (hit('back')) $('fileBtn').click();
+  if (hit('start')) togglePlay();
+  padEd.was = d;
+}
+requestAnimationFrame(padEditor);
 
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
