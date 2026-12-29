@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4K Game Dev Studio</title>
+<meta name="claude:search" content="A game-making tool that runs in the browser. You build levels on a 3840 by 2160 stage from a library of vector heroes, enemies, ground, pick-ups and scenery, give each piece a behaviour, play-test at up to 4K, and export the game as a web app or a single web page. Dark control-room layout with a stage in the middle, a library on the left and an inspector on the right. Also called a game maker, level editor or game engine.">
+<!-- 4K Game Dev Studio. Produced by Jack Orville Rose Jr. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Control room. Panels are neutral video grey so the game's own colours read true.
+     Amber marks what is selected or primary. Tally red means the game is live. Square edges throughout.
+     Layout: 36px header, 40px tool strip, library | stage | inspector, 26px status line. */
+  --bg:#17181a; --panel:#222427; --panel2:#2c2f33; --line:#3b3e43; --ink:#ece9e3; --dim:#a1a4a8;
+  --amber:#f2b233; --tally:#e5372b; --good:#57c27a; --sel:#3fd0ff;
+  --f-ui:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 14px/1.3 var(--f-ui);overflow:hidden;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sel);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{height:100%;display:grid;grid-template-rows:36px auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+
+/* ---- header ---- */
+claude-header,#bar{display:flex;align-items:center;gap:4px;height:36px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0;
+  --claude-color:var(--ink);--claude-background:var(--panel);--claude-radius:0px;--claude-height:36px;--claude-font-family:var(--f-ui)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;margin-right:6px}
+.bars{display:flex;width:28px;height:14px;flex:none}
+.bars i{flex:1}
+.b{height:28px;min-width:28px;padding:0 9px;border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap;flex:none}
+.b:hover{background:var(--panel2)}
+.b[disabled]{opacity:.38;cursor:default}
+.b[disabled]:hover{background:transparent}
+.b.on{background:var(--amber);color:#16130a}
+.b svg{width:16px;height:16px;flex:none}
+#projName{height:26px;width:clamp(90px,20vw,240px);min-width:0;background:transparent;border:1px solid transparent;padding:0 6px;font-weight:600;flex:0 1 auto}
+#projName:hover{border-color:var(--line)}
+#projName:focus{background:#131416;border-color:var(--line)}
+.grow{flex:1 1 0;min-width:0}
+#playBtn{background:var(--good);color:#0d1a12;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:0 12px}
+#playBtn:hover{background:#6ed691}
+body.playing #playBtn{background:var(--tally);color:#fff}
+
+/* ---- tool strip ---- */
+#strip{display:flex;align-items:center;gap:2px;min-height:40px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}
+#strip::-webkit-scrollbar{display:none}
+#strip .b{height:30px;min-width:32px}
+.sep{width:1px;height:20px;background:var(--line);margin:0 6px;flex:none}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+#strip select,#strip .num{height:26px;background:#131416;border:1px solid var(--line);padding:0 4px;flex:none}
+.zoom{font:600 12px/1 var(--f-num);min-width:56px}
+.tally{display:none;align-items:center;gap:8px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.tally i{width:10px;height:10px;background:var(--tally);animation:tally 1.2s steps(2,start) infinite}
+@keyframes tally{50%{opacity:.25}}
+body.playing .tally{display:flex}
+body.playing .edit-only{display:none}
+.narrow-only{display:none}
+
+/* ---- main ---- */
+#main{display:grid;grid-template-columns:268px minmax(0,1fr) 292px;min-height:0;position:relative}
+.side{background:var(--panel);min-height:0;display:flex;flex-direction:column;min-width:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+body.playing .side{opacity:.35;pointer-events:none}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tab{flex:1;height:32px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--amber)}
+.pane{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.field,.pane input[type=text],.pane input[type=search],.pane input[type=number],.pane select,.pane textarea{width:100%;min-width:0;height:28px;background:#131416;border:1px solid var(--line);padding:0 7px}
+.pane textarea{height:auto;min-height:64px;padding:6px 7px;resize:vertical;line-height:1.35}
+.pane input[type=number]{font:400 12px/1 var(--f-num)}
+.pane input[type=color]{width:100%;height:28px;padding:0;border:1px solid var(--line);background:#131416}
+.pane input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{height:24px;padding:0 8px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:12px;font-weight:600}
+.chip:hover{color:var(--ink)}
+.chip.on{background:var(--ink);color:#16171a;border-color:var(--ink)}
+.lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 5px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font-size:12px;line-height:1.1;text-align:center;min-height:86px}
+.tile:hover{border-color:var(--dim)}
+.tile.on{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.tile canvas{width:64px;height:48px;display:block;flex:none}
+.tile span{overflow-wrap:anywhere}
+.note{color:var(--dim);font-size:13px;line-height:1.35;margin:0}
+.row{display:flex;gap:6px;align-items:center}
+.row>*{flex:1 1 0;min-width:0}
+.wide{width:100%;height:30px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font-weight:600}
+.wide:hover{border-color:var(--dim)}
+.wide.primary{background:var(--amber);border-color:var(--amber);color:#16130a}
+.wide.danger:hover{border-color:var(--tally);color:#ff8d84}
+.list{display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;gap:8px;min-height:30px;padding:3px 8px;border:1px solid transparent;background:transparent;color:var(--ink);text-align:left;width:100%}
+.item:hover{background:#1b1c1f}
+.item.on{background:#1b1c1f;border-color:var(--amber)}
+.item .n{font:600 11px/1 var(--f-num);color:var(--dim);width:22px;flex:none}
+.item .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.item .m{font-size:11px;color:var(--dim);white-space:nowrap}
+.item canvas{width:28px;height:22px;flex:none}
+.sec{display:flex;flex-direction:column;gap:7px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 8px;align-items:center}
+.kv label{color:var(--dim);font-size:13px}
+.kv .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.pre{display:flex;align-items:center;background:#131416;border:1px solid var(--line);min-width:0}
+.pre b{font:600 11px/1 var(--f-num);color:var(--dim);padding:0 0 0 6px}
+.pre input{border:0!important;background:transparent!important;padding-left:5px!important}
+.check{display:flex;align-items:center;gap:8px;min-height:28px}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--amber);flex:none}
+.rolechip{align-self:flex-start;padding:2px 8px;background:var(--panel2);border-left:3px solid var(--amber);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);background:#131416;white-space:nowrap}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center;font-size:13px;color:var(--dim)}
+
+/* ---- stage ---- */
+#stageWrap{position:relative;min-width:0;min-height:0;background:#101113;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#playHost{position:absolute;inset:0;background:#000}
+#coach{position:absolute;left:10px;top:10px;max-width:min(420px,calc(100% - 20px));background:rgba(23,24,26,.94);border:1px solid var(--line);border-left:3px solid var(--amber);padding:8px 10px;font-size:13px;line-height:1.35;pointer-events:none}
+
+/* ---- status ---- */
+#status{display:flex;align-items:center;gap:14px;min-height:26px;padding:0 10px;background:var(--panel);border-top:1px solid var(--line);font:400 12px/1 var(--f-num);color:var(--dim);min-width:0;white-space:nowrap}
+#hint{font:500 13px/1 var(--f-ui);color:var(--ink);flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#status b{color:var(--ink);font-weight:600}
+
+/* ---- menus, dialogs, toast ---- */
+.menu{position:fixed;z-index:50;min-width:230px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--dim);padding:4px;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.menu button{height:32px;border:0;background:transparent;color:var(--ink);text-align:left;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:18px;font-weight:600}
+.menu button:hover,.menu button:focus-visible{background:var(--amber);color:#16130a;outline:none}
+.menu button small{font:400 11px/1 var(--f-num);opacity:.7}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+#veil{position:fixed;inset:0;z-index:60;background:rgba(8,9,10,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+#dlg{width:min(540px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--dim);padding:18px;display:flex;flex-direction:column;gap:12px}
+#dlg h2{margin:0;font-size:22px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;text-wrap:balance}
+#dlg p{margin:0;color:#cfcdc7;line-height:1.4;max-width:60ch}
+#dlg .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px}
+#dlg .acts .wide{width:auto;padding:0 16px;min-width:96px;height:34px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.card{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);text-align:left;min-height:84px}
+.card:hover{border-color:var(--amber)}
+.card b{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.card span{color:var(--dim);font-size:13px;line-height:1.3}
+#toast{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:70;max-width:calc(100vw - 24px);background:var(--ink);color:#16171a;padding:8px 14px;font-weight:600;text-align:center}
+
+/* ---- narrow layouts: the two panels slide over the stage ---- */
+@media (max-width:980px){
+  #main{grid-template-columns:minmax(0,1fr)}
+  .side{position:absolute;top:0;bottom:0;z-index:20;width:min(300px,88vw);display:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
+  #left{left:0}#right{right:0}
+  .side.open{display:flex}
+  .narrow-only{display:inline-flex}
+  .brand b{display:none}
+}
+@media (max-width:640px){
+  #strip{flex-wrap:wrap;overflow:visible;padding:4px 8px;row-gap:2px}
+  #strip .grow{display:none}
+  #projName{display:none}
+  #status{flex-wrap:wrap;gap:2px 12px;padding:4px 10px}
+  #status .ro{display:none}
+  #hint{flex:1 1 100%;white-space:normal;overflow:visible;line-height:1.25}
+  .hide-xs{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <claude-header id="bar">
+    <span class="brand" title="4K Game Dev Studio"><span class="bars" aria-hidden="true"><i style="background:#c8c8c8"></i><i style="background:#c8c800"></i><i style="background:#00c8c8"></i><i style="background:#00c800"></i><i style="background:#c800c8"></i><i style="background:#c80000"></i><i style="background:#0000c8"></i></span><b>4K Game Dev Studio</b></span>
+    <button class="b" id="fileBtn" type="button" aria-haspopup="true">File</button>
+    <input id="projName" type="text" aria-label="Game name" maxlength="80" spellcheck="false">
+    <span class="grow"></span>
+    <button class="b edit-only" id="undoBtn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><i data-ic="undo"></i></button>
+    <button class="b edit-only" id="redoBtn" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><i data-ic="redo"></i></button>
+    <button class="b" id="playBtn" type="button" title="Play this level (Ctrl+Enter)"><i data-ic="play"></i><span id="playLbl">Play</span></button>
+  </claude-header>
+
+  <div id="strip">
+    <button class="b narrow-only edit-only" id="leftBtn" type="button" title="Library, levels and layers"><i data-ic="panelL"></i><span class="hide-xs">Library</span></button>
+    <span class="tally" aria-live="polite"><i></i><span>Live</span><span id="liveInfo" style="font:400 12px/1 var(--f-num);letter-spacing:0;text-transform:none;color:var(--dim)"></span></span>
+    <button class="b edit-only on" data-tool="select" type="button" title="Select and move (V)" aria-label="Select tool"><i data-ic="select"></i></button>
+    <button class="b edit-only" data-tool="draw" type="button" title="Draw the picked piece (B)" aria-label="Draw tool"><i data-ic="draw"></i></button>
+    <button class="b edit-only" data-tool="erase" type="button" title="Erase (E)" aria-label="Erase tool"><i data-ic="erase"></i></button>
+    <button class="b edit-only" data-tool="pan" type="button" title="Move the view (H, or hold Space)" aria-label="Pan tool"><i data-ic="pan"></i></button>
+    <span class="sep edit-only"></span>
+    <button class="b edit-only on" id="snapBtn" type="button" title="Snap to grid (G)"><i data-ic="grid"></i><span class="hide-xs">Snap</span></button>
+    <select class="edit-only" id="gridSize" aria-label="Grid size" title="Grid size in stage pixels"><option value="30">30</option><option value="60">60</option><option value="120" selected>120</option><option value="240">240</option></select>
+    <button class="b edit-only" id="boxBtn" type="button" title="Show the boxes used for touching and blocking"><i data-ic="box"></i><span class="hide-xs">Hit boxes</span></button>
+    <span class="sep edit-only"></span>
+    <button class="b edit-only" id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out"><i data-ic="minus"></i></button>
+    <button class="b edit-only zoom" id="zoomLbl" type="button" title="Fit the level in view (F)">100%</button>
+    <button class="b edit-only" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><i data-ic="plus"></i></button>
+    <button class="b edit-only" id="zoom100" type="button" title="True 4K size: one stage pixel per screen pixel (1)">1:1</button>
+    <span class="grow"></span>
+    <span class="lbl">Play at</span>
+    <select id="playQ" aria-label="Play-test picture size" title="Picture size for play-testing"><option value="auto">Auto</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K 2160p</option></select>
+    <button class="b narrow-only edit-only" id="rightBtn" type="button" title="Settings for the selected piece"><span class="hide-xs">Inspector</span><i data-ic="panelR"></i></button>
+  </div>
+
+  <div id="main">
+    <aside class="side" id="left" aria-label="Library, levels and layers">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" data-tab="lib" aria-selected="true">Library</button>
+        <button class="tab" role="tab" type="button" data-tab="levels" aria-selected="false">Levels</button>
+        <button class="tab" role="tab" type="button" data-tab="layers" aria-selected="false">Layers</button>
+      </div>
+      <div class="pane" id="pane-lib">
+        <input type="search" id="libSearch" placeholder="Search 62 pieces" aria-label="Search the library" autocomplete="off">
+        <div class="chips" id="libCats"></div>
+        <div class="lib" id="libGrid"></div>
+        <button class="wide" id="importBtn" type="button">Import a picture</button>
+        <p class="note">Pick a piece, then click the stage to place it. Drag to paint ground or lay out a row.</p>
+      </div>
+      <div class="pane" id="pane-levels" hidden></div>
+      <div class="pane" id="pane-layers" hidden></div>
+    </aside>
+
+    <div id="stageWrap">
+      <canvas id="stage" aria-label="Level stage, 3840 by 2160 pixels per screen"></canvas>
+      <div id="playHost" hidden></div>
+      <div id="coach" hidden></div>
+    </div>
+
+    <aside class="side" id="right" aria-label="Inspector">
+      <div class="tabs"><span class="tab" style="display:flex;align-items:center;justify-content:flex-start;padding:0 10px;cursor:default;color:var(--ink)" id="inspTitle">Game</span></div>
+      <div class="pane" id="insp"></div>
+    </aside>
+  </div>
+
+  <footer id="status">
+    <span id="hint">Loading</span>
+    <span class="ro">X <b id="roX">0</b> Y <b id="roY">0</b></span>
+    <span class="ro"><b id="roSel">0</b> selected</span>
+    <span class="ro">Stage <b>3840 × 2160</b></span>
+    <span id="saveState">Not saved yet</span>
+  </footer>
+</div>
+<div id="veil" hidden><div id="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="fileOpen" accept=".json,application/json" hidden>
+<input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
