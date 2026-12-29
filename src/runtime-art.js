@@ -258,6 +258,8 @@ function terrain(paint) {
     rr(c, -w / 2, -h / 2, w, h, 10); c.fillStyle = o.color; c.fill(); c.clip();
     c.translate(-w / 2, -h / 2);
     paint(c, w, h, o, t);
+    const sh = c.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(Math.min(0.45, 60 / h), 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.2)');
+    c.fillStyle = sh; c.fillRect(0, 0, w, h);
     c.restore();
     rr(c, -w / 2, -h / 2, w, h, 10); fs(c, null, ol, lw);
   };
@@ -820,7 +822,7 @@ const BACKDROPS = [
   { id: 'lab', name: 'Lab grid', top: '#18222e', bottom: '#2f4050' },
   { id: 'plain', name: 'Plain colours', top: '#20232a', bottom: '#3a3f4a' }
 ];
-const BG_BY_ID = {};
+const BG_BY_ID = {}, BG_DRAW = {};
 for (const b of BACKDROPS) BG_BY_ID[b.id] = b;
 
 function ridge(c, off, base, amp, f1, f2, col, sharp) {
@@ -861,6 +863,7 @@ function drawBackdrop(c, scene, camX, camY, t, flat) {
   g.addColorStop(0, top); g.addColorStop(1, bot);
   c.fillStyle = g; c.fillRect(0, 0, VW, VH);
   const id = bg.id, vy = flat ? 0 : -camY * 0.06;
+  if (BG_DRAW[id]) { BG_DRAW[id](c, px, vy, t); return; }
   if (id === 'day') {
     el(c, 3000, 420, 170, 170); c.fillStyle = '#fff6c2'; c.fill(); el(c, 3000, 420, 240, 240); c.fillStyle = 'rgba(255,246,194,.3)'; c.fill();
     skyClouds(c, px(0.08), t, 'rgba(255,255,255,.85)', 220);

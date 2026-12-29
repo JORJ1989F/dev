@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>4K Game Dev Studio</title>
-<meta name="claude:search" content="A game-making tool that runs in the browser. You build levels on a 3840 by 2160 stage from a library of vector heroes, enemies, ground, pick-ups and scenery, give each piece a behaviour, play-test at up to 4K, and export the game as a web app or a single web page. Dark control-room layout with a stage in the middle, a library on the left and an inspector on the right. Also called a game maker, level editor or game engine.">
+<meta name="claude:search" content="A game-making tool that runs in the browser. You build levels on a 3840 by 2160 stage from a library of nearly 200 vector heroes, enemies, ground, power-ups, machines and scenery, give each piece a behaviour, play-test at up to 4K, and export the game as a web app or a single web page. Dark control-room layout with a stage in the middle, a library on the left and an inspector on the right. Also called a game maker, level editor or game engine.">
 <!-- 4K Game Dev Studio. Produced by Jack Orville Rose Jr. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +93,19 @@ body.playing .side{opacity:.35;pointer-events:none}
 .tile canvas{width:64px;height:48px;display:block;flex:none}
 .tile span{overflow-wrap:anywhere}
 .note{color:var(--dim);font-size:13px;line-height:1.35;margin:0}
+.cathead{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 0 0;border-top:1px solid var(--line);margin-top:2px}
+.cathead:first-child{border-top:0;margin-top:0;padding-top:0}
+.lrow{display:flex;gap:2px;align-items:stretch}.lrow .item{flex:1;min-width:0}
+.mini{flex:none;width:40px;border:1px solid var(--line);background:#1b1c1f;color:var(--dim);font-size:11px;font-weight:700;padding:0}
+.mini:hover{color:var(--ink);border-color:var(--dim)}.mini.on{background:var(--amber);border-color:var(--amber);color:#16130a}
+.lvthumb{width:64px!important;height:36px!important;border:1px solid var(--line)}
+.sws{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.sw{height:24px;border:1px solid rgba(255,255,255,.25);padding:0}.sw:hover{border-color:#fff}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.grid4 .wide,.grid3 .wide{padding:0 2px;font-size:13px}
+.issue{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-left:3px solid var(--amber);background:#1b1c1f;color:var(--ink);padding:6px 8px;line-height:1.3}
+.issue.ok{border-left-color:var(--good);cursor:default}.issue.bad{border-left-color:var(--tally)}
+body.zen #left,body.zen #right,body.zen #status{display:none}body.zen #main{grid-template-columns:minmax(0,1fr)}
 .row{display:flex;gap:6px;align-items:center}
 .row>*{flex:1 1 0;min-width:0}
 .wide{width:100%;height:30px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font-weight:600}
@@ -190,6 +203,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
     <button class="b edit-only on" data-tool="select" type="button" title="Select and move (V)" aria-label="Select tool"><i data-ic="select"></i></button>
     <button class="b edit-only" data-tool="draw" type="button" title="Draw the picked piece (B)" aria-label="Draw tool"><i data-ic="draw"></i></button>
     <button class="b edit-only" data-tool="erase" type="button" title="Erase (E)" aria-label="Erase tool"><i data-ic="erase"></i></button>
+    <button class="b edit-only" data-tool="paint" type="button" title="Paint colours onto pieces (C). Press I over a piece to pick its colours up." aria-label="Paint tool"><i data-ic="paint"></i></button>
     <button class="b edit-only" data-tool="pan" type="button" title="Move the view (H, or hold Space)" aria-label="Pan tool"><i data-ic="pan"></i></button>
     <span class="sep edit-only"></span>
     <button class="b edit-only on" id="snapBtn" type="button" title="Snap to grid (G)"><i data-ic="grid"></i><span class="hide-xs">Snap</span></button>
@@ -200,8 +214,10 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
     <button class="b edit-only zoom" id="zoomLbl" type="button" title="Fit the level in view (F)">100%</button>
     <button class="b edit-only" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><i data-ic="plus"></i></button>
     <button class="b edit-only" id="zoom100" type="button" title="True 4K size: one stage pixel per screen pixel (1)">1:1</button>
+    <button class="b edit-only" id="viewBtn" type="button" aria-haspopup="true" title="Rulers, minimap, live animation, hide panels">View</button>
     <span class="grow"></span>
-    <span class="lbl">Play at</span>
+    <button class="b" id="testBtn" type="button" aria-haspopup="true" title="Play from here, no damage, slow motion, hit boxes">Test</button>
+    <span class="lbl hide-xs">Play at</span>
     <select id="playQ" aria-label="Play-test picture size" title="Picture size for play-testing"><option value="auto">Auto</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K 2160p</option></select>
     <button class="b narrow-only edit-only" id="rightBtn" type="button" title="Settings for the selected piece"><span class="hide-xs">Inspector</span><i data-ic="panelR"></i></button>
   </div>
@@ -248,3 +264,4 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 <div id="toast" role="status" hidden></div>
 <input type="file" id="fileOpen" accept=".json,application/json" hidden>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<input type="file" id="fileMerge" accept=".json,application/json" hidden>

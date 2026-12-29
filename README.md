@@ -8,16 +8,24 @@ Produced by Jack Orville Rose Jr.
 
 Open `index.html` in a browser. With GitHub Pages switched on for this repository, it runs at the repository's Pages address.
 
-- **Library:** pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row.
-- **Inspector:** set what a selected piece does (player, solid ground, enemy, key, door, spring, finish and so on) and how it moves.
-- **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K.
-- **File menu:** new game from a sample, save and open project files, import pictures, and export.
+- **Library:** 198 vector pieces in nine groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
+- **Inspector:** set what a selected piece does and how it moves, recolour it, align, turn, flip, mirror, swap it for another piece, or save the selection as a stamp.
+- **Levels:** 30 backdrops, 9 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
+- **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K. The Test menu plays from the pointer and has no-damage, slow-motion and hit-box options.
+- **View:** rulers, minimap, live preview of moving pieces, scatter brush, and a mode that hides the side panels.
+- **File menu:** six sample games (15 levels), a level generator with ten themes, snapshots, save and open project files, add levels from another project, import pictures, and export.
+
+## What games can do
+
+Side view or top-down. Run, jump, double jump, wall jump, dash, glide, ground pound, swim, climb ladders, shoot, swing a sword, or run by itself. Ground can be ice, mud, bouncy, a moving belt, crumbling or breakable. Machines include switches and gates on four channels, levers, timers, coin gates, one-way valves, teleporters, fans, push crates, pits that crates fill, lasers, falling icicles, crushers, mines, cannons and enemy nests. Ten power-ups: shield, speed, magnet, power star, high jump, blaster, jet pack, freeze, double points and extra time. Enemies patrol, fly, hop, charge, chase, swoop or stay and shoot.
+
+Exported games have a title screen, level select with stars and best times, pause and settings (sound, music, picture quality, effects, hearts), and work with keyboard, gamepad and touch.
 
 ## Exports
 
 - **Web app with assets (.zip):** page, engine, levels, each imported picture as a file in `assets/`, icons, install manifest, offline support and a README.
 - **Single-file game (.html):** one self-contained page.
-- **4K picture (.png):** the level's start view at 3840 x 2160.
+- **4K picture (.png):** the level's start view at 3840 x 2160, every level's picture in one zip, or the whole level as one wide picture.
 - **Project file (.gds.json):** reopen it later with File, Open.
 
 ## Files
@@ -26,8 +34,11 @@ Open `index.html` in a browser. With GitHub Pages switched on for this repositor
 | --- | --- |
 | `index.html` | The whole app in one page. This is the file to host. |
 | `src/head.html` | Page markup and styles |
-| `src/runtime-*.js` | The game engine: vector art, physics, menus, export |
-| `src/editor*.js` | The editor |
+| `src/runtime-art.js`, `src/runtime-art2.js` | Vector art for every piece and backdrop, and the list of behaviours |
+| `src/runtime-data.js` | Project format, music and sound, game menus |
+| `src/runtime-play.js` | The game engine: movement, collisions, mechanics, drawing |
+| `src/runtime-tail.js` | Still pictures and the single-file export |
+| `src/editor.js`, `src/editor-more.js` | The editor |
 | `build.sh` | Joins the `src` parts into `index.html` (no bundling or minifying) |
 
 To rebuild after changing anything in `src`, run `./build.sh`.

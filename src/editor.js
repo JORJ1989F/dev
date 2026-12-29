@@ -34,6 +34,7 @@ const IC = {
   grid: '<path d="M2 2h12v12H2zM6 2v12M10 2v12M2 6h12M2 10h12"/>',
   box: '<path d="M2.5 2.5h11v11h-11z" stroke-dasharray="2 2"/><rect x="5.5" y="5.5" width="5" height="5"/>',
   minus: '<path d="M3 8h10"/>', plus: '<path d="M3 8h10M8 3v10"/>',
+  paint: '<path d="M3 13V9l6-6 4 4-6 6z"/><path d="M2 14h12"/><path d="m8 4 4 4"/>',
   panelL: '<path d="M2 2h12v12H2zM6 2v12"/>', panelR: '<path d="M2 2h12v12H2zM10 2v12"/>'
 };
 const icon = n => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true" data-ic="' + n + '">' + IC[n] + '</svg>';
@@ -41,13 +42,18 @@ document.querySelectorAll('i[data-ic]').forEach(n => { n.outerHTML = icon(n.data
 
 /* ---------- state ---------- */
 let project = null, sceneIx = 0, sel = new Set(), tool = 'select', armed = 'hero-bot', snap = true, grid = 120, showBoxes = false;
+let live = false, rulers = true, minimap = true, scatter = false, playSpawn = null;
+const brush = { on: false, color: '#f2b233', color2: '#ffffff' }, testOpt = { god: false, slow: false, boxes: false };
 let game = null, history = [], hIx = 0, dirty = true, saveTimer = 0, libCat = 'All', spaceDown = false, clip = [], coach = '';
 const view = { x: 0, y: 0, z: 0.2 };
 const stage = $('stage'), ctx = stage.getContext('2d'), wrap = $('stageWrap');
 const S = () => project.scenes[sceneIx];
 const byId = id => S().objects.find(o => o.id === id);
 const selected = () => S().objects.filter(o => sel.has(o.id));
-const SIT = new Set(['hero-bot', 'hero-fox', 'hero-knight', 'hero-astro', 'hero-blob', 'en-slime', 'en-crab', 'lv-flag', 'lv-check', 'lv-door', 'lv-spring', 'lv-spikes', 'lv-sign', 'sc-tree', 'sc-pine', 'sc-bush', 'sc-tuft', 'sc-flower', 'sc-mushroom', 'sc-cactus', 'sc-rock', 'sc-crystal', 'sc-mountain', 'sc-house', 'sc-fence', 'sc-lamp']);
+const SIT = new Set(['hero-bot', 'hero-fox', 'hero-knight', 'hero-astro', 'hero-blob', 'en-slime', 'en-crab', 'lv-flag', 'lv-check', 'lv-door', 'lv-spring', 'lv-spikes', 'lv-sign', 'sc-tree', 'sc-pine', 'sc-bush', 'sc-tuft', 'sc-flower', 'sc-mushroom', 'sc-cactus', 'sc-rock', 'sc-crystal', 'sc-mountain', 'sc-house', 'sc-fence', 'sc-lamp',
+  'hero-cat', 'hero-panda', 'hero-bunny', 'hero-ninja', 'hero-wizard', 'hero-pirate', 'hero-royal', 'hero-alien', 'hero-miner', 'hero-diver', 'en-turret', 'en-frog', 'en-ram', 'en-snail', 'en-golem', 'en-guard',
+  'mc-switch', 'mc-lever', 'mc-gate', 'mc-coingate', 'mc-valve', 'mc-tele', 'mc-cannon', 'mc-crate', 'mc-nest', 'mc-mine', 't-shroom',
+  'sc-palm', 'sc-deadtree', 'sc-maple', 'sc-column', 'sc-statue', 'sc-barrel', 'sc-windmill', 'sc-tent', 'sc-campfire', 'sc-banner', 'sc-arrow', 'sc-coral', 'sc-seaweed', 'sc-terminal', 'sc-building', 'sc-snowman', 'sc-candycane', 'sc-pumpkin', 'sc-grave', 'sc-well', 'sc-bench', 'sc-cone', 'sc-lighthouse', 'sc-chest', 'sc-rocket', 'sc-igloo', 'sc-lollipop', 'sc-totem', 'sc-pyramid']);
 
 function defOf(a) {
   if (G.CAT_BY_ID[a]) return G.CAT_BY_ID[a];
@@ -55,11 +61,12 @@ function defOf(a) {
     const im = project.assets[a.slice(4)];
     if (im) { const k = Math.min(1, 480 / Math.max(im.w, im.h)); return { id: a, name: im.name, cat: 'My pictures', w: Math.round(im.w * k), h: Math.round(im.h * k), role: 'none', color: '#ffffff', color2: '#ffffff', img: true }; }
   }
+  if (a && a.indexOf('stamp:') === 0) { const st = project.stamps.find(x => x.id === a.slice(6)); if (st) { const b = stampBounds(st); return { id: a, name: st.name, cat: 'My stamps', w: b.w, h: b.h, role: 'none', color: '#ffffff', color2: '#ffffff', stamp: st }; } }
   return G.CAT_BY_ID['sh-rect'];
 }
 function newObject(a, x, y, extra) {
   const d = defOf(a);
-  if (!d.img) return G.makeObject(a, x, y, extra);
+  if (!d.img) { const o = G.makeObject(a, x, y, extra); if (brush.on && !extra) { o.color = brush.color; o.color2 = brush.color2; } return o; }
   return Object.assign({ id: G.uid(), a: a, x: x, y: y, w: d.w, h: d.h, rot: 0, flip: false, op: 1, color: '#ffffff', color2: '#ffffff', role: 'none' }, extra || null);
 }
 function nameOf(o) { return o.name || defOf(o.a).name || 'Piece'; }
@@ -144,7 +151,7 @@ function tplEmpty() {
 /* =====================================================================
    HISTORY, SAVING
    ===================================================================== */
-const snapState = () => JSON.stringify({ name: project.name, credits: project.credits, accent: project.accent, lives: project.lives, scenes: project.scenes });
+const snapState = () => JSON.stringify({ name: project.name, credits: project.credits, accent: project.accent, lives: project.lives, scenes: project.scenes, stamps: project.stamps });
 function commit() {
   const s = snapState();
   if (s !== history[hIx]) { history.splice(hIx + 1); history.push(s); if (history.length > 80) history.shift(); hIx = history.length - 1; queueSave(); }
@@ -152,7 +159,7 @@ function commit() {
 }
 function restore(s) {
   const j = JSON.parse(s);
-  project.name = j.name; project.credits = j.credits; project.accent = j.accent; project.lives = j.lives; project.scenes = j.scenes;
+  project.name = j.name; project.credits = j.credits; project.accent = j.accent; project.lives = j.lives; project.scenes = j.scenes; project.stamps = j.stamps || [];
   sceneIx = clamp(sceneIx, 0, project.scenes.length - 1);
   sel = new Set(Array.from(sel).filter(id => byId(id)));
   queueSave(); refreshAll();
@@ -185,7 +192,8 @@ function setProject(p, keepView) {
 function startCam() {
   const s = S(), p = s.objects.find(o => o.role === 'player');
   const px = p ? p.x : VW / 2, py = p ? p.y : s.h - VH / 2;
-  return { x: clamp(px + 90 - VW / 2, 0, Math.max(0, s.w - VW)), y: clamp(s.gravity === false ? py - VH / 2 : py - VH * 0.6, 0, Math.max(0, s.h - VH)) };
+  const vw = VW / (s.zoom || 1), vh = VH / (s.zoom || 1);
+  return { x: clamp(px + 90 - vw / 2, 0, Math.max(0, s.w - vw)), y: clamp(s.gravity === false ? py - vh / 2 : py - vh * 0.6, 0, Math.max(0, s.h - vh)) };
 }
 function frameRect(x, y, w, hh, pad) {
   const W = wrap.clientWidth || 800, H = wrap.clientHeight || 500;
@@ -226,7 +234,7 @@ function handlePts(o) {
 const ptr = { mode: null, id: -1, ghost: null, hover: null, marquee: null, touches: new Map() };
 
 function draw() {
-  dirty = false;
+  dirty = false; const et = live ? performance.now() / 1000 : 0;
   const W = wrap.clientWidth, H = wrap.clientHeight, dpr = window.devicePixelRatio || 1;
   if (!W || !H || !project) return;
   const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
@@ -239,7 +247,7 @@ function draw() {
   c.save(); c.beginPath(); c.rect(0, 0, s.w, s.h); c.clip();
   for (let j = Math.max(0, Math.floor(vy0 / VH)); j * VH < Math.min(s.h, vy1); j++) for (let i = Math.max(0, Math.floor(vx0 / VW)); i * VW < Math.min(s.w, vx1); i++) {
     c.save(); c.translate(i * VW, j * VH); c.beginPath(); c.rect(0, 0, VW + 1, VH + 1); c.clip();
-    G.drawBackdrop(c, s, i * VW, j * VH, 0, true); c.restore();
+    G.drawBackdrop(c, s, i * VW, j * VH, et, true); c.restore();
   }
   c.restore();
   if (snap && grid * z >= 5) {
@@ -248,10 +256,11 @@ function draw() {
     for (let y = Math.max(0, Math.floor(vy0 / grid) * grid); y <= Math.min(s.h, vy1); y += grid) { c.moveTo(Math.max(0, vx0), y); c.lineTo(Math.min(s.w, vx1), y); }
     c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 1 / z; c.stroke();
   }
-  for (const o of s.objects) {
+  for (const pass of [0, 1, 2]) for (const o of s.objects) {
+    const dp = o.depth == null ? 1 : o.depth; if ((dp < 1 ? 0 : dp > 1 ? 2 : 1) !== pass || o.hid) continue;
     const m = Math.max(o.w, o.h) * 0.75 + 300;
     if (o.x + m < vx0 || o.x - m > vx1 || o.y + m < vy0 || o.y - m > vy1) continue;
-    G.drawObject(c, o, 0, null, project);
+    G.drawObject(c, o, et, live ? livePose(o, et) : null, project);
   }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
   if (showBoxes) {
@@ -276,8 +285,8 @@ function draw() {
   for (let y = VH; y < s.h; y += VH) { c.moveTo(0, y); c.lineTo(s.w, y); }
   c.stroke(); c.setLineDash([]);
   c.strokeStyle = '#8b8e93'; c.lineWidth = 2 / z; c.strokeRect(0, 0, s.w, s.h);
-  const cam = startCam();
-  c.strokeStyle = '#f2b233'; c.lineWidth = 2 / z; c.setLineDash([18 / z, 8 / z]); c.strokeRect(cam.x, cam.y, VW, VH); c.setLineDash([]);
+  const cam = startCam(), zm = s.zoom || 1;
+  c.strokeStyle = '#f2b233'; c.lineWidth = 2 / z; c.setLineDash([18 / z, 8 / z]); c.strokeRect(cam.x, cam.y, VW / zm, VH / zm); c.setLineDash([]);
   c.restore();
 
   /* overlays in screen pixels */
@@ -291,7 +300,7 @@ function draw() {
   for (const o of list) {
     const p = corners(o);
     c.beginPath(); c.moveTo(p[0].x, p[0].y); for (let i = 1; i < 4; i++) c.lineTo(p[i].x, p[i].y); c.closePath();
-    c.strokeStyle = '#101113'; c.lineWidth = 3.5; c.stroke(); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.stroke();
+    c.strokeStyle = '#101113'; c.lineWidth = 3.5; c.stroke(); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.setLineDash([7, 5]); c.lineDashOffset = -(performance.now() / 60) % 12; c.stroke(); c.setLineDash([]);
   }
   if (list.length === 1 && tool === 'select' && !list[0].lock) {
     const hs = handlePts(list[0]), r = hs[8];
@@ -306,9 +315,10 @@ function draw() {
     c.fillStyle = 'rgba(63,208,255,.12)'; c.strokeStyle = '#3fd0ff'; c.lineWidth = 1;
     c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); c.strokeRect(a.x + 0.5, a.y + 0.5, b.x - a.x, b.y - a.y);
   }
+  drawStageExtras(c, W, H, et);
   $('zoomLbl').textContent = Math.round(view.z * dpr * 100) + '%';
 }
-function loop() { if (dirty && !game) draw(); requestAnimationFrame(loop); }
+function loop() { if ((dirty || live) && !game) draw(); requestAnimationFrame(loop); }
 
 /* =====================================================================
    POINTER WORK ON THE STAGE
@@ -316,7 +326,7 @@ function loop() { if (dirty && !game) draw(); requestAnimationFrame(loop); }
 function hitTest(wx, wy) {
   const list = S().objects;
   for (let i = list.length - 1; i >= 0; i--) {
-    const o = list[i]; if (o.lock) continue;
+    const o = list[i]; if (o.lock || o.hid) continue;
     const a = -(o.rot || 0) * Math.PI / 180, dx = wx - o.x, dy = wy - o.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
     const pad = 4 / view.z;
     if (Math.abs(lx) <= o.w / 2 + pad && Math.abs(ly) <= o.h / 2 + pad) return o;
@@ -346,7 +356,7 @@ function tileBox(d, a, b) {
   return { x: (x0 + x1) / 2, y: d.role === 'platform' ? a.cy + d.h / 2 : a.cy + grid - d.h / 2, w: x1 - x0, h: d.h };
 }
 function setGhost(w) {
-  if (tool !== 'draw' || !armed) { if (ptr.ghost) { ptr.ghost = null; redraw(); } return; }
+  if (tool !== 'draw' || !armed || armed.indexOf('stamp:') === 0) { if (ptr.ghost) { ptr.ghost = null; redraw(); } return; }
   const d = defOf(armed), p = placePos(d, w.x, w.y);
   if (d.tile) { const b = tileBox(d, p, p); ptr.ghost = newObject(armed, b.x, b.y, { w: Math.max(b.w, d.h >= 120 ? b.w : Math.min(d.w, Math.max(b.w, grid))), h: b.h }); }
   else ptr.ghost = newObject(armed, p.x, p.y);
@@ -370,13 +380,16 @@ stage.addEventListener('pointerdown', function (e) {
   try { stage.setPointerCapture(e.pointerId); } catch (x) {}
   const w = toWorld(e), coarse = e.pointerType === 'touch';
   ptr.id = e.pointerId; ptr.start = w; ptr.last = w; ptr.changed = false; ptr.made = null;
+  if (miniHit(w.sx, w.sy)) { ptr.mode = 'mini'; miniGo(w.sx, w.sy); return; }
+  if (tool === 'paint') { ptr.mode = 'paint'; paintAt(w); return; }
+  if (tool === 'draw' && armed.indexOf('stamp:') === 0) { ptr.mode = 'stamp'; placeStamp(defOf(armed).stamp, w); ptr.changed = true; return; }
   if (e.button === 1 || e.button === 2 || tool === 'pan' || spaceDown) { ptr.mode = 'pan'; ptr.vx = view.x; ptr.vy = view.y; stage.style.cursor = 'grabbing'; return; }
   if (tool === 'erase') { ptr.mode = 'erase'; eraseAt(w); return; }
   if (tool === 'draw') {
     const d = defOf(armed), p = placePos(d, w.x, w.y);
     ptr.mode = 'draw'; ptr.cell0 = p; ptr.made = []; ptr.cells = new Set();
     if (d.tile) { const b = tileBox(d, p, p), o = newObject(armed, b.x, b.y, { w: b.w, h: b.h }); S().objects.push(o); ptr.made.push(o); ptr.tileObj = o; }
-    else { const o = newObject(armed, p.x, p.y); S().objects.push(o); ptr.made.push(o); ptr.cells.add(p.cx + ',' + p.cy); ptr.tileObj = null; }
+    else { const o = scatterOf(newObject(armed, p.x, p.y)); S().objects.push(o); ptr.made.push(o); ptr.cells.add(p.cx + ',' + p.cy); ptr.tileObj = null; ptr.fill = e.shiftKey && snap; }
     ptr.ghost = null; ptr.changed = true; redraw(); return;
   }
   const hd = hitHandle(w.sx, w.sy, coarse);
@@ -399,7 +412,7 @@ stage.addEventListener('pointerdown', function (e) {
 stage.addEventListener('pointermove', function (e) {
   if (game) return;
   const w = toWorld(e);
-  $('roX').textContent = Math.round(w.x); $('roY').textContent = Math.round(w.y);
+  $('roX').textContent = Math.round(w.x); $('roY').textContent = Math.round(w.y); ptr.at = w; if (rulers) redraw();
   if (ptr.touches.has(e.pointerId)) ptr.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptr.mode === 'pinch') {
     if (ptr.touches.size < 2) return;
@@ -416,12 +429,16 @@ stage.addEventListener('pointermove', function (e) {
   if (e.pointerId !== ptr.id) return;
   if (ptr.mode === 'pan') { view.x = ptr.vx - (w.sx - ptr.start.sx) / view.z; view.y = ptr.vy - (w.sy - ptr.start.sy) / view.z; redraw(); return; }
   if (ptr.mode === 'erase') { eraseAt(w); return; }
+  if (ptr.mode === 'mini') { miniGo(w.sx, w.sy); return; }
+  if (ptr.mode === 'paint') { paintAt(w); return; }
+  if (ptr.mode === 'stamp') return;
   if (ptr.mode === 'draw') {
     const d = defOf(armed), p = placePos(d, w.x, w.y);
     if (ptr.tileObj) { Object.assign(ptr.tileObj, tileBox(d, ptr.cell0, p)); }
+    else if (ptr.fill) { for (let cx = Math.min(ptr.cell0.cx, p.cx); cx <= Math.max(ptr.cell0.cx, p.cx); cx += grid) for (let cy = Math.min(ptr.cell0.cy, p.cy); cy <= Math.max(ptr.cell0.cy, p.cy); cy += grid) if (!ptr.cells.has(cx + ',' + cy)) { ptr.cells.add(cx + ',' + cy); const q = placePos(d, cx + 1, cy + 1), o = newObject(armed, q.x, q.y); S().objects.push(o); ptr.made.push(o); } }
     else if (snap ? !ptr.cells.has(p.cx + ',' + p.cy) : Math.hypot(w.x - ptr.last.x, w.y - ptr.last.y) > Math.max(d.w, 60)) {
       ptr.cells.add(p.cx + ',' + p.cy); ptr.last = w;
-      const o = newObject(armed, p.x, p.y); S().objects.push(o); ptr.made.push(o);
+      const o = scatterOf(newObject(armed, p.x, p.y)); S().objects.push(o); ptr.made.push(o);
     }
     redraw(); return;
   }
@@ -492,17 +509,18 @@ stage.addEventListener('wheel', function (e) {
 function setTool(t) {
   tool = t;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-  stage.style.cursor = t === 'pan' ? 'grab' : t === 'draw' || t === 'erase' ? 'crosshair' : 'default';
+  stage.style.cursor = t === 'pan' ? 'grab' : t === 'draw' || t === 'erase' || t === 'paint' ? 'crosshair' : 'default';
   if (t !== 'draw') ptr.ghost = null;
   document.querySelectorAll('.tile').forEach(b => b.classList.toggle('on', t === 'draw' && b.dataset.a === armed));
   hint(); redraw();
 }
-function arm(a) { armed = a; setTool('draw'); if (window.matchMedia('(max-width:980px)').matches) $('left').classList.remove('open'); }
+function arm(a) { armed = a; setTool('draw'); if (sel.size) renderInspector(); if (window.matchMedia('(max-width:980px)').matches) $('left').classList.remove('open'); }
 function hint() {
   const n = sel.size, d = defOf(armed);
   $('hint').textContent = game ? 'Playing. Esc pauses. Press Stop to go back to editing.'
     : tool === 'draw' ? 'Click to place ' + d.name + (d.tile ? '. Drag to stretch it over the grid.' : '. Drag to lay out a row.') + ' Esc when done.'
     : tool === 'erase' ? 'Click or drag over pieces to erase them.'
+    : tool === 'paint' ? 'Click or drag over pieces to give them the paint colours. Press I over a piece to pick its colours up.'
     : tool === 'pan' ? 'Drag to move the view. Scroll to zoom.'
     : n === 1 ? 'Drag to move. Pull a square to resize, the dot to turn. Arrow keys nudge.'
     : n > 1 ? n + ' pieces selected. Drag to move them together.'
@@ -551,20 +569,26 @@ function thumb(cv, a, wCss, hCss) {
   c.translate(cv.width / 2, cv.height / 2); c.scale(k, k);
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
+const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
 function renderLibrary() {
-  const cats = ['All'].concat(Array.from(new Set(G.CATALOG.map(a => a.cat)))).concat(['My pictures']);
   const box = $('libCats'); box.textContent = '';
-  for (const cName of cats) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
+  for (const cName of ['All'].concat(CAT_ORDER)) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
   const q = $('libSearch').value.trim().toLowerCase(), gridEl = $('libGrid'); gridEl.textContent = '';
-  let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k));
+  $('libSearch').placeholder = 'Search ' + G.CATALOG.length + ' pieces';
+  let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
   items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (!q || (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase().indexOf(q) >= 0); });
+  items.sort((x, y) => CAT_ORDER.indexOf(defOf(x).cat) - CAT_ORDER.indexOf(defOf(y).cat));
+  let lastCat = '';
   for (const a of items) {
-    const d = defOf(a), cv = h('canvas'), b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (G.ROLES[d.role] || G.ROLES.none).name, onclick: function () { arm(a); } }, cv, h('span', { text: d.name }));
+    const d = defOf(a), cv = h('canvas');
+    if (libCat === 'All' && !q && d.cat !== lastCat) { lastCat = d.cat; gridEl.appendChild(h('div', { class: 'cathead', text: d.cat })); }
+    const b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (d.stamp ? d.stamp.objects.length + ' pieces' : (G.ROLES[d.role] || G.ROLES.none).name), onclick: function () { arm(a); } }, cv, h('span', { text: d.name }));
     gridEl.appendChild(b);
-    const im = d.img && new Image();
-    if (im) { im.onload = function () { thumb(cv, a, 64, 48); }; im.src = project.assets[a.slice(4)].src; } else thumb(cv, a, 64, 48);
+    if (d.stamp) stampThumb(cv, d.stamp, 64, 48);
+    else if (d.img) { const im = new Image(); im.onload = function () { thumb(cv, a, 64, 48); }; im.src = project.assets[a.slice(4)].src; }
+    else thumb(cv, a, 64, 48);
   }
-  if (!items.length) gridEl.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: libCat === 'My pictures' ? 'No pictures yet. Import a PNG, JPEG, WebP or GIF below.' : 'Nothing matches that search.' }));
+  if (!items.length) gridEl.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: libCat === 'My pictures' ? 'No pictures yet. Import a PNG, JPEG, WebP or GIF below.' : libCat === 'My stamps' ? 'No stamps yet. Select some pieces and press Save as stamp in the inspector.' : 'Nothing matches that search.' }));
 }
 function field(id, label, node) { return [h('label', { for: id, text: label }), node]; }
 function kv() { const g = h('div', { class: 'kv' }); for (let i = 0; i < arguments.length; i++) for (const n of arguments[i]) g.appendChild(n); return g; }
@@ -585,8 +609,10 @@ function refreshLevels() {
   const p = $('pane-levels'); p.textContent = '';
   const s = S(), list = h('div', { class: 'list' });
   project.scenes.forEach(function (sc, i) {
+    const tv = h('canvas', { class: 'lvthumb' });
     list.appendChild(h('button', { class: 'item' + (i === sceneIx ? ' on' : ''), type: 'button', onclick: function () { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } },
-      h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }), h('span', { class: 't', text: sc.name }), h('span', { class: 'm', text: sc.objects.length + ' pcs' })));
+      h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }), tv, h('span', { class: 't', text: sc.name }), h('span', { class: 'm', text: sc.objects.length + ' pcs' })));
+    levelThumb(tv, sc);
   });
   p.appendChild(sec('Levels in play order', list,
     h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Add', onclick: addLevel }), h('button', { class: 'wide', type: 'button', text: 'Copy', onclick: copyLevel })),
@@ -601,7 +627,13 @@ function refreshLevels() {
     field('lv-bg', 'Backdrop', selIn('lv-bg', s.bg, G.BACKDROPS.map(b => [b.id, b.name]), function (v) { set('bg', v); })),
     s.bg === 'plain' ? field('lv-top', 'Top colour', h('input', { id: 'lv-top', type: 'color', value: s.bgTop, onchange: function () { set('bgTop', this.value); } })) : [],
     s.bg === 'plain' ? field('lv-bot', 'Low colour', h('input', { id: 'lv-bot', type: 'color', value: s.bgBottom, onchange: function () { set('bgBottom', this.value); } })) : [],
-    field('lv-music', 'Music', selIn('lv-music', s.music, Object.keys(G.SONGS).map(k => [k, G.SONGS[k].name]), function (v) { set('music', v); }))),
+    field('lv-music', 'Music', selIn('lv-music', s.music, Object.keys(G.SONGS).map(k => [k, G.SONGS[k].name]), function (v) { set('music', v); })),
+    field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
+    [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
+    field('lv-zoom', 'Camera', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
+    field('lv-time', 'Time limit', h('span', { class: 'two' }, numIn('lv-time', s.timeLimit || 0, function (v) { set('timeLimit', Math.round(v)); }, { min: 0, max: 3600, step: 5 }), h('span', { class: 'note', text: 's, 0 = none' }))),
+    s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),
+    s.gravity === false ? [] : field('lv-scroll', 'Auto-scroll', h('span', { class: 'two' }, numIn('lv-scroll', s.scroll || 0, function (v) { set('scroll', Math.round(v)); }, { min: 0, max: 2000, step: 20 }), h('span', { class: 'note', text: 'px/s, 0 = off' })))),
     h('p', { class: 'note', text: 'One screen is 3840 × 2160 stage pixels. This level is ' + s.w + ' × ' + s.h + '. The dashed amber frame shows what the player sees first.' })));
 }
 function addLevel() { const s = scene('Level ' + (project.scenes.length + 1), 32, 18, S().bg, S().gravity, 'none', [blk(S().gravity === false ? 't-metal' : 't-grass', 0, 16, 32, 2), sit('lv-flag', 29, 15), sit('hero-bot', 2, 15)]); project.scenes.splice(sceneIx + 1, 0, G.normProject({ scenes: [s] }).scenes[0]); sceneIx++; sel.clear(); commit(); refreshAll(); frameStart(); }
@@ -618,8 +650,12 @@ function refreshLayers() {
   const list = h('div', { class: 'list' }), objs = S().objects;
   for (let i = objs.length - 1; i >= 0; i--) {
     const o = objs[i], cv = h('canvas');
-    list.appendChild(h('button', { class: 'item' + (sel.has(o.id) ? ' on' : ''), type: 'button', onclick: function (e) { if (!e.shiftKey) sel.clear(); if (sel.has(o.id) && e.shiftKey) sel.delete(o.id); else sel.add(o.id); selChanged(); } },
-      cv, h('span', { class: 't', text: nameOf(o) }), h('span', { class: 'm', text: (o.lock ? 'Locked · ' : '') + (G.ROLES[o.role] || G.ROLES.none).name })));
+    const row = h('div', { class: 'lrow' },
+      h('button', { class: 'item' + (sel.has(o.id) ? ' on' : ''), type: 'button', onclick: function (e) { if (!e.shiftKey) sel.clear(); if (sel.has(o.id) && e.shiftKey) sel.delete(o.id); else sel.add(o.id); selChanged(); } },
+        cv, h('span', { class: 't', text: nameOf(o) }), h('span', { class: 'm', text: (G.ROLES[o.role] || G.ROLES.none).name })),
+      h('button', { class: 'mini' + (o.hid ? ' on' : ''), type: 'button', title: o.hid ? 'Show in the editor' : 'Hide in the editor (it still appears in the game)', 'aria-label': 'Hide or show ' + nameOf(o), text: o.hid ? 'Hid' : 'See', onclick: function () { if (o.hid) delete o.hid; else { o.hid = true; sel.delete(o.id); } commit(); refreshLayers(); renderInspector(); } }),
+      h('button', { class: 'mini' + (o.lock ? ' on' : ''), type: 'button', title: o.lock ? 'Unlock' : 'Lock so it cannot be moved by mistake', 'aria-label': 'Lock or unlock ' + nameOf(o), text: o.lock ? 'Lock' : 'Free', onclick: function () { if (o.lock) delete o.lock; else o.lock = true; commit(); refreshLayers(); renderInspector(); } }));
+    list.appendChild(row);
     if (objs.length <= 400) thumb(cv, o.a, 28, 22);
   }
   p.appendChild(sec('Front to back, ' + objs.length + ' pieces', h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'To front', onclick: function () { order('front'); } }), h('button', { class: 'wide', type: 'button', text: 'To back', onclick: function () { order('back'); } })),
@@ -661,40 +697,33 @@ function renderInspector() {
   const look = sec('Look', kv(
     d.img ? [] : field('f-c1', 'Colour', h('input', { id: 'f-c1', type: 'color', value: o.color, onchange: function () { const v = this.value; apply(function (q) { q.color = v; }); } })),
     d.img ? [] : field('f-c2', 'Detail', h('input', { id: 'f-c2', type: 'color', value: o.color2, onchange: function () { const v = this.value; apply(function (q) { q.color2 = v; }); } })),
-    field('f-op', 'See-through', h('input', { id: 'f-op', type: 'range', min: 0.05, max: 1, step: 0.05, value: String(o.op == null ? 1 : o.op), onchange: function () { const v = parseFloat(this.value); apply(function (q) { q.op = v; }); } }))));
+    field('f-op', 'See-through', h('input', { id: 'f-op', type: 'range', min: 0.05, max: 1, step: 0.05, value: String(o.op == null ? 1 : o.op), onchange: function () { const v = parseFloat(this.value); apply(function (q) { q.op = v; }); } })),
+    o.role === 'none' ? field('f-depth', 'Depth', selIn('f-depth', String(o.depth == null ? 1 : o.depth), [['0.5', 'Far background: drifts slowly'], ['0.8', 'Background'], ['1', 'With the level'], ['1.25', 'Foreground: passes in front']], function (v) { apply(function (q) { if (+v === 1) delete q.depth; else q.depth = +v; }); })) : []));
+  if (!d.img) look.appendChild(swatches(apply));
   box.appendChild(look);
 
-  const role = o.role, R = G.ROLES[role] || G.ROLES.none, P = Object.assign({}, R.p, o.p);
-  const setP = function (k, v, rer) { apply(function (q) { q.p = Object.assign({}, G.ROLES[q.role] && G.ROLES[q.role].p, q.p); q.p[k] = v; }, rer); };
+  const role = o.role, R = G.ROLES[role] || G.ROLES.none, P = Object.assign({}, R.p, d.role === role ? d.p : null, o.p);
+  const setP = function (k, v, rer) { apply(function (q) { const dq = defOf(q.a); q.p = Object.assign({}, G.ROLES[q.role] && G.ROLES[q.role].p, dq.role === q.role ? dq.p : null, q.p); q.p[k] = v; }, rer); };
   const rows = [field('f-role', 'Acts as', selIn('f-role', role, Object.keys(G.ROLES).map(k => [k, G.ROLES[k].name]), function (v) {
-    apply(function (q) { q.role = v; const dd = defOf(q.a); q.p = Object.assign({}, G.ROLES[v].p, dd.role === v ? dd.p : null); if (!Object.keys(q.p).length) delete q.p; }, true); }))];
-  if (role === 'player') rows.push(
-    field('p-speed', 'Speed', numIn('p-speed', P.speed, function (v) { setP('speed', v); }, { min: 60, max: 4000, step: 20 })),
-    field('p-jump', 'Jump height', h('span', { class: 'two' }, numIn('p-jump', P.jump, function (v) { setP('jump', v); }, { min: 0.5, max: 14, step: 0.1 }), h('span', { class: 'note', text: 'tiles' }))),
-    [h('span'), checkIn('p-dj', 'Double jump', !!P.doubleJump, function (v) { setP('doubleJump', v); })], [h('span'), checkIn('p-shoot', 'Can shoot (X or Space)', !!P.shoot, function (v) { setP('shoot', v); })]);
-  if (role === 'coin') rows.push(field('p-points', 'Points', numIn('p-points', P.points, function (v) { setP('points', v); }, { min: 0, max: 100000, step: 10 })));
-  if (role === 'enemy') rows.push(
-    field('p-move', 'Moves', selIn('p-move', P.move || 'patrol', [['patrol', 'Walks back and forth'], ['fly', 'Flies back and forth'], ['chase', 'Chases the player'], ['still', 'Stays put']], function (v) { setP('move', v, true); })),
-    P.move !== 'still' ? field('p-espeed', 'Speed', numIn('p-espeed', P.speed, function (v) { setP('speed', v); }, { min: 0, max: 3000, step: 20 })) : [],
-    P.move === 'patrol' || P.move === 'fly' ? field('p-range', 'Reach', h('span', { class: 'two' }, numIn('p-range', +((P.range || 0) / T).toFixed(1), function (v) { setP('range', Math.round(v * T)); }, { min: 0, max: 200, step: 0.5 }), h('span', { class: 'note', text: 'tiles, 0 = to the edge' }))) : [],
-    [h('span'), checkIn('p-stomp', 'Can be jumped on', P.stomp !== false, function (v) { setP('stomp', v); })]);
-  if (role === 'goal') rows.push([h('span'), checkIn('p-need', 'Needs every collectible first', !!P.needAll, function (v) { setP('needAll', v); })]);
-  if (role === 'spring') rows.push(field('p-power', 'Bounce', h('span', { class: 'two' }, numIn('p-power', P.power, function (v) { setP('power', v); }, { min: 0.3, max: 5, step: 0.1 }), h('span', { class: 'note', text: '× a jump' }))));
+    apply(function (q) { q.role = v; const dd = defOf(q.a); q.p = Object.assign({}, G.ROLES[v].p, dd.role === v ? dd.p : null); if (!Object.keys(q.p).length) delete q.p; if (v !== 'none') delete q.depth; }, true); }))];
+  for (const f of (FIELDS[role] || [])) if (!f.when || f.when(P, o)) rows.push(fieldRow(f, P, setP));
   const act = sec('Behaviour', kv.apply(null, rows), h('p', { class: 'note', text: R.help }));
   if (role === 'sign') act.appendChild(h('textarea', { id: 'p-text', 'aria-label': 'Sign message', maxlength: 200, value: P.text || '', onchange: function () { setP('text', this.value); } }));
   box.appendChild(act);
 
   const m = o.m || { type: 'none' }, mt = m.type || 'none';
-  const setM = function (k, v, rer) { apply(function (q) { q.m = Object.assign({ type: 'slide', dx: 0, dy: 0, period: 3, spin: 90 }, q.m); q.m[k] = v; if (q.m.type === 'none') delete q.m; }, rer); };
-  const mrows = [field('m-type', 'Path', selIn('m-type', mt, [['none', 'Stays where it is'], ['slide', 'Slides there and back'], ['circle', 'Goes round in a loop'], ['bob', 'Bobs up and down'], ['spin', 'Spins on the spot']], function (v) {
-    apply(function (q) { if (v === 'none') delete q.m; else q.m = Object.assign({ dx: v === 'circle' ? 240 : v === 'slide' ? 480 : 0, dy: v === 'bob' ? 24 : 0, period: 3, spin: 90 }, null, { type: v }); }, true); }))];
-  if (mt === 'slide' || mt === 'circle') mrows.push(
-    field('m-dx', mt === 'slide' ? 'Across' : 'Wide', h('span', { class: 'two' }, numIn('m-dx', +((m.dx || 0) / T).toFixed(2), function (v) { setM('dx', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))),
-    field('m-dy', mt === 'slide' ? 'Down' : 'Tall', h('span', { class: 'two' }, numIn('m-dy', +((m.dy || 0) / T).toFixed(2), function (v) { setM('dy', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))));
+  const setM = function (k, v, rer) { apply(function (q) { q.m = Object.assign({ type: 'slide', dx: 0, dy: 0, period: 3, spin: 90 }, q.m); q.m[k] = v; if (k === 'ride' && !v) delete q.m.ride; if (q.m.type === 'none') delete q.m; }, rer); };
+  const mrows = [field('m-type', 'Path', selIn('m-type', mt, [['none', 'Stays where it is'], ['slide', 'Slides there and back'], ['circle', 'Goes round in a loop'], ['swing', 'Swings like a pendulum'], ['bob', 'Bobs up and down'], ['spin', 'Spins on the spot']], function (v) {
+    apply(function (q) { if (v === 'none') delete q.m; else q.m = Object.assign({ dx: v === 'circle' ? 240 : v === 'slide' ? 480 : v === 'swing' ? 360 : 0, dy: v === 'bob' ? 24 : v === 'swing' ? 480 : 0, period: 3, spin: 90 }, null, { type: v }); }, true); }))];
+  if (mt === 'slide' || mt === 'circle' || mt === 'swing') mrows.push(
+    field('m-dx', mt === 'slide' ? 'Across' : mt === 'swing' ? 'Swing' : 'Wide', h('span', { class: 'two' }, numIn('m-dx', +((m.dx || 0) / T).toFixed(2), function (v) { setM('dx', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))),
+    field('m-dy', mt === 'slide' ? 'Down' : mt === 'swing' ? 'Chain' : 'Tall', h('span', { class: 'two' }, numIn('m-dy', +((m.dy || 0) / T).toFixed(2), function (v) { setM('dy', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))));
   if (mt === 'bob') mrows.push(field('m-dy', 'Height', numIn('m-dy', m.dy || 24, function (v) { setM('dy', v); }, { min: 1, max: 4000 })));
-  if (mt === 'slide' || mt === 'circle' || mt === 'bob') mrows.push(field('m-period', 'Seconds', numIn('m-period', m.period || 3, function (v) { setM('period', v); }, { min: 0.2, max: 120, step: 0.1 })));
+  if (mt === 'slide' || mt === 'circle' || mt === 'bob' || mt === 'swing') mrows.push(field('m-period', 'Seconds', numIn('m-period', m.period || 3, function (v) { setM('period', v); }, { min: 0.2, max: 120, step: 0.1 })));
   if (mt === 'spin') mrows.push(field('m-spin', 'Degrees / s', numIn('m-spin', m.spin || 90, function (v) { setM('spin', v); }, { min: -2000, max: 2000, step: 10 })));
+  if (mt === 'slide') mrows.push([h('span'), checkIn('m-ride', 'Moves only while the player rides it', !!m.ride, function (v) { setM('ride', v); })]);
   box.appendChild(sec('Movement', kv.apply(null, mrows), mt === 'slide' && (role === 'solid' || role === 'platform') ? h('p', { class: 'note', text: 'The player rides this. The dashed line on the stage shows where it goes.' }) : null));
+  box.appendChild(arrangeTools(list, apply));
 
   box.appendChild(sec('Arrange',
     h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Forward', onclick: function () { order('up'); } }), h('button', { class: 'wide', type: 'button', text: 'Backward', onclick: function () { order('down'); } })),
@@ -705,18 +734,14 @@ function renderInspector() {
 function renderGameInspector(box) {
   $('inspTitle').textContent = 'Game';
   const set = function (k, v) { project[k] = v; commit(); };
-  const s = S(), n = s.objects.length, hero = s.objects.some(o => o.role === 'player'), goal = s.objects.some(o => o.role === 'goal');
+  const s = S();
   box.appendChild(sec('Game', kv(
     field('g-name', 'Title', h('input', { id: 'g-name', type: 'text', value: project.name, maxlength: 80, onchange: function () { set('name', this.value.trim() || 'Untitled game'); $('projName').value = project.name; } })),
     field('g-lives', 'Hearts', numIn('g-lives', project.lives, function (v) { set('lives', Math.round(v)); }, { min: 1, max: 9 })),
     field('g-accent', 'Menu colour', h('input', { id: 'g-accent', type: 'color', value: project.accent, onchange: function () { set('accent', this.value); } })),
     field('g-credits', 'Credits line', h('input', { id: 'g-credits', type: 'text', value: project.credits, maxlength: 160, onchange: function () { set('credits', this.value); } })))));
-  box.appendChild(sec('Level check: ' + s.name,
-    h('p', { class: 'note', text: (hero ? 'Has a player. ' : 'No player yet: add a hero from the Library. ') + (goal ? 'Has a finish. ' : 'No finish yet: add a flag or portal from Level. ') + n + (n === 1 ? ' piece.' : ' pieces.') }),
-    h('button', { class: 'wide primary', type: 'button', text: 'Play this level', onclick: togglePlay })));
-  const keys = h('div', { class: 'keys' });
-  for (const k of [['V  B  E  H', 'Select, draw, erase, pan'], ['Scroll', 'Zoom in and out'], ['Space + drag', 'Move the view'], ['Arrow keys', 'Nudge the selection'], ['Ctrl+D', 'Duplicate'], ['Ctrl+Z', 'Undo'], ['Delete', 'Remove'], ['[  ]', 'Send back, bring forward'], ['G', 'Snap on or off'], ['F  1', 'Fit level, true 4K size'], ['Ctrl+Enter', 'Play or stop']]) keys.appendChild(h('kbd', { text: k[0] })), keys.appendChild(h('span', { text: k[1] }));
-  box.appendChild(sec('Shortcuts', keys));
+  box.appendChild(levelCheckSection(s));
+  box.appendChild(sec('Tools', h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Generate a level', onclick: generatorDialog }), h('button', { class: 'wide', type: 'button', text: 'Shortcuts', onclick: shortcutsDialog }))));
 }
 
 /* =====================================================================
@@ -920,26 +945,16 @@ $('fileImg').addEventListener('change', function () {
   };
   r.readAsDataURL(f);
 });
-function newGame() {
-  const pick = function (make, msg) { return function () { closeDialog(); setProject(make()); showCoach(msg); }; };
-  dialog('Start a new game', [
-    h('p', { text: 'This replaces the game on the stage. Save it first from the File menu if you want to keep it.' }),
-    h('div', { class: 'cards' },
-      h('button', { class: 'card', type: 'button', onclick: pick(tplPlatformer, 'Sample game loaded: Flag Run, three side-view levels. Press Play to try it, then change anything.') }, h('b', { text: 'Side-view sample' }), h('span', { text: 'Three run-and-jump levels with slimes, lava, a key and a portal.' })),
-      h('button', { class: 'card', type: 'button', onclick: pick(tplTopDown, 'Sample game loaded: Star Courier, two top-down levels. Press Play to try it.') }, h('b', { text: 'Top-down sample' }), h('span', { text: 'Two fly-and-shoot levels with drones, ghosts and a key gate.' })),
-      h('button', { class: 'card', type: 'button', onclick: pick(tplEmpty, 'Empty level with ground, a robot and a flag. Pick pieces in the Library to build.') }, h('b', { text: 'Empty level' }), h('span', { text: 'One 4K screen with ground, a hero and a finish flag.' })))
-  ], [['Cancel']]);
-}
 function about() {
   dialog('4K Game Dev Studio', [
-    h('p', { text: 'Build levels on a stage that is 3840 × 2160 pixels per screen. Every library piece is drawn as vector shapes, so the picture stays sharp at any size up to 4K. Play-test here, then export the game: as a web app (a zip with the page, engine, levels, your pictures as files, icons and offline support, ready to host or install) or as one self-contained web page. Both play with keyboard, gamepad or touch.' }),
+    h('p', { text: 'Build levels on a stage that is 3840 × 2160 pixels per screen. Every library piece is drawn as vector shapes, so the picture stays sharp at any size up to 4K. The library has ' + G.CATALOG.length + ' pieces, ' + G.BACKDROPS.length + ' backdrops and ' + (Object.keys(G.SONGS).length - 1) + ' tunes. Play-test here, then export the game: as a web app (a zip with the page, engine, levels, your pictures as files, icons and offline support, ready to host or install) or as one self-contained web page. Both play with keyboard, gamepad or touch.' }),
     h('p', { text: 'Your work is kept in this browser as you go. Use File, Save project to keep a copy you can move or back up.' }),
     h('p', { text: G.CREDIT + '.' })]);
 }
 $('fileBtn').addEventListener('click', function () {
-  openMenu(this, [['New game', newGame], ['Open project file', function () { $('fileOpen').click(); }], ['Save project file', saveProject, '.gds.json'], null,
+  openMenu(this, [['New game', newGameDialog], ['Generate a level', generatorDialog], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
     ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], null,
-    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export 4K picture of this level', exportPicture, '.png'], null, ['About', about]]);
+    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
 });
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
 
@@ -954,9 +969,9 @@ function startPlay() {
   $('left').inert = true; $('right').inert = true; $('left').classList.remove('open'); $('right').classList.remove('open');
   $('playLbl').textContent = 'Stop'; $('playBtn').querySelector('svg').outerHTML = icon('stop');
   $('liveInfo').textContent = '';
-  game = G.createGame($('playHost'), project, { startScene: sceneIx, quality: $('playQ').value, onExit: stopPlay,
+  game = G.createGame($('playHost'), project, { startScene: sceneIx, quality: $('playQ').value, onExit: stopPlay, spawn: playSpawn, god: testOpt.god, slow: testOpt.slow, boxes: testOpt.boxes,
     onStats: function (s) { $('liveInfo').textContent = s.w + ' × ' + s.h + ' · ' + Math.round(s.fps) + ' fps'; } });
-  game.start(); window.__game = game; hint();
+  playSpawn = null; game.start(); window.__game = game; hint();
 }
 function stopPlay() {
   if (!game) return;
@@ -1010,7 +1025,9 @@ window.addEventListener('keydown', function (e) {
   if (k === 'arrowleft') { e.preventDefault(); nudge(-step, 0); } else if (k === 'arrowright') { e.preventDefault(); nudge(step, 0); }
   else if (k === 'arrowup') { e.preventDefault(); nudge(0, -step); } else if (k === 'arrowdown') { e.preventDefault(); nudge(0, step); }
   else if (k === 'delete' || k === 'backspace') { e.preventDefault(); del(); }
-  else if (k === 'v') setTool('select'); else if (k === 'b') setTool('draw'); else if (k === 'e') setTool('erase'); else if (k === 'h') setTool('pan');
+  else if (k === 'v') setTool('select'); else if (k === 'b') setTool('draw'); else if (k === 'e') setTool('erase'); else if (k === 'h') setTool('pan'); else if (k === 'c') setTool('paint');
+  else if (k === 'i') pickUp(); else if (k === 'r') turnSel(e.shiftKey ? -90 : 90); else if (k === 'm') flipSel(); else if (k === 'tab') { e.preventDefault(); toggleZen(); } else if (k === '?' || (k === '/' && e.shiftKey)) shortcutsDialog();
+  else if (k === 'l') toggleLive(); else if (k === 'p') playHere();
   else if (k === 'g') $('snapBtn').click(); else if (k === 'f') frameAll(); else if (k === '1') $('zoom100').click();
   else if (k === '[') order('down'); else if (k === ']') order('up');
 });
@@ -1019,31 +1036,3 @@ if (window.ResizeObserver) new ResizeObserver(redraw).observe(wrap); else window
 
 function refreshAll() { renderLibrary(); if (!$('pane-levels').hidden) refreshLevels(); refreshLayers(); renderInspector(); syncButtons(); hint(); redraw(); }
 
-/* =====================================================================
-   START. If the page is republished while open, the work in hand comes back.
-   ===================================================================== */
-function start(data) {
-  let fresh = false;
-  if (data && data.project && Array.isArray(data.project.scenes)) {
-    const raw = data.project;
-    if (data.assetsFrom === 'saved') { const sv = loadSaved(); if (sv) raw.assets = sv.assets; }   // pictures were left in browser storage
-    project = G.normProject(raw);
-  } else project = loadSaved();
-  if (!project) { project = tplPlatformer(); fresh = true; }
-  setProject(project, true);
-  if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
-  refreshAll();
-  requestAnimationFrame(function () { frameStart(); loop(); });
-  if (fresh) showCoach('Sample game loaded: Flag Run, three levels. Press Play to try it, then change anything. File, New game starts something else.');
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderLibrary(); redraw(); });
-}
-const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(function () {
-  const big = JSON.stringify(project.assets).length > 600000;      // pictures stay in browser storage; the levels travel
-  return { project: big ? Object.assign({}, project, { assets: {} }) : project, assetsFrom: big ? 'saved' : '', sceneIx: sceneIx };
-});
-if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
-
-/* for automated checks */
-window.__gds = { get project() { return project; }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: { platformer: tplPlatformer, topdown: tplTopDown, empty: tplEmpty }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
-})();

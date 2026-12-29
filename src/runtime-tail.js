@@ -1,0 +1,35 @@
+/* Draw one still frame of a scene (4K screenshots, level thumbnails). */
+function renderStill(canvas, project, scene, camX, camY, t) {
+  const c = canvas.getContext('2d');
+  c.setTransform(canvas.width / VW, 0, 0, canvas.height / VH, 0, 0);
+  drawBackdrop(c, scene, camX, camY, t || 0);
+  c.save(); c.translate(-camX, -camY);
+  for (const pass of [0, 1, 2]) for (const o of scene.objects) { const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
+  c.restore();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* Build a self-contained playable web page: this runtime plus the project. */
+function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
+function exportHTML(project, runtimeSource) {
+  /* The tag names are split up so this file can itself sit inside a script element. */
+  const p = normProject(project), lt = '<', open = lt + 'script', close = lt + '/script>';
+  const json = JSON.stringify(p).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  return lt + '!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
+    '<title>' + esc(p.name) + '</title>\n' + lt + '!-- Made with 4K Game Dev Studio. ' + esc(p.credits).replace(/--/g, '- -') + ' --' + '>\n' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">\n' +
+    '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{position:fixed;inset:0}</style>\n</head>\n<body>\n<div id="game"></div>\n' +
+    open + ' id="gds-runtime">\n' + runtimeSource + '\n' + close + '\n' +
+    open + ' id="gds-project" type="application/json">' + json + close + '\n' +
+    open + '>GDS.boot(document.getElementById("game"), JSON.parse(document.getElementById("gds-project").textContent));' + close + '\n</body>\n</html>\n';
+}
+function boot(host, project) { return createGame(host, project, { standalone: true }).start(); }
+
+return {
+  VW: VW, VH: VH, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
+  CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
+  uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
+  drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
+  createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
+};
+})();
