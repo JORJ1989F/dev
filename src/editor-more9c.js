@@ -4,7 +4,7 @@
    A 3D level is a light entry in project.scenes; its land, objects and rules are kept in D3 by the level's id.
    Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const ENGINE3 = 'vendor/engine-libs.min.js vendor/editor-libs.min.js rt-core.js rt-kit.js rt-kit2.js skies.js rt-kit3.js rt-kit4.js rt-kit5.js rt-kit6.js rt-kit7.js rt-kit8.js rt-kit9.js rt-kit10.js rt-kit11.js rt-kit12.js rt-world.js rt-game.js rt-game2.js rt-acts.js rt-audio.js rt-moves.js rt-brawl.js rt-kart.js sounds.js tabs.js songed.js starters.js maps.js starters2.js biomes.js levelgen.js starters3.js karts.js export.js godot-files.js godot.js editor.js'.split(' ');
+const ENGINE3 = 'vendor/engine-libs.min.js vendor/editor-libs.min.js rt-core.js rt-kit.js rt-kit2.js skies.js rt-kit3.js rt-kit4.js rt-kit5.js rt-kit6.js rt-kit7.js rt-kit8.js rt-kit9.js rt-kit10.js rt-kit11.js rt-kit12.js rt-world.js rt-game.js rt-game2.js rt-acts.js rt-audio.js rt-moves.js rt-brawl.js rt-kart.js rt-from2d.js sounds.js tabs.js songed.js starters.js maps.js starters2.js biomes.js levelgen.js starters3.js karts.js export.js godot-files.js godot.js editor.js'.split(' ');
 const LEVEL3 = ['world', 'terrain', 'roads', 'objects', 'rules', 'view', 'cam'], CAM3 = { camera: 'follow', dist: 7, height: 2.2, fov: 55, music: 'none', fallY: '', timeLimit: 0, laps: 3, hudMap: false, hudHealth: true, hudScore: true, hudTimer: true, accent: '#f0b429' };
 const D3 = new Map(), PIC3 = new Map();
 let eng3 = null, ed3 = null, cur3 = '', want3 = '';

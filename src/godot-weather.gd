@@ -14,6 +14,21 @@ func _ready() -> void:
 	randomize()
 
 
+var edges := GradientTexture2D.new()
+
+
+func _enter_tree() -> void:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0.04, 0.42)])
+	edges.gradient = g
+	edges.fill = GradientTexture2D.FILL_RADIAL
+	edges.fill_from = Vector2(0.5, 0.5)
+	edges.fill_to = Vector2(1.12, 0.5)
+	edges.width = 320
+	edges.height = 180
+
+
 func _process(dt: float) -> void:
 	t += dt
 	queue_redraw()
@@ -22,6 +37,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if game == null or game.level == null:
 		return
+	draw_texture_rect(edges, Rect2(Vector2.ZERO, size), false)          # darker towards the corners
 	var kind := str(game.opts.get("weather", "none"))
 	var cam: float = game.view_box().position.x
 	var w := size.x

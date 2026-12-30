@@ -1,7 +1,7 @@
 """Takes the 3D studio (its files, as they came) and makes the 3D half of the joined studio: python3 tools/merge3d.py <folder> engine3d
 Every change is listed here, and the script stops if one no longer fits, so a newer 3D studio can be joined the same way.
 Produced by Jack Orville Rose Jr."""
-import re, sys, pathlib, shutil
+import json, re, sys, pathlib, shutil
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); shutil.rmtree(out, True); out.mkdir(parents=True)
 IDS = 'bar bProj pName pState gEdit bUndo bRedo tools bPlay bHere gPlay bRestart bMute bRec bFull bRes bPhoto bExport bShare bHelp main left right tabs lbody rbody view c load lp lt hint grid2 toast openFile menu libSearch'.split()
 files = {}
@@ -79,6 +79,12 @@ sub(E, "await G.saveFile(slug(P.name) + (w > 3840 ? '-8K' : '-4K') + '.png', b);
 sub(E, "btn('Write a song', writeDialog),", "btn('Take a 2D tune', () => G.shell.tunes()), btn('Write a song', writeDialog),")
 sub(E, "btn('Import sounds', () => pickFile('audio/*', importSound, true))", "btn('Import sounds', () => pickFile('audio/*', importSound, true)), btn('Take a 2D sound', () => G.shell.noises())")
 sub('maps.js', 'at: [12, 8]', 'at: [24, 8]')          # River valley: the hero stood in the stream and lost every heart
+# ---- mechanics of the 2D half as abilities of 3D objects (tools/rt-from2d.js)
+sub('export.js', "if (b.t === 'spawner') {", "if (b.t === 'moves' && b.clouds) s.add('cloudplat'); if (b.t === 'tricks' && b.summon) s.add('slime'); if (b.t === 'twist') { if (b.gifts) s.add('star'); if (b.arrivals) s.add('goblin'); } if (b.t === 'spawner') {")
+sub('export.js', "'rt-audio.js', ...(fight ?", "'rt-audio.js', ...(levels(p).some(l => l.objects.some(o => /^f2_/.test(o.asset) || (o.b || []).some(b => ['moves', 'guard', 'weapon', 'tricks', 'field', 'cannon', 'twist'].includes(b.t)))) ? ['rt-from2d.js'] : []), ...(fight ?")
+sub(E, "Object.entries(G.BEH).filter(([k]) => !(o.b || []).some(b => b.t === k)).map(([k, d]) => el('option', { value: k, textContent: d.name }))", "Object.entries(G.BEH).filter(([k, d]) => !d.from2 && !(o.b || []).some(b => b.t === k)).map(([k, d]) => el('option', { value: k, textContent: d.name })), el('optgroup', { label: 'From the 2D side' }, Object.entries(G.BEH).filter(([k, d]) => d.from2 && !(o.b || []).some(b => b.t === k)).map(([k, d]) => el('option', { value: k, textContent: d.name })))")
+# a stomp needs the feet to be near the enemy, not anywhere above it
+sub('rt-game.js', "if (P.v.y < -1.5 && P.p.y > e.p.y + e.h * .45) {", "if (P.v.y < -1.5 && P.p.y > e.p.y + e.h * .45 && P.p.y < e.p.y + e.h + .6) {")
 # ---- the 500 extra colours, shared by both kinds of level
 sub(E, "on: { click: () => { paint(c, true); drawRight(); } } }))), colour('Any color',", "on: { click: () => { paint(c, true); drawRight(); } } }))), G.shell.colours(c => { paint(c, true); drawRight(); }), colour('Any color',")
 sub(E, "reskin(L, k => { for (const p of parts) if (p === q || p.tint && p.color === q.color) k[p.key] = { ...k[p.key], c }; }); drawRight(); } } }))), pick('Whole model',", "reskin(L, k => { for (const p of parts) if (p === q || p.tint && p.color === q.color) k[p.key] = { ...k[p.key], c }; }); drawRight(); } } }))), G.shell.colours(c => { const q = parts.find(p => p.tint) || parts[0]; reskin(L, k => { for (const p of parts) if (p === q || p.tint && p.color === q.color) k[p.key] = { ...k[p.key], c }; }); drawRight(); }), pick('Whole model',")
@@ -159,6 +165,37 @@ both = sorted(cls(shell) & cls(css)); print('classes both halves use:', ' '.join
 theme = (pathlib.Path(__file__).parent / 'theme3d.css').read_text()
 (out / 'studio3d.css').write_text('/* 4K Game Dev Studio, the 3D half. Produced by Jack Orville Rose Jr. */\n' + ''.join(':where(.ed3) .%s{all:revert}' % c for c in both) + '\n' + walk(css) + theme)
 
+# ---- the same mechanics in the Godot export of 3D levels (tools/gd3)
+gd = json.loads('{' + files['godot-files.js'].split('window.GDS3.GODOT = {', 1)[1].rsplit('}', 1)[0].rstrip().rstrip(',') + '}')
+def gsub(f, old, new, n=1):
+    k = 'scripts/' + f; assert gd[k].count(old) == n, (f, gd[k].count(old), old[:90]); gd[k] = gd[k].replace(old, new)
+P, F = 'player.gd', 'enemy.gd'
+gsub(P, 'var size := 1.0\n', 'var size := 1.0\n## The mechanics from the 2D side, when this level uses any.\nvar more: Node\n')
+gsub(P, '\tGame.player = self\n', '\tGame.player = self\n\tmore = Game.main.get_node_or_null("From2D")\n')
+gsub(P, '\tvar yaw: float = Game.main.get_node("Camera").yaw\n', '\tif more and more.before(self, dt, playing):\n\t\treturn\n\tvar yaw: float = Game.main.get_node("Camera").yaw\n')
+gsub(P, '* (0.35 if atk > 0.3 and is_on_floor() else 1.0)\n', '* (0.35 if atk > 0.3 and is_on_floor() else 1.0) * (more.speed() if more else 1.0)\n')
+gsub(P, '* Game.acts.jump_mul\n', '* Game.acts.jump_mul * (more.jump() if more else 1.0)\n')
+gsub(P, '\tif buffer > 0.0 and can_wall_jump and is_on_wall_only():\n', '\tif more:\n\t\tmore.in_air(self, dt, playing)\n\t\tif more.field("nojump") > 0.0:\n\t\t\tbuffer = 0.0\n\tif buffer > 0.0 and can_wall_jump and is_on_wall_only():\n')
+gsub(P, '\tif Input.is_action_just_released("jump") and velocity.y > 3.0', '\telif buffer > 0.0 and more and coyote <= 0.0 and not swim and not climbing and more.more_jump(self):\n\t\tbuffer = 0.0\n\tif Input.is_action_just_released("jump") and velocity.y > 3.0')
+gsub(P, 'atk < 0.35 and Input.is_action_just_pressed("hit"):', 'atk < 0.35 and Input.is_action_just_pressed("hit") and (more == null or more.may_hit(self)):')
+gsub(P, 'or not Input.is_action_pressed("hit"):', 'or not Input.is_action_pressed("hit") or (more and not more.may_hit(self)):')
+gsub(P, '\tmove_and_slide()\n', '\tvar fall_speed := velocity.y\n\tmove_and_slide()\n\tif more:\n\t\tmore.after(self, dt, playing, fall_speed)\n')
+gsub(P, '* Game.acts.size_mul,', '* Game.acts.size_mul * (more.size if more else 1.0),')
+gsub(P, 'or Game.has_power("shield"):\n\t\treturn\n', 'or Game.has_power("shield"):\n\t\treturn\n\tif more and more.took(self):\n\t\treturn\n')
+gsub(P, '\tvelocity = d.normalized() * 8.0 + Vector3.UP * 5.0\n\tif health <= 0:\n', '\tvelocity = d.normalized() * 8.0 + Vector3.UP * 5.0\n\tif more:\n\t\tmore.hurt_done(self, from)\n\tif health <= 0 and not (more and more.second(self)):\n')
+gsub(F, 'var called := false\n', 'var called := false\n## Asleep or frozen for this many seconds.\nvar nap := 0.0\nvar tricks: Node\nvar more: Node\n')
+gsub(F, '\tmost = health\n', '\tmost = health\n\tif tricks:\n\t\ttricks.base = speed\n\tmore = Game.main.get_node_or_null("From2D")\n')
+gsub(F, '\tif Game.acts.foes_frozen > 0.0 and not dead:\n', '\tnap = maxf(0.0, nap - dt)\n\tif (Game.acts.foes_frozen > 0.0 or nap > 0.0) and not dead:\n')
+gsub(F, '\tif boss and not dead and _boss(dt):\n', '\tif tricks and not dead and tricks.step(dt):\n\t\treturn\n\tif boss and not dead and _boss(dt):\n')
+gsub(F, '\t\t\tp.bounce(1.6)\n\t\t\thurt(maxi(2, p.damage), Vector3.ZERO)\n', '\t\t\tp.bounce(1.6)\n\t\t\tif tricks and tricks.on("nostomp"):\n\t\t\t\tp.hurt(damage, global_position)\n\t\t\telse:\n\t\t\t\thurt(maxi(2, p.damage), Vector3.ZERO)\n')
+gsub(F, 'func hurt(n: int, dir: Vector3) -> void:\n\tif dead:\n', 'func hurt(n: int, dir: Vector3) -> void:\n\tif dead or (n < 900 and more and not more.may_hurt(self)):\n')
+gsub(F, '\tif health <= 0:\n\t\tdead = true\n', '\tif tricks and health > 0:\n\t\ttricks.hurt()\n\tif health <= 0:\n\t\tdead = true\n\t\tif more:\n\t\t\tmore.beaten(self)\n\t\tif tricks:\n\t\t\ttricks.beaten()\n')
+gsub('shot.gd', '< e.wide + 0.4:\n', '< e.wide + 0.4 and not (e.tricks and e.tricks.ghost):\n\t\t\t\tif e.tricks and e.tricks.blocks(velocity):\n\t\t\t\t\tlife = 0.0\n\t\t\t\t\tbreak\n')
+for f in sorted((pathlib.Path(__file__).parent / 'gd3').glob('*.gd')): gd['scripts/' + f.name] = f.read_text()
+files['godot-files.js'] = '/* The scripts and shaders that go into every Godot export. Produced by Jack Orville Rose Jr. */\nwindow.GDS3.GODOT = {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in gd.items()) + '\n};\n'
+sub('godot.js', "node('Objects', 'Node3D', '.'); const taken", "{ const S2 = b => { const d = G.BEH[b.t].p, o = {}; for (const k in d) { const v = b[k] ?? d[k].d; if (v !== d[k].d || !(v === 0 || v === false)) o[k] = v; } return o; }, all = p.objects.flatMap(o => (o.b || []).filter(b => G.FROM2D && G.FROM2D.includes(b.t)).map(b => [o, b])), hero = p.objects.find(o => G.beh(o, 'player')), of = t => { const q = all.find(([o, b]) => b.t === t && (t === 'twist' || o === hero)); return q ? S2(q[1]) : {}; }; if (all.length) node('From2D', 'Node', '.', { script: script('from2d'), moves: val(of('moves')), guard: val(of('guard')), weapon: val(of('weapon')), twist: val(of('twist')) }); }\n  node('Objects', 'Node3D', '.'); const taken")
+sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy || B.boss)) node('Tricks', 'Node', path, { script: script('tricks'), t: val(B.tricks) }); if (B.field) node('Field', 'Node3D', path, { script: script('field'), kind: str(B.field.kind), power: n4(B.field.power), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` }); if (B.cannon) node('Cannon', 'Node3D', path, { script: script('cannon'), power: n4(B.cannon.power), up: n4(B.cannon.up), wait: n4(B.cannon.wait), reach: `Vector2(${n4(.35 + .9 * s[0])}, ${n4(1.9 * s[1])})` });\n    if (B.breakable) node('Breakable',")
+files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
 for k, v in files.items(): (out / k).write_text(v)
 for d in ('thumbs', 'vendor'): shutil.copytree(src / d, out / d)
 print(len(files), 'scripts,', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1024, 'KB')

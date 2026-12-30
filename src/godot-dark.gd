@@ -38,13 +38,18 @@ func _process(_dt: float) -> void:
 	var put = func(p: Vector2, r: float):
 		if list.size() < MOST and p.x + r > view.position.x and p.x - r < view.end.x and p.y + r > view.position.y and p.y - r < view.end.y:
 			list.append(Vector3((p.x - view.position.x) * zoom, (p.y - view.position.y) * zoom, r * zoom))
-	put.call(game.player.position, game.hero_light())
-	put.call(game.player.position, game.hero_light() * 0.6)
-	for e in game.pieces:
-		if e.alive and not e.gone and e.light > 0:
-			put.call(e.position, e.light)
-	for s in game.shots:
-		put.call(s.pos, 160.0)
+	var R = game.R
+	var hero := Vector2(R.player.x, R.player.y)
+	var lamp: float = 760.0 * (clampf(R.N(R.player.p.get("lamp")), 0.3, 4.0) if R.N(R.player.p.get("lamp")) > 0 else 1.0)
+	put.call(hero, lamp)
+	put.call(hero, lamp * 0.6)
+	for e in R.ents:
+		if e.alive and e != R.player:
+			var l = R.lightOf(e)
+			if l:
+				put.call(Vector2(e.x, e.y), maxf(l[0] * 1.5, 220.0))
+	for s in R.ebul + R.shots:
+		put.call(Vector2(s.x, s.y), 200.0)
 	var n := list.size()
 	while list.size() < MOST:
 		list.append(Vector3.ZERO)

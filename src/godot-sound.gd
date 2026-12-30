@@ -159,7 +159,6 @@ func spot(piece: Node2D, ref: String, radius: float, vol: float) -> void:
 	p.volume_db = linear_to_db(max(0.0001, vol))
 	piece.add_child(p)
 	p.play()
-	piece.player_node = p
 	spots.append(p)
 	log_lines.append("spot " + ref)
 

@@ -50,7 +50,11 @@ func _input(e: InputEvent) -> void:
 			down[e.index] = q[0]
 			Input.action_press(q[0])
 			if q[0] == "jump":
-				game.press = 0.0
+				game.jump_pressed()
+			elif q[0] == "fire":
+				game.R.fire()
+			elif q[0] == "dash":
+				game.R.player.wantDash = true
 			return
 	if at.x < size.x * 0.5 and stick < 0:
 		stick = e.index

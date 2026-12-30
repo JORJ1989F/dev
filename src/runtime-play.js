@@ -179,7 +179,7 @@ function createGame(host, projectIn, opts) {
     if (!ok) { cr.x = ox; cr.y = oy; return false; }
     by.pushing = 0.12; if (cr.p.slide) { cr.svx = dx ? Math.sign(dx) * 700 : 0; cr.svy = dy ? Math.sign(dy) * 700 : 0; } return true;
   }
-  const near = (x, hw) => solids, nearPlats = (x, hw) => plats;   // the ground close to x. The Godot version keeps it sorted by columns.
+  const near = (x, hw) => solids, nearPlats = (x, hw) => plats, live = () => ents;   // the ground close to x, and what can change by itself. The Godot version keeps shorter lists of both.
   function moveX(e, dx, canPush) {
     e.hitS = null;
     if (!dx) return 0;
@@ -855,7 +855,7 @@ function createGame(host, projectIn, opts) {
       g.s.open = clamp((g.s.open || 0) + (open ? dt : -dt) * 4, 0, 1);
     }
     if (p.gone || p.ghost) return;
-    for (const e of ents) {
+    for (const e of live()) {
       if (!e.alive || e === p) continue;
       const r = e.role;
       if (e.p.wireMode && e.p.wire && e.p.wire !== 'none' && r !== 'crumble') { const on = !!chanOn[e.p.wire]; e.gone = (e.p.wireMode === 'show' ? !on : on) ? 1e9 : 0; }
@@ -1013,7 +1013,7 @@ function createGame(host, projectIn, opts) {
     if (!ending || endKind === 'over') stepPlayer(dt);
     else { player.px = player.x; player.py = player.y; }
     if (slowT > 0) slowT -= dt;
-    for (const e of ents) {
+    for (const e of live()) {
       if (!e.alive) { if (e.backT > 0 && (e.backT -= dt) <= 0) { if (e.role !== 'enemy' && ovl(player, e)) { e.backT = 0.2; continue; } e.alive = true; e.dying = 0; e.dropping = false; e.fallT = 0; e.vyF = 0; e.mdy = 0; e.hp = Math.round(clamp(+e.p.hp || 1, 1, 50)); e.x = e.px = e.bx; e.y = e.py = e.by; e.vy = 0; e.s.sy = 1; burst(e.x, e.y, e.o.color, 8, 300); } continue; }
       if (e.ttl > 0 && (e.ttl -= dt) <= 0) { e.alive = false; if (e.role === 'coin') { coinsTotal--; burst(e.x, e.y, '#ffffff', 5, 260); } continue; }
       if (e.fallT > 0) { e.fallT -= dt; e.s.shake = 1; if (e.fallT <= 0) { e.dropping = true; e.vyF = 0; e.s.shake = 0; } }

@@ -10,9 +10,10 @@ Version 5 joins the 2D studio and the 3D studio into one.
 
 - **One game, both kinds of level.** The Levels tab lists 2D and 3D levels together, in any order. Hearts, score and time carry from one to the next, with one title screen, pause menu, level select and settings.
 - **The 2D side:** 1,132 pieces, 334 tested mechanics, 30 backdrops, 97 demos with 250 levels, eight level builders.
-- **The 3D side:** 3,663 models, 55 abilities, 157 actions, 62 skies, 40 kinds of ground, land shaping and roads, 500 fighting moves, 50 kart tracks, twelve sample games, eight maps, a level maker with 15 methods, 78 songs and 214 sounds.
+- **The 3D side:** 3,683 models, 62 abilities, 157 actions, 62 skies, 40 kinds of ground, land shaping and roads, 500 fighting moves, 50 kart tracks, twelve sample games, eight maps, a level maker with 15 methods, 78 songs and 214 sounds.
 - **One gallery.** File, New game shows 2D demos, 3D games, 3D maps and your own saved games. Each can start a new game or add its levels to the open one.
-- **Shared pieces.** The 2D Library has a 3D models chip: any of the 3,663 models can be placed in a 2D level as a see-through picture, with a job such as enemy, coin or platform. The 3D Library has a 2D pieces group: a 2D piece stands in the world as a solid cut-out.
+- **Shared pieces.** The 2D Library has a 3D models chip: any of the 3,683 models can be placed in a 2D level as a see-through picture, with a job such as enemy, coin or platform. The 3D Library has a 2D pieces group: a 2D piece stands in the world as a solid cut-out.
+- **2D mechanics in 3D levels.** Seven abilities under "From the 2D side" hold 72 options: extra moves, toughness and weapons for the hero, enemy tricks, force fields, cannons and level twists. The Library group of the same name has 20 pieces with them switched on. They work in the web exports and in Godot.
 - **Shared sound.** On the Sound tab, take a song or sound from the other side. Songs come over note for note and stay editable.
 - **One export.** The web app, the single page and the Godot project hold both kinds of level. The 3D engine is only packed in when the game has a 3D level.
 - **One Godot project.** The 2D game is at the top, the 3D levels in `world3d/`, and `scripts/run.gd` passes score, hearts and items between them. A game with 3D levels needs Godot 4.3 or newer.
@@ -28,7 +29,7 @@ Open `index.html` in a browser. With GitHub Pages switched on for this repositor
 - **Inspector:** set what a selected piece does and how it moves, recolour it, align, turn, flip, mirror, swap it for another piece, or save the selection as a stamp.
 - **Sound:** a song for each level, area, encounter, boss, the last seconds, the title, winning and losing, with crossfades. Every built-in tune is played by synth channels. Ambience, sound spots and triggers. All 33 game sounds can be swapped or rebuilt in the sound effect maker, and MP3, WAV, OGG, M4A and FLAC files can be used. Songs and sounds go along in every export: the web app, the single HTML file and the Godot project.
 - **MIDI editor:** a piano roll for imported songs, built-in tunes and new ones. Draw, move, stretch, copy and undo notes; set loudness; mark a loop; change tempo, time signature and length. Every channel has its own synth: 35 instruments and 4 drum kits, two waves, filter, envelope, wobble, drive, echo and room. Saves .mid and .wav files.
-- **Godot export:** File, Export Godot project makes a Godot 4.2+ project. Each level is a normal scene, each piece a 4K picture, and each song and sound an audio file. The core game carries over (movement, enemies, hazards, keys, switches, power-ups, checkpoints, level goals) with all the music and sound, weather, drifting backdrops, dark levels with lamps, and touch buttons. Fields, cannons and the rarer hero and enemy tricks do not yet. The README inside the zip lists both.
+- **Godot export:** File, Export Godot project makes a Godot 4.2+ project. Each level is a normal scene, each piece a 4K picture, and each song and sound an audio file. Everything a 2D level can do carries over: the rules in `scripts/rules.gd` are made from the studio's own engine by `tools/js2gd.js`, and all 334 mechanics tests pass in Godot 4.2.2 and 4.4.1. Music, sound, weather, drifting backdrops, dark levels with lamps and touch buttons are there as well. The soft shadows under pieces are left out.
 - **Song import:** Guitar Pro 3 to 8 (gp3, gp4, gp5, gpx, gp), MIDI and Power Tab files become songs with a synth for each track. Repeats and endings are played out. Bends become steps between notes. D.C. and D.S. jumps and swing feel are not followed.
 - **Levels:** 30 backdrops, 23 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
 - **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K. The Test menu plays from the pointer and has no-damage, slow-motion and hit-box options.
@@ -66,6 +67,8 @@ Exported games have a title screen, level select with stars and best times, paus
 | `engine3d/` | The 3D engine and its editor |
 | `src/editor-more9c.js`, `src/runtime-data3.js` | Where the two halves meet: levels, saving, playing and exporting |
 | `tools/merge3d.py` | Joins a newer 3D studio in the same way |
+| `tools/rt-from2d.js`, `tools/gd3/` | The 2D mechanics for 3D levels, for the web and for Godot |
+| `tools/js2gd.js` | Makes the Godot rules from the engine. Run it after a change to `src/runtime-play.js` |
 | `build.sh` | Joins the `src` parts into `index.html` (no bundling or minifying) |
 
 To rebuild after changing anything in `src`, run `./build.sh`.

@@ -1,5 +1,5 @@
 extends Control
-## Hearts, score, keys, time and messages.
+## Hearts, score, keys, time, power-ups, the boss and messages.
 ## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
 
 var game = null
@@ -22,21 +22,59 @@ func heart(at: Vector2, r: float, color: Color) -> void:
 
 
 func _draw() -> void:
-	if game == null or game.state == "title" or game.level == null:
+	if game == null or game.R == null or game.state == "title" or game.level == null:
 		return
-	for i in game.lives:
-		heart(Vector2(110 + i * 110, 110), 52, Color(0, 0, 0, 0.6))
-		heart(Vector2(110 + i * 110, 106), 44, Color("ff4d6d"))
+	var R = game.R
+	var p = R.player
+	for i in int(maxf(0, R.lives)):
+		heart(Vector2(110 + i * 96, 110), 50, Color(0, 0, 0, 0.6))
+		heart(Vector2(110 + i * 96, 106), 42, Color("ff4d6d"))
+	var y := 240.0
+	if R.coinsTotal > 0:
+		draw_circle(Vector2(110, y - 20), 34, Color(0, 0, 0, 0.7))
+		draw_circle(Vector2(110, y - 20), 27, Color("ffc93c"))
+		say(Vector2(164, y), "%d / %d" % [int(R.coinsGot), int(R.coinsTotal)], 62)
+		y += 100
+	if R.keys > 0:
+		say(Vector2(74, y), "Keys: %d" % int(R.keys), 60, Color("ffd23f"))
+		y += 100
+	var chips := [[1.0 if p.shield else 0.0, "Shield", "3f9bff", 1.0], [p.starT, "Star", "ffd23f", 8.0], [p.speedT, "Speed", "ff8a3c", 8.0], [p.magnetT, "Magnet", "e5372b", 10.0], [p.featherT, "High jump", "7be3ff", 10.0], [p.blasterT, "Blaster", "57c27a", 12.0], [p.jetT, "Jet", "c9d1d9", 6.0], [R.frozenT, "Freeze", "35c3e8", 6.0], [R.doubleT, "x2", "e85fd0", 15.0], [R.slowT, "Slow motion", "7be3ff", 10.0]]
+	for k in p.buff:
+		chips.append([p.buff[k], str(R.PNAME.get(k, k)).get_slice(":", 0), "ff6a5c" if R.BADBUFF.has(k) else "c8a8ff", 10.0])
+	for c in chips:
+		if not R.N(c[0]) > 0:
+			continue
+		draw_rect(Rect2(74, y - 40, 330, 60), Color(0.05, 0.05, 0.06, 0.8))
+		draw_rect(Rect2(74, y - 40, 10, 60), Color(c[2]))
+		draw_rect(Rect2(84, y + 12, 320 * clampf(c[0] / c[3], 0, 1), 8), Color(c[2]))
+		draw_string(ThemeDB.fallback_font, Vector2(102, y + 2), c[1], HORIZONTAL_ALIGNMENT_LEFT, 300, 40)
+		y += 74
 	var edge := 1240.0 if game.get_node("Touch/Buttons").visible else 1000.0          # room for the pause button
-	say(Vector2(size.x - edge, 130), str(game.score), 96, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 920)
-	if game.coins_total > 0:
-		say(Vector2(size.x - edge, 220), "%d / %d" % [game.coins, game.coins_total], 60, Color("ffd23f"), HORIZONTAL_ALIGNMENT_RIGHT, 920)
-	if float(game.opts.get("timeLimit", 0)) > 0:
-		say(Vector2(size.x / 2 - 400, 130), game.clock_text(maxf(0, game.time_left)), 90, Color("ff6a5c") if game.time_left < 10 else Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, 800)
-	var n := 0
-	for k in game.keys:
-		n += int(game.keys[k])
-	if n > 0:
-		say(Vector2(70, 250), "Keys: %d" % n, 60, Color("ffd23f"))
-	if game.message_time > 0:
-		say(Vector2(200, size.y - 170), game.message, 72, Color(1, 1, 1, minf(1, game.message_time * 2)), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
+	var right := func(at_y: float, text: String, px: int, col: Color): say(Vector2(size.x - edge, at_y), text, px, col, HORIZONTAL_ALIGNMENT_RIGHT, 920)
+	right.call(130, str(int(R.score)).pad_zeros(5), 90, Color.WHITE)
+	var low: bool = R.timeLeft < 10
+	if R.N(R.scene.get("timeLimit")) > 0:
+		right.call(220, game.clock_text(maxf(0, R.timeLeft)), 70 if low else 60, Color("ff6a5c") if low else Color("ffe08a"))
+	else:
+		right.call(220, game.clock_text(R.levelTime), 50, Color("d2cfc8"))
+	var hy := 310.0
+	for q in [[R.jumpsLeft >= 0, "Jumps %d" % int(R.jumpsLeft), "7be3ff"], [R.N(R.RU.get("ammo")) > 0, "Shots %d" % int(R.ammo), "ffd27a"], [R.N(R.RU.get("goalCoins")) > 0, "Collect %d" % int(R.N(R.RU.get("goalCoins"))), "ffc93c"], [R.RU.get("coinShield"), "Guard %d" % int(R.purse), "ffc93c" if R.purse > 0 else "ff6a5c"], [R.N(R.RU.get("goalFar")) > 0, "%d to go" % int(maxf(0, ceilf(R.N(R.RU.get("goalFar")) - p.x / 120))), "7be3ff"], [R.RU.get("goalBreak"), "Blocks %d" % R.ents.filter(func(e): return e.alive and e.role == "breakable").size(), "ffb13b"], [R.N(R.RU.get("goalScore")) > 0, "Reach %d" % int(R.N(R.RU.get("goalScore"))), "ffc93c"]]:
+		if q[0]:
+			right.call(hy, q[1], 50, Color(q[2]))
+			hy += 70
+	if R.N(R.RU.get("survive")) > 0:
+		say(Vector2(size.x / 2 - 500, 220), "Hold on " + game.clock_text(maxf(0, R.RU.survive - R.levelTime)), 60, Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, 1000)
+	for e in R.ents:
+		if e.alive and e.role == "enemy" and e.p.get("boss") and not e.dying > 0 and absf(e.x - R.camX - R.vw / 2) < R.vw:
+			var x := size.x / 2 - 700
+			draw_rect(Rect2(x - 10, 110, 1420, 60), Color(0.05, 0.05, 0.06, 0.85))
+			draw_rect(Rect2(x, 120, 1400 * clampf(e.hp / maxf(1, R.N(e.hp0)), 0, 1), 40), Color("ff4d4d") if e.s.get("rage") else Color("ffb13b"))
+			say(Vector2(x, 96), str(e.o.get("name", "Boss")).rstrip(" 0123456789"), 46, Color("f4f1ea"), HORIZONTAL_ALIGNMENT_CENTER, 1400)
+			break
+	if game.opts.get("cover"):
+		return
+	if R.banner > 0 and not R.ending:
+		var a := clampf(R.banner / 0.5, 0, 1) * clampf((2.6 - R.banner) / 0.25, 0, 1)
+		say(Vector2(200, size.y * 0.27), game.level.title.to_upper(), 150, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
+	if R.hintT > 0:
+		say(Vector2(200, size.y - 170), str(R.hint), 72, Color(1, 1, 1, minf(1, R.hintT * 2)), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
