@@ -81,3 +81,30 @@ FIELDS.solid.push({ k: 'hidden', l: 'Hidden until bumped from below', t: 'check'
 FIELDS.platform.push({ k: 'fall', l: 'Falls when stood on', t: 'check' }, { k: 'sinks', l: 'Sinks while stood on', t: 'check' });
 const WIRE = [{ t: 'head', l: 'Wiring' }, { k: 'wire', l: 'Wired to', t: 'sel', rer: 1, o: [['none', 'Nothing']].concat(CHS) }, { k: 'wireMode', l: 'While on', t: 'sel', o: [['', 'It runs (fans, belts, movers, nests, teleporters)'], ['show', 'It is there'], ['hide', 'It is gone']], when: P => P.wire && P.wire !== 'none' }, { k: 'wireInv', l: 'The other way round', t: 'check', when: P => P.wire && P.wire !== 'none' }];
 for (const r of ['solid', 'platform', 'hazard', 'fan', 'spawner', 'teleport', 'field', 'ladder', 'spring', 'coin']) FIELDS[r] = (FIELDS[r] || []).concat(WIRE);
+
+/* ---------- version 3.1: another fifty-five options ---------- */
+FIELDS.player.push({ t: 'head', l: 'Tricks and helpers' },
+  { k: 'crouch', l: 'Ducks under low gaps (hold Down)', t: 'check' }, { k: 'autoStep', l: 'Walks up steps one tile high', t: 'check' }, { k: 'waterWalk', l: 'Walks on water (Down sinks)', t: 'check' }, { k: 'momentum', l: 'Gets faster the longer it runs', t: 'check' }, { k: 'highBounce', l: 'Bounces high off enemies', t: 'check' },
+  { k: 'aimDown', l: 'Aims down in the air (hold Down and fire)', t: 'check' }, { k: 'recoil', l: 'Shots push the hero back', t: 'check' }, { k: 'autoFire', l: 'Fires by itself', t: 'check' }, { k: 'deflect', l: 'Shots and sword stop enemy shots', t: 'check' },
+  { k: 'orbit', l: 'Guard orb circles the hero', t: 'check' }, { k: 'buddy', l: 'A buddy that shoots at enemies', t: 'check' }, { k: 'camouflage', l: 'Unseen while standing still', t: 'check' }, { k: 'lucky', l: 'Collectibles count double', t: 'check' },
+  { k: 'fireproof', l: 'Lava and hot ground do nothing', t: 'check' }, { k: 'spikeproof', l: 'Spikes do nothing', t: 'check' }, { k: 'mercy', l: 'Safe for longer after a hit', t: 'check' }, { k: 'secondChance', l: 'Second chance: the last heart comes back once', t: 'check' }, { k: 'parachute', l: 'Parachute: the first fall is free', t: 'check' });
+{
+  const at = l => RULES.findIndex(f => f.t === 'head' && f.l === l), into = function (head, list) { let i = at(head) + 1; while (i < RULES.length && RULES[i].t !== 'head') i++; RULES.splice.apply(RULES, [i, 0].concat(list)); };
+  into('How the level is won', [{ k: 'goalKills', l: 'Beat', min: 0, max: 999, u: 'enemies to finish, 0 = off' }]);
+  into('Bonuses at the finish', [{ k: 'coinCombo', l: 'Quick collecting pays up to 5 times', t: 'check' }, { k: 'enemyCoins', l: 'Beaten enemies leave a coin', t: 'check' }, { k: 'coinTime', l: 'Clock', min: 0, max: 60, u: 's more per collectible' }, { k: 'killTime', l: 'Clock', min: 0, max: 60, u: 's more per enemy beaten' }]);
+  into('Limits', [{ k: 'scoreDrain', l: 'Score drain', min: 0, max: 1000, u: 'points a second' }, { k: 'safePits', l: 'Falls and lava cost no heart', t: 'check' }, { k: 'startKeys', l: 'Keys', min: 0, max: 9, u: 'at the start' }, { k: 'startShield', l: 'Starts with a shield', t: 'check' }]);
+  into('The world', [{ k: 'windFlip', l: 'Wind turns', min: 0, max: 120, step: 0.5, u: 's between, 0 = steady' }, { k: 'quake', l: 'Earthquake', min: 0, max: 120, step: 0.5, u: 's between, 0 = none' }, { k: 'meteor', l: 'Falling rocks', min: 0, max: 60, step: 0.1, u: 's between, 0 = none' }, { k: 'pulse', l: 'Gravity shifts', min: 0, max: 120, step: 0.5, u: 's between, 0 = never' }, { k: 'bounceAll', l: 'All ground is bouncy', t: 'check' }]);
+}
+FIELDS.enemy[0].o.push(['mimic', 'Copies the player the other way round'], ['rise', 'Rises, then starts again from below'], ['rain', 'Falls, then starts again from above'], ['updown', 'Goes up and down']);
+{ const w = FIELDS.enemy[2].when; FIELDS.enemy[2].when = P => P.move === 'updown' || w(P); const r = FIELDS.enemy[3].when; FIELDS.enemy[3].when = P => +P.ring > 0 || r(P); }
+FIELDS.enemy.push({ k: 'ring', l: 'Ring of shots', min: 0, max: 16, u: 'shots, 0 = none' }, { k: 'reflect', l: 'Sends shots back', t: 'check' }, { k: 'trampoline', l: 'Trampoline: cannot be beaten by a jump, bounces high', t: 'check' }, { k: 'thief', l: 'Thief: takes 50 points, not a heart', t: 'check' }, { k: 'chill', l: 'Chills: slows the player on touch', t: 'check' }, { k: 'pull', l: 'Pulls the player', min: 0, max: 1500, step: 20, u: 'px/s, 0 = no' }, { k: 'revive', l: 'Gets up again', min: 0, max: 60, step: 0.5, u: 's later, once, 0 = no' });
+FIELDS.coin.splice(1, 0, { k: 'flee', l: 'Runs away from the player', t: 'check' }, { k: 'vanish', l: 'Vanishes', min: 0, max: 60, step: 0.5, u: 's after it is seen, 0 = never' });
+const BLINKY = [{ k: 'on', l: 'Solid for', min: 0, max: 60, step: 0.1, u: 's, 0 = always' }, { k: 'off', l: 'Gone for', min: 0, max: 60, step: 0.1, u: 'seconds' }, { k: 'shift', l: 'Starts', min: 0, max: 60, step: 0.1, u: 's into its beat' }];
+FIELDS.solid.splice.apply(FIELDS.solid, [1, 0].concat(BLINKY, [{ k: 'foeWall', l: 'Only stops enemies', t: 'check' }, { k: 'shotPass', l: 'Shots fly through', t: 'check' }]));
+FIELDS.platform.splice.apply(FIELDS.platform, [1, 0].concat(BLINKY));
+FIELDS.breakable.push({ k: 'hits', l: 'Hits to break', min: 1, max: 20 }, { k: 'chain', l: 'Breaks its neighbours too', t: 'check' });
+FIELDS.crate.push({ k: 'float', l: 'Floats on water', t: 'check' });
+FIELDS.hazard.splice(2, 0, { k: 'follow', l: 'Follows', min: 0, max: 1500, step: 20, u: 'px/s toward the player, 0 = no' });
+FIELDS.goal.push({ k: 'toLevel', l: 'Leads to level', min: 0, max: 60, u: '0 = the next one' });
+FIELDS.gate.push({ k: 'all', l: 'Needs every switch on its channel', t: 'check' });
+FIELDS.teleport.splice(1, 0, { k: 'random', l: 'Goes to a random partner', t: 'check' });
