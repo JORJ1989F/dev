@@ -184,8 +184,8 @@ function genRooms(o) {
       way.push([gx - 2.7, 9]);
     } else if (kind === 'numbers') {               // three things to collect in order open the gate
       const l = spots(3, x0 + 2, gx - 3);
-      l.forEach(function (p, i) { objs.push(G.makeObject(th.gem, p[0] * T, p[1] * T, { p: { points: 25, seq: ++seqN, trigger: chn } })); way.push([p[0], 9], p, [p[0], 9]); });
-      objs.push(blk('mc-gate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: 0, latch: true } }));
+      l.forEach(function (p, i) { objs.push(G.makeObject(th.gem, p[0] * T, p[1] * T, { p: { points: 25, seq: ++seqN } })); way.push([p[0], 9], p, [p[0], 9]); });
+      objs.push(blk('mc-coingate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: kinds.slice(0, ix + 1).filter(k => k === 'coins' || k === 'numbers').length * 3 } }));
     } else if (kind === 'charge') {
       const p = spots(1, x0 + 2, gx - 3)[0];
       objs.push(mid('mc-switch', p[0] - 0.5, p[1] - 0.5, { w: 170, h: 170, p: { channel: chn, mode: 'charge', secs: 1.5 } }), blk('mc-gate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: 0 } }));
@@ -193,7 +193,7 @@ function genRooms(o) {
     } else if (kind === 'coins') {
       const l = spots(3, x0 + 2, gx - 3);
       for (const p of l) { objs.push(G.makeObject(th.gem, p[0] * T, p[1] * T)); way.push([p[0], 9], p, [p[0], 9]); }
-      objs.push(blk('mc-coingate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: kinds.slice(0, ix + 1).filter(k => k === 'coins').length * 3 } }));
+      objs.push(blk('mc-coingate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: kinds.slice(0, ix + 1).filter(k => k === 'coins' || k === 'numbers').length * 3 } }));
     } else {
       const p = spots(1, x0 + 2, gx - 3)[0];
       objs.push(wall(gx, 8, 1, 2), G.makeObject('mc-tele', p[0] * T, p[1] * T, { p: { channel: chn } }), G.makeObject('mc-tele', (gx + 2.5) * T, 9 * T, { p: { channel: chn } }));

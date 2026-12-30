@@ -49,6 +49,7 @@ Object.assign(TRICKS, {
 const TRICK_HERO = { ledge: { ledgeGrab: true }, grapple: { grapple: true } };
 
 /* ---------- a race track seen from above ---------- */
+const mixN = (a, b, k) => a + (b - a) * k;
 function genTrack(o) {
   const th = TDT[o.theme] || TDT.toytrack, R = rngOf(o.seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), C = 7;
   const cw = clamp(o.cw || 6, 3, 14), ch = clamp(o.ch || 3, 2, 8), want = Math.round(cw * ch * (o.fill || 0.7)), W = cw * C + 2, H = ch * C + 2;
@@ -64,7 +65,7 @@ function genTrack(o) {
   best.forEach(function (q, i) { const a = ctr(q); fill(a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2); if (i) { const b = ctr(best[i - 1]); fill(Math.min(a[0], b[0]) - 2, Math.min(a[1], b[1]) - 2, Math.max(a[0], b[0]) + 2, Math.max(a[1], b[1]) + 2); } });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!road[y * W + x]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < W && b < H && road[b * W + a]) wall[y * W + x] = 1; }
   for (const r of wallRects(road, W, H)) objs.push(G.makeObject('sh-rect', (r[0] + r[2] / 2) * T, (r[1] + r[3] / 2) * T, { w: r[2] * T + 2, h: r[3] * T + 2, role: 'none', color: th.road || '#4a4f5a', color2: th.road || '#4a4f5a', name: 'Road' }));
-  best.forEach(function (q, i) { if (!i) return; const a = ctr(best[i - 1]), b = ctr(q), v = a[0] === b[0]; for (const k of [0.3, 0.7]) objs.push(G.makeObject('sh-rect', lerp(a[0], b[0], k) * T, lerp(a[1], b[1], k) * T, { w: v ? 14 : 150, h: v ? 150 : 14, role: 'none', color: '#ffffff', color2: '#ffffff', op: 0.55, name: 'Lane mark' })); });
+  best.forEach(function (q, i) { if (!i) return; const a = ctr(best[i - 1]), b = ctr(q), v = a[0] === b[0]; for (const k of [0.3, 0.7]) objs.push(G.makeObject('sh-rect', mixN(a[0], b[0], k) * T, mixN(a[1], b[1], k) * T, { w: v ? 14 : 150, h: v ? 150 : 14, role: 'none', color: '#ffffff', color2: '#ffffff', op: 0.55, name: 'Lane mark' })); });
   for (const r of wallRects(wall, W, H)) objs.push(blk(th.wall, r[0], r[1], r[2], r[3]));
   const way = best.map(ctr), s = way[0], e = way[way.length - 1]; let n = 1;
   for (let i = 1; i < best.length - 1; i++) {
