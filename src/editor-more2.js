@@ -48,6 +48,7 @@ const TDT = {
   books: { name: 'Library', wall: 't-books', alt: 't-darkwood', bg: 'plain', top: '#7a5a3c', bot: '#93714d', music: 'drift', gem: 'it-book', foe: 'en-moth', ghost: 'en-eye' }
 };
 const TD_HERO = (shoot, speed) => ({ p: { speed: speed || 760, jump: 3.2, doubleJump: false, shoot: !!shoot } });
+const tdHero = function (shoot, speed, more) { const h2 = TD_HERO(shoot, speed); if (more) Object.assign(h2.p, more); return h2; };
 const tdScene = function (name, W, H, th, objs, rules) {
   return Object.assign(scene(name, W, H, th.bg, false, th.music, objs), th.top ? { bgTop: th.top, bgBottom: th.bot } : null, { weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0 }, rules || null);
 };
@@ -108,7 +109,7 @@ function genMaze(o) {
   for (let k = 0; k < (o.foes || 0); k++) { let c = take(others), n = 0; while (c >= 0 && far.d[c] < 6 && n++ < 8) c = take(others); if (c >= 0) objs.push(put(th.ghost, c, { p: { move: 'chase', speed: o.foeSpeed || 130, stomp: false, hp: 1 } })); }
   objs.push(put('lv-sign', 0, { x: 2 * T, y: 1.6 * T, w: 90, h: 100, p: { text: o.sign || (o.door ? 'Find the key, collect everything, then go through the gate to the portal.' : 'Collect everything, then find the portal.') } }));
   objs.push(put('lv-portal', exit, { p: { needAll: nGem > 0 } }));
-  objs.push(put(o.hero || 'hero-alien', 0, TD_HERO(o.shoot || o.foes > 0, o.speed)));
+  objs.push(put(o.hero || 'hero-alien', 0, tdHero(o.shoot || o.foes > 0, o.speed, o.heroX)));
   /* the route: nearest thing next, the key before the gate, the portal last */
   const way = [at(0)]; let cur = 0;
   const walk = function (to) { const r = dist(to, keyCell >= 0 && to !== exit ? [exit, before] : null), path = []; let c = cur; while (c !== to && c >= 0) { c = r.prev[c]; if (c >= 0) path.push(c); } for (const q of path) way.push(at(q)); cur = to; };
@@ -148,7 +149,7 @@ function genArena(o) {
   const s = ctr(start), e = ctr(exit);
   objs.push(G.makeObject('lv-sign', (s[0] - 1.2) * T, (s[1] - 1.2) * T, { w: 90, h: 100, p: { text: o.sign || 'Collect everything, then fly into the portal. Space fires.' } }));
   objs.push(G.makeObject('lv-portal', e[0] * T, e[1] * T, { p: { needAll: true } }));
-  objs.push(G.makeObject(o.hero || 'hero-ship', s[0] * T, s[1] * T, TD_HERO(o.shoot !== false, o.speed || 860)));
+  objs.push(G.makeObject(o.hero || 'hero-ship', s[0] * T, s[1] * T, tdHero(o.shoot !== false, o.speed || 860, o.heroX)));
   const sc = tdScene(o.name || th.name + ' field', Math.max(W, 32), Math.max(H, 18), th, objs, Object.assign({ timeLimit: o.time || 0, zoom: o.zoom || 1 }, o.rules));
   return { scene: sc, bot: { way: thin(way), max: 70 + way.length * 3 } };
 }
@@ -298,6 +299,7 @@ function buildLevel(sp) {
   if (sp.g === 'rooms') return genRooms(sp);
   if (sp.g === 'tower') return genTower(sp);
   if (sp.g === 'swim') return genSwim(sp);
+  if (sp.g === 'tricks') return genTricks(sp);
   const auto = !!(sp.heroP && sp.heroP.autoRun);
   return { scene: genLevel(Object.assign({ screens: 4, diff: 'normal' }, sp, auto ? { simple: true } : null)), bot: Object.assign({ max: 150 }, auto ? { auto: true } : null) };
 }

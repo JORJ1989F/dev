@@ -235,11 +235,11 @@ function genLevel(o) {
   const th = THEMES[o.theme] || THEMES.meadow, R = rngOf(o.seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = l => l[Math.floor(R() * l.length)];
   const cols = Math.round(clamp(o.screens, 2, 12) * 32), hard = o.diff === 'hard' ? 1 : o.diff === 'easy' ? -1 : 0, objs = [], deco = [], top = [];
   const hero = o.hero || 'hero-bot', COIN = th.coin || 'it-coin', GEM = th.gem || 'it-gem';
-  const grounded = id => SIT.has(id) || (NEWIDS.has(id) && (G.CAT_BY_ID[id].role === 'enemy' ? !/fly|swoop|chase/.test(G.CAT_BY_ID[id].p.move) : !!G.CAT_BY_ID[id].sit));
-  let x = 0, row = 16, lastCheck = 0, n = 0;
+  const grounded = id => SIT.has(id) || (NEWIDS.has(id) && (G.CAT_BY_ID[id].role === 'enemy' ? !/fly|swoop|chase|dive|circle|sine|rise|rain|updown|blink|shy|bounce|bomber/.test(G.CAT_BY_ID[id].p.move) : !!G.CAT_BY_ID[id].sit));
+  let x = 0, row = 16, lastCheck = 0, n = 0, decoEnd = -9;
   const flat = function (len, safe) {
     objs.push(blk(th.ground, x, row, len, 18 - row + 1));
-    for (let i = 1; i < len - 1; i++) if (R() < 0.3) { const d = pick(th.deco), dd = G.CAT_BY_ID[d]; if (dd.w <= len * T) deco.push(grounded(d) ? sit(d, x + i, row - 1) : mid(d, x + i, row - 3)); }
+    for (let i = 1; i < len - 1; i++) if (R() < 0.3) { const d = pick(th.deco), dd = G.CAT_BY_ID[d], dhw = dd.w / T / 2; if (dd.w <= len * T && x + i + 0.5 - dhw >= decoEnd - Math.min(0.8, dhw * 0.5) && (decoEnd = x + i + 0.5 + dhw)) deco.push(grounded(d) ? sit(d, x + i, row - 1) : mid(d, x + i, row - 3)); }
     if (!safe && len >= 6) {
       const r = R();
       if (r < 0.34 + hard * 0.1) { const f = pick(th.foes), fd = G.CAT_BY_ID[f], fx = x + ri(3, len - 3); top.push(grounded(f) ? sit(f, fx, row - 1, { p: Object.assign({}, fd.p, fd.p.move === 'patrol' ? { range: Math.max(120, (Math.min(fx - x, x + len - fx) - 1.5) * T) } : null) }) : mid(f, fx, row - 4)); }

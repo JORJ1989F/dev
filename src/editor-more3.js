@@ -134,7 +134,7 @@ const DEMOS = [
     L: [{ g: 'swim', theme: 'grotto', screens: 3, diff: 'normal', name: 'Still Pool' }, { g: 'swim', theme: 'grotto', screens: 5, diff: 'normal', name: 'Bright Vein' }] }
 ];
 /* Seeds chosen by the test player: each one is a layout it finished with the demo's own hearts. */
-/*SEEDS*/const SEEDS = {"apple":[2334,2411,2488],"savanna":[2722,2799,2913],"bog":[2079,2156,2233],"glacier":[2638,2715,2829],"ash":[2072,2149,2226],"crystal":[2610,2687,2764],"mars":[2287,2364,2441],"neon":[2294,2371,2485],"market":[2549,2626,2703],"rampart":[2715,2792,2869],"dock":[2224,2301,2378],"sugar":[2460,2537,2614],"toys":[2336,2413,2490],"graves":[2507,2584,2661],"clouds":[2479,2593,2633],"bamboo":[2472,2549,2626],"shaft":[2460,2537,2614],"assembly":[2727,2804,2955],"kitchen":[2666,2743,2820],"quiet":[2446,2523,2600],"fair":[2238,2315,2392],"ruins":[2453,2530,2607],"eyes":[2231,2345,2385],"dawn":[2224,2301],"reefrun":[2715,2792],"frostdash":[2893,2970],"circuit":[2610,2687],"hedge":[2383,2460,2537],"tomb":[2336,2413,2490],"lightsout":[2935,3012,3089],"icepalace":[2914,2991,3068],"ghostarcade":[3162,3239,3316],"stacks":[2591,2668,2745],"sweetmaze":[2984,3061,3138],"starfield":[2984,3061],"reefpatrol":[3108,3185],"barndance":[2865,2942],"blitz":[2341,2418],"keepsweep":[2928,3005],"snowdrift":[2984,3061],"switchyard":[3115,3192,3269],"laservault":[3066,3143,3220],"castlekeys":[3003,3080,3157],"sweetlogic":[3115,3192,3269],"tombtrials":[3122,3199,3276],"castleclimb":[3134,3211],"beanstalk":[2865,2942],"icespire":[2857,2860],"scaffold":[2853,2930],"skystair":[2853,2930],"belfry":[2472,2549],"coraldeep":[2872,2949],"sunkenship":[3115,3192],"underice":[2867,2944],"grotto":[2507,2584]};/*END*/
+/*SEEDS*/const SEEDS = {"apple":[2334,2411,2488],"savanna":[2722,2799,2913],"bog":[2079,2156,2233],"glacier":[2638,2715,2829],"ash":[2072,2149,2226],"crystal":[2610,2687,2764],"mars":[2287,2364,2441],"neon":[2294,2371,2485],"market":[2549,2626,2703],"rampart":[2715,2792,2869],"dock":[2224,2301,2378],"sugar":[2460,2537,2614],"toys":[2336,2413,2490],"graves":[2507,2584,2661],"clouds":[2479,2593,2633],"bamboo":[2472,2549,2626],"shaft":[2460,2537,2614],"assembly":[2727,2804,2955],"kitchen":[2666,2743,2820],"quiet":[2446,2523,2600],"fair":[2238,2315,2392],"ruins":[2453,2530,2607],"eyes":[2231,2345,2385],"dawn":[2224,2301],"reefrun":[2715,2792],"frostdash":[2893,2970],"circuit":[2610,2687],"hedge":[2383,2460,2537],"tomb":[2336,2413,2490],"lightsout":[2935,3012,3089],"icepalace":[2914,2991,3068],"ghostarcade":[3162,3239,3316],"stacks":[2591,2668,2745],"sweetmaze":[2984,3061,3138],"starfield":[2984,3061],"reefpatrol":[3108,3185],"barndance":[2865,2942],"blitz":[2341,2418],"keepsweep":[2928,3005],"snowdrift":[2984,3061],"switchyard":[3115,3192,3269],"laservault":[3066,3143,3220],"castlekeys":[3003,3080,3157],"sweetlogic":[3115,3192,3269],"tombtrials":[3122,3199,3276],"castleclimb":[3134,3211],"beanstalk":[2865,2942],"icespire":[2857,2860],"scaffold":[2853,2930],"skystair":[2853,2930],"belfry":[2472,2549],"coraldeep":[2872,2949],"sunkenship":[3115,3192],"underice":[2867,2944],"grotto":[2507,2584],"funfair":[2631,2708,2785],"clockwork":[2872,2949,3026],"gamenight":[2900,2977,3054],"moonlab":[2680,2757,2834],"siteworks":[2984,3061,3138],"attic":[2334,2411,2488],"quake":[2446,2523,2641],"meteors":[2721,2839],"hive":[2252,2329],"highstreet":[3038,3115,3192],"roadtrip":[2846,2923],"honeymaze":[2907,2984],"gearfield":[2900,2977],"cardtable":[2872,2949],"highrise":[2776,2853],"fishtank":[2762,2839]};/*END*/
 const DEMO_BY_ID = {}; for (const d of DEMOS) DEMO_BY_ID[d.id] = d;
 function demoSpec(d, i) {
   const sp = d.L[i], seeds = SEEDS[d.id] || [];
@@ -150,7 +150,7 @@ function demoProject(id) {
   if (d.make) return d.make();
   return G.normProject({ name: 'Sample game: ' + d.name, lives: d.lives || 4, accent: d.accent || '#f2b233', scenes: d.L.map((sp, i) => demoLevel(d, i).scene) });
 }
-const KIND_NOTE = { Run: 'Side view', 'Auto-run': 'Side view', Tower: 'Side view', Swim: 'Side view', Maze: 'Top-down', Arena: 'Top-down', Puzzle: 'Top-down', Blank: 'Side view' };
+const KIND_NOTE = { Run: 'Side view', 'Auto-run': 'Side view', Tower: 'Side view', Swim: 'Side view', Tricks: 'Side view', Maze: 'Top-down', Arena: 'Top-down', Puzzle: 'Top-down', Blank: 'Side view' };
 const demoThumbs = new Map();
 function demoThumb(d) {
   let cv = demoThumbs.get(d.id);
@@ -168,7 +168,7 @@ function paintThumb(d, cv) {
 }
 function newGameDialog() {
   let kind = 'All', q = '', timer = 0;
-  const kinds = ['All', 'Run', 'Auto-run', 'Tower', 'Swim', 'Maze', 'Arena', 'Puzzle'];
+  const kinds = ['All', 'Run', 'Auto-run', 'Tricks', 'Tower', 'Swim', 'Maze', 'Arena', 'Puzzle'];
   const grid = h('div', { class: 'gal' }), count = h('span', { class: 'note' });
   const pick = function (d) { return function () { clearTimeout(timer); closeDialog(); setProject(demoProject(d.id)); showCoach(d.msg || ('Sample game loaded: ' + d.name + ', ' + d.L.length + ' levels. ' + d.blurb + ' Press Play to try it, then change anything.')); }; };
   const paintSome = function () {
@@ -205,19 +205,20 @@ function newGameDialog() {
 }
 
 /* ---------- generate one level of any kind ---------- */
-const GEN_KINDS = [['run', 'Run and jump'], ['tower', 'Tower climb'], ['swim', 'Swim'], ['maze', 'Maze (top-down)'], ['arena', 'Open field (top-down)'], ['rooms', 'Puzzle rooms (top-down)']];
+const GEN_KINDS = [['run', 'Run and jump'], ['tower', 'Tower climb'], ['swim', 'Swim'], ['tricks', 'Trick course'], ['maze', 'Maze (top-down)'], ['arena', 'Open field (top-down)'], ['rooms', 'Puzzle rooms (top-down)']];
 function genSpec(st) {
   const k = st.kind, big = clamp(st.screens, 2, 12), hard = st.diff === 'hard' ? 2 : st.diff === 'easy' ? 0 : 1, R = rngOf(st.seed + 17);
   if (k === 'maze') return { g: 'maze', theme: st.theme, seed: st.seed, cw: 6 + big * 2, ch: 4 + big, gems: 3 + big * 2, door: hard > 0, foes: hard > 1 ? 2 : 0, hearts: hard > 1 ? 1 : 0 };
   if (k === 'arena') return { g: 'arena', theme: st.theme, seed: st.seed, cw: 5 + big, ch: Math.min(9, 3 + Math.ceil(big / 2)), gems: 5 + big * 2, foes: hard * 2, hearts: 1 + hard };
   if (k === 'rooms') { const l = []; for (let i = 0; i < Math.min(8, big + hard); i++) l.push(ROOM_KINDS[Math.floor(R() * ROOM_KINDS.length)]); return { g: 'rooms', theme: st.theme, seed: st.seed, rooms: l }; }
+  if (k === 'tricks') { const l = [], all = Object.keys(TRICKS).filter(q => q !== 'foe' && q !== 'chest'); for (let i = 0; i < big * 2; i++) l.push(all[Math.floor(R() * all.length)]); return { g: 'tricks', theme: st.theme, seed: st.seed, tricks: l, foes: hard, heroP: P_HERO({ shoot: true, crouch: true }) }; }
   return { g: k, theme: st.theme, seed: st.seed, screens: k === 'tower' ? Math.min(8, big) : big, diff: st.diff };
 }
 function generatorDialog() {
   const st = { kind: 'run', theme: 'meadow', screens: 4, diff: 'normal', seed: Math.floor(Math.random() * 9000) + 1000 };
   const cv = h('canvas', { style: 'width:100%;aspect-ratio:16/9;border:1px solid var(--line);display:block' }); cv.width = 640; cv.height = 360;
   let sc = null;
-  const looks = () => st.kind === 'run' || st.kind === 'tower' ? Object.keys(THEMES).map(k => [k, THEMES[k].name]) : st.kind === 'swim' ? Object.keys(SEAS).map(k => [k, SEAS[k].name]) : Object.keys(TDT).map(k => [k, TDT[k].name]);
+  const looks = () => st.kind === 'run' || st.kind === 'tower' || st.kind === 'tricks' ? Object.keys(THEMES).map(k => [k, THEMES[k].name]) : st.kind === 'swim' ? Object.keys(SEAS).map(k => [k, SEAS[k].name]) : Object.keys(TDT).map(k => [k, TDT[k].name]);
   const draw2 = function () {
     sc = G.normProject({ scenes: [buildLevel(genSpec(st)).scene] }).scenes[0];
     const me = sc.objects.find(o => o.role === 'player') || { x: 0, y: 0 };
@@ -227,7 +228,7 @@ function generatorDialog() {
   const themeSel = selIn('gen-theme', st.theme, looks(), function (v) { st.theme = v; draw2(); });
   const fill = function () { themeSel.textContent = ''; const l = looks(); for (const o of l) themeSel.appendChild(h('option', { value: o[0], text: o[1] })); st.theme = l[0][0]; themeSel.value = st.theme; };
   dialog('Generate a level', [
-    h('p', { text: 'Builds a level you can then edit. Six kinds, each in many looks. Every one is laid out so it can be finished.' }), cv,
+    h('p', { text: 'Builds a level you can then edit. Seven kinds, each in many looks. Every one is laid out so it can be finished.' }), cv,
     kv(field('gen-kind', 'Kind', selIn('gen-kind', st.kind, GEN_KINDS, function (v) { st.kind = v; fill(); draw2(); })),
       field('gen-theme', 'Look', themeSel),
       field('gen-len', 'Size', h('span', { class: 'two' }, numIn('gen-len', st.screens, function (v) { st.screens = v; draw2(); }, { min: 2, max: 12, step: 1 }), h('span', { class: 'note', text: 'screens' }))),
