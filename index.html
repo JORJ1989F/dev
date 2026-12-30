@@ -85,6 +85,7 @@ body.playing .side{opacity:.35;pointer-events:none}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--amber)}
 .pane{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.pane>*{flex:none}
 .field,.pane input[type=text],.pane input[type=search],.pane input[type=number],.pane select,.pane textarea,#dlg .kv input[type=text],#dlg .kv input[type=number],#dlg .kv select{width:100%;min-width:0;height:28px;background:#131416;border:1px solid var(--line);padding:0 7px}
 .pane textarea{height:auto;min-height:64px;padding:6px 7px;resize:vertical;line-height:1.35}
 .pane input[type=number],#dlg .kv input[type=number]{font:400 12px/1 var(--f-num)}
@@ -11606,7 +11607,7 @@ async function picture3(s) {                         // a 3D level's opening vie
 const JOB2 = a => { const t = (a.beh || []).map(b => b.t); if (a.enemy) return 'enemy'; const c = (a.beh || []).find(b => b.t === 'collect'); if (c) return c.item === 'heart' ? 'life' : c.item === 'key' ? 'key' : 'coin'; for (const k of [['hazard', 'hazard'], ['goal', 'goal'], ['bounce', 'spring'], ['checkpoint', 'checkpoint'], ['ladder', 'ladder'], ['breakable', 'breakable'], ['crumble', 'crumble'], ['powerup', 'powerup'], ['teleport', 'teleport']]) if (t.indexOf(k[0]) >= 0) return k[1]; return ['Shapes', 'Platforms', 'Building parts', 'Land pieces'].indexOf(a.group) >= 0 ? 'solid' : 'none'; };
 let see3 = null, grow3 = null, group3 = 'All'; const thumbs3 = new Map();
 function models3(box, q) {
-  if (see3) see3.disconnect(); if (grow3) grow3.disconnect(); $('libSearch').placeholder = 'Search 3,663 models';
+  if (see3) see3.disconnect(); if (grow3) grow3.disconnect(); $('libSearch').placeholder = 'Search 3D models';
   if (!ed3) { box.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: 'Loading the 3D models' })); engine3().then(function () { if (libCat === '3D models') renderLibrary(); }, function (e) { box.textContent = ''; box.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: e.message })); }); return; }
   const A3 = Object.values(GDS3.ASSETS).filter(a => !a.cut && !a.zone && (!a.variant || a.variant.saved)), w = q.split(/\s+/).filter(Boolean), L = A3.filter(a => (group3 === 'All' || a.group === group3) && w.every(x => (a.name + ' ' + a.group).toLowerCase().indexOf(x) >= 0));
   const sl = h('select', { 'aria-label': 'Kind of model', style: 'grid-column:1/-1', onchange: function () { group3 = this.value; renderLibrary(); } }); for (const g of ['All'].concat(GDS3.GROUPS.slice().sort())) sl.appendChild(h('option', { value: g, text: g === 'All' ? 'All models' : g })); sl.value = group3; box.appendChild(sl);

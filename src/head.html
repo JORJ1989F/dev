@@ -85,6 +85,7 @@ body.playing .side{opacity:.35;pointer-events:none}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--amber)}
 .pane{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.pane>*{flex:none}
 .field,.pane input[type=text],.pane input[type=search],.pane input[type=number],.pane select,.pane textarea,#dlg .kv input[type=text],#dlg .kv input[type=number],#dlg .kv select{width:100%;min-width:0;height:28px;background:#131416;border:1px solid var(--line);padding:0 7px}
 .pane textarea{height:auto;min-height:64px;padding:6px 7px;resize:vertical;line-height:1.35}
 .pane input[type=number],#dlg .kv input[type=number]{font:400 12px/1 var(--f-num)}
