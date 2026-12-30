@@ -10,7 +10,9 @@ cd "$(dirname "$0")"
   cat src/runtime-data.js
   for f in src/runtime-data[2-9]*.js; do [ -f "$f" ] && cat "$f"; done
   cat src/runtime-play.js src/runtime-tail.js
-  printf '</script>\n<script id="gds-editor">\n'
+  printf '</script>\n'
+  for f in src/godot-*.gd; do n=$(basename "$f" .gd); printf '<script type="text/plain" id="%s">\n' "$n"; cat "$f"; printf '</script>\n'; done
+  printf '<script id="gds-editor">\n'
   cat src/editor.js
   for f in src/editor-more*.js; do [ -f "$f" ] && cat "$f"; done
   cat src/editor-tail.js

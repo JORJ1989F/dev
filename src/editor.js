@@ -962,7 +962,7 @@ function about() {
 $('fileBtn').addEventListener('click', function () {
   openMenu(this, [['New game', newGameDialog], ['Generate a level', generatorDialog], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
     ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], ['Import music or sound', function () { $('fileSong').click(); }, 'GP MIDI PTB MP3'], null,
-    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
+    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', function () { checkPlayers(exportGodot); }, '.zip'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
 });
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
 

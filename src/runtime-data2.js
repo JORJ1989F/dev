@@ -184,17 +184,21 @@ function songPlayer(ac, dest, song, o) {
     try: function (ch, m, v, dur) { eng.note(strips[ch], P[ch], m, v == null ? 0.8 : v, ac.currentTime, dur || 0.4); },
     kill: function () { dead = true; try { out.disconnect(); } catch (e) {} strips.forEach(s => s.kill()); eng.kill(); } };
 }
-/* Works a song out as sound samples, for exports. With loop, the tail that rings on past the end is folded back into the start. */
+/* Works a song out as sound samples, for exports. With loop, the tail that rings on past the end is folded back into the start.
+   Long songs are worked out eight seconds at a time, so only a few hundred notes are open at once. */
 function renderSong(song, o) {
   o = o || {}; song = normSong(song); const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, rate = o.rate || 32000, map = tempoMap(song), loop = song.loop || [0, song.end];
-  const s0 = o.loop ? map.sec(loop[0]) : 0, len = Math.min(o.max || 600, (o.loop ? map.sec(loop[1]) : map.sec(song.end)) - s0), tail = 1.6, n = Math.floor(len * rate);
-  const ac = new OC(2, Math.floor((len + tail) * rate), rate), master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
-  const lim = o.loop ? loop[1] : song.end, ev = songEvents(song), eng = synthEngine(ac, master, 1e9), st = song.chans.map(c => eng.strip(synOf(c), c.vol, c.pan)), P = song.chans.map(synOf);
-  let t0 = 0; for (const e of ev) { const at = map.sec(e[0]) - s0; if (at < -0.001 || e[0] >= lim || at >= len) continue; t0++; eng.note(st[e[1]], P[e[1]], e[3], e[4], Math.max(0, at), Math.max(0.02, map.sec(e[0] + e[2]) - map.sec(e[0]))); }
-  return ac.startRendering().then(function (b) {
-    const L = b.getChannelData(0), R = b.getChannelData(1), l2 = L.slice(0, o.loop ? n : b.length), r2 = R.slice(0, o.loop ? n : b.length);
-    if (o.loop) for (let i = n; i < b.length; i++) { const k = i - n; if (k < n) { l2[k] += L[i]; r2[k] += R[i]; } }
-    return { rate: rate, chans: [l2, r2], notes: t0 };
+  const s0 = o.loop ? map.sec(loop[0]) : 0, len = Math.min(o.max || 600, (o.loop ? map.sec(loop[1]) : map.sec(song.end)) - s0), tail = 1.6, n = Math.max(1, Math.floor(len * rate)), total = n + Math.floor(tail * rate), L = new Float32Array(total), R = new Float32Array(total);
+  const lim = o.loop ? loop[1] : song.end, P = song.chans.map(synOf), ev = songEvents(song).map(e => [map.sec(e[0]) - s0, e[1], map.sec(e[0] + e[2]) - map.sec(e[0]), e[3], e[4], e[0]]).filter(e => e[0] >= -0.001 && e[5] < lim && e[0] < len), SEG = 8; let i = 0, notes = 0;
+  const next = function (k) {
+    const t0 = k * SEG; if (t0 >= len) return Promise.resolve(); const part = []; let far = t0 + 0.1; while (i < ev.length && ev[i][0] < t0 + SEG) { const e = ev[i++]; part.push(e); far = Math.max(far, e[0] + e[2] + Math.min(1.5, P[e[1]].r || 0.3)); } if (!part.length) return next(k + 1);
+    const ac = new OC(2, Math.ceil(Math.min(far - t0 + tail, len + tail - t0) * rate) + 64, rate), master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); const eng = synthEngine(ac, master, 1e9), st = {};
+    for (const e of part) { const c = song.chans[e[1]]; if (!st[e[1]]) st[e[1]] = eng.strip(P[e[1]], c.vol, c.pan); eng.note(st[e[1]], P[e[1]], e[3], e[4], Math.max(0, e[0] - t0), Math.max(0.02, e[2])); notes++; }
+    return ac.startRendering().then(function (b) { const at = Math.round(t0 * rate), l = b.getChannelData(0), r = b.getChannelData(1), m = Math.min(l.length, total - at); for (let q = 0; q < m; q++) { L[at + q] += l[q]; R[at + q] += r[q]; } if (o.onStep) o.onStep(Math.min(1, (t0 + SEG) / len)); return next(k + 1); });
+  };
+  return next(0).then(function () {
+    if (o.loop) for (let q = n; q < total; q++) { const k = q - n; if (k < n) { L[k] += L[q]; R[k] += R[q]; } }
+    return { rate: rate, chans: [L.slice(0, o.loop ? n : total), R.slice(0, o.loop ? n : total)], notes: notes };
   });
 }
 /* A .wav file from samples: 16 bit, with loop points if asked. Also evens the loudness out so nothing clips. */

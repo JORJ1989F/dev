@@ -4049,17 +4049,21 @@ function songPlayer(ac, dest, song, o) {
     try: function (ch, m, v, dur) { eng.note(strips[ch], P[ch], m, v == null ? 0.8 : v, ac.currentTime, dur || 0.4); },
     kill: function () { dead = true; try { out.disconnect(); } catch (e) {} strips.forEach(s => s.kill()); eng.kill(); } };
 }
-/* Works a song out as sound samples, for exports. With loop, the tail that rings on past the end is folded back into the start. */
+/* Works a song out as sound samples, for exports. With loop, the tail that rings on past the end is folded back into the start.
+   Long songs are worked out eight seconds at a time, so only a few hundred notes are open at once. */
 function renderSong(song, o) {
   o = o || {}; song = normSong(song); const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, rate = o.rate || 32000, map = tempoMap(song), loop = song.loop || [0, song.end];
-  const s0 = o.loop ? map.sec(loop[0]) : 0, len = Math.min(o.max || 600, (o.loop ? map.sec(loop[1]) : map.sec(song.end)) - s0), tail = 1.6, n = Math.floor(len * rate);
-  const ac = new OC(2, Math.floor((len + tail) * rate), rate), master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
-  const lim = o.loop ? loop[1] : song.end, ev = songEvents(song), eng = synthEngine(ac, master, 1e9), st = song.chans.map(c => eng.strip(synOf(c), c.vol, c.pan)), P = song.chans.map(synOf);
-  let t0 = 0; for (const e of ev) { const at = map.sec(e[0]) - s0; if (at < -0.001 || e[0] >= lim || at >= len) continue; t0++; eng.note(st[e[1]], P[e[1]], e[3], e[4], Math.max(0, at), Math.max(0.02, map.sec(e[0] + e[2]) - map.sec(e[0]))); }
-  return ac.startRendering().then(function (b) {
-    const L = b.getChannelData(0), R = b.getChannelData(1), l2 = L.slice(0, o.loop ? n : b.length), r2 = R.slice(0, o.loop ? n : b.length);
-    if (o.loop) for (let i = n; i < b.length; i++) { const k = i - n; if (k < n) { l2[k] += L[i]; r2[k] += R[i]; } }
-    return { rate: rate, chans: [l2, r2], notes: t0 };
+  const s0 = o.loop ? map.sec(loop[0]) : 0, len = Math.min(o.max || 600, (o.loop ? map.sec(loop[1]) : map.sec(song.end)) - s0), tail = 1.6, n = Math.max(1, Math.floor(len * rate)), total = n + Math.floor(tail * rate), L = new Float32Array(total), R = new Float32Array(total);
+  const lim = o.loop ? loop[1] : song.end, P = song.chans.map(synOf), ev = songEvents(song).map(e => [map.sec(e[0]) - s0, e[1], map.sec(e[0] + e[2]) - map.sec(e[0]), e[3], e[4], e[0]]).filter(e => e[0] >= -0.001 && e[5] < lim && e[0] < len), SEG = 8; let i = 0, notes = 0;
+  const next = function (k) {
+    const t0 = k * SEG; if (t0 >= len) return Promise.resolve(); const part = []; let far = t0 + 0.1; while (i < ev.length && ev[i][0] < t0 + SEG) { const e = ev[i++]; part.push(e); far = Math.max(far, e[0] + e[2] + Math.min(1.5, P[e[1]].r || 0.3)); } if (!part.length) return next(k + 1);
+    const ac = new OC(2, Math.ceil(Math.min(far - t0 + tail, len + tail - t0) * rate) + 64, rate), master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); const eng = synthEngine(ac, master, 1e9), st = {};
+    for (const e of part) { const c = song.chans[e[1]]; if (!st[e[1]]) st[e[1]] = eng.strip(P[e[1]], c.vol, c.pan); eng.note(st[e[1]], P[e[1]], e[3], e[4], Math.max(0, e[0] - t0), Math.max(0.02, e[2])); notes++; }
+    return ac.startRendering().then(function (b) { const at = Math.round(t0 * rate), l = b.getChannelData(0), r = b.getChannelData(1), m = Math.min(l.length, total - at); for (let q = 0; q < m; q++) { L[at + q] += l[q]; R[at + q] += r[q]; } if (o.onStep) o.onStep(Math.min(1, (t0 + SEG) / len)); return next(k + 1); });
+  };
+  return next(0).then(function () {
+    if (o.loop) for (let q = n; q < total; q++) { const k = q - n; if (k < n) { L[k] += L[q]; R[k] += R[q]; } }
+    return { rate: rate, chans: [L.slice(0, o.loop ? n : total), R.slice(0, o.loop ? n : total)], notes: notes };
   });
 }
 /* A .wav file from samples: 16 bit, with loop points if asked. Also evens the loudness out so nothing clips. */
@@ -5883,6 +5887,1766 @@ return {
 };
 })();
 </script>
+<script type="text/plain" id="godot-effects">
+extends Node2D
+## Shots, sparks and score pops, drawn over the level.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	if game == null:
+		return
+	for s in game.sparks:
+		var c: Color = s.color
+		c.a = clampf(s.life * 2, 0, 1)
+		draw_rect(Rect2(s.pos - Vector2.ONE * s.size / 2, Vector2.ONE * s.size), c)
+	for s in game.shots:
+		draw_circle(s.pos, 24, Color("ff6a3c") if s.foe else Color("ffe08a"))
+		draw_circle(s.pos, 13, Color.WHITE)
+	if game.shield and game.player:
+		draw_arc(game.player.position, 110, 0, TAU, 40, Color(0.25, 0.62, 1, 0.8), 10)
+	for q in game.pops:
+		draw_string_outline(ThemeDB.fallback_font, q.pos - Vector2(200, 0), q.text, HORIZONTAL_ALIGNMENT_CENTER, 400, 54, 14, Color(0, 0, 0, 0.7))
+		draw_string(ThemeDB.fallback_font, q.pos - Vector2(200, 0), q.text, HORIZONTAL_ALIGNMENT_CENTER, 400, 54, Color(1, 0.88, 0.54, minf(1, q.life * 2)))
+</script>
+<script type="text/plain" id="godot-game">
+extends Node2D
+## The game: movement, enemies, pick-ups, switches, music choice, menus.
+## Levels are ordinary scenes in the levels folder. Every piece in them can be moved and changed in the editor.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+const TILE := 120.0
+const VIEW := Vector2(3840, 2160)
+const ACCEL := 10800.0
+const STOP := 13200.0
+const AIR := 0.65
+const TIME_UP := 0.36
+const FALL_BOOST := 1.6
+const CUT_BOOST := 2.4
+const MAX_FALL := 2700.0
+const COYOTE := 0.09
+const BUFFER := 0.12
+const FLYERS := ["fly", "sine", "circle", "chase", "swoop", "bounce", "bomber", "dive", "stalk", "shy", "blink", "rise", "rain", "updown"]
+const MUSIC_EVENTS := ["star", "boss", "battle", "hurry", "water", "low", "fast"]
+
+var data := {}
+var level: Node2D = null
+var opts := {}
+var level_ix := 0
+var pieces: Array = []
+var solids: Array = []
+var steps: Array = []
+var movers: Array = []
+var player: Node2D = null
+var side := true
+var state := "title"
+var score := 0
+var score_start := 0
+var lives := 3
+var keys := {}
+var coins := 0
+var coins_total := 0
+var hits := 0
+var level_time := 0.0
+var time_left := 0.0
+var channels := {}
+var respawn := Vector2.ZERO
+var ending := 0.0
+var end_kind := ""
+var message := ""
+var message_time := 0.0
+var shake := 0.0
+var freeze := 0.0
+var frozen_foes := 0.0
+var double_points := 0.0
+var shots: Array = []
+var sparks: Array = []
+var pops: Array = []
+var hold := {}
+var kept_song := ""
+var boss_seen := false
+var low_said := false
+var think := 0.0
+var warn := 0.0
+var step_left := 0.0
+var god := false
+## the hero
+var press := 9.0
+var since_ground := 9.0
+var jumping := false
+var air_jumps := 0
+var inv := 0.0
+var knock := 0.0
+var wall_time := 0.0
+var wall_side := 0
+var wall_lock := 0.0
+var dash := 0.0
+var dash_cool := 0.0
+var air_dash := true
+var climbing := false
+var in_water := false
+var swim_cool := 0.0
+var shoot_cool := 0.0
+var aim := 0.0
+var walk := 0.0
+var shield := false
+var star := 0.0
+var fast := 0.0
+var feather := 0.0
+var magnet := 0.0
+var blaster := 0.0
+var tele_cool := 0.0
+var drop_from: Node2D = null
+var drop_time := 0.0
+
+@onready var snd := $Sound
+@onready var cam := $Camera
+@onready var fx := $Effects
+@onready var sky := $Sky/Picture
+@onready var hud := $Hud/Screen
+@onready var menu := $Menu/Panel
+@onready var menu_title := $Menu/Panel/Box/Title
+@onready var menu_text := $Menu/Panel/Box/Text
+@onready var menu_box := $Menu/Panel/Box/Buttons
+
+
+func _ready() -> void:
+	randomize()
+	data = (load("res://game.json") as JSON).data
+	for a in [["left", [KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT], ["right", [KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT], ["up", [KEY_UP, KEY_W], JOY_BUTTON_DPAD_UP], ["down", [KEY_DOWN, KEY_S], JOY_BUTTON_DPAD_DOWN], ["jump", [KEY_SPACE, KEY_Z, KEY_K], JOY_BUTTON_A], ["fire", [KEY_X, KEY_J, KEY_CTRL], JOY_BUTTON_X], ["dash", [KEY_SHIFT, KEY_C, KEY_L], JOY_BUTTON_B], ["pause", [KEY_ESCAPE, KEY_P], JOY_BUTTON_START]]:
+		if not InputMap.has_action(a[0]):
+			InputMap.add_action(a[0], 0.3)
+		for k in a[1]:
+			var e = InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(a[0], e)
+		var b = InputEventJoypadButton.new()
+		b.button_index = a[2]
+		InputMap.action_add_event(a[0], b)
+	for a in [["left", JOY_AXIS_LEFT_X, -1.0], ["right", JOY_AXIS_LEFT_X, 1.0], ["up", JOY_AXIS_LEFT_Y, -1.0], ["down", JOY_AXIS_LEFT_Y, 1.0]]:
+		var m = InputEventJoypadMotion.new()
+		m.axis = a[1]
+		m.axis_value = a[2]
+		InputMap.action_add_event(a[0], m)
+	snd.setup(data.audio)
+	hud.game = self
+	fx.game = self
+	load_level(0)
+	show_menu("title")
+
+
+# ---------- menus ----------
+func show_menu(kind: String) -> void:
+	state = kind
+	menu.get_parent().visible = true
+	for c in menu_box.get_children():
+		menu_box.remove_child(c)
+		c.queue_free()
+	var list = []
+	match kind:
+		"title":
+			menu_title.text = data.name
+			menu_text.text = "%d level%s\n\n%s" % [data.levels.size(), "" if data.levels.size() == 1 else "s", data.credits]
+			list = [["Play", func(): start(0, true)], ["Quit", func(): get_tree().quit()]]
+		"pause":
+			menu_title.text = "Paused"
+			menu_text.text = level.title
+			list = [["Resume", resume], ["Restart level", func(): score = score_start; start(level_ix, false)], ["Quit to title", to_title]]
+		"done":
+			menu_title.text = "Level complete"
+			menu_text.text = "Score %d   Time %s   Collected %d of %d" % [score, clock_text(level_time), coins, coins_total]
+			list = [["Next level", func(): start(level_ix + 1, false)]]
+		"won":
+			menu_title.text = "You win"
+			menu_text.text = "Score %d\n\n%s" % [score, data.credits]
+			list = [["Play again", func(): start(0, true)], ["Quit to title", to_title]]
+		"over":
+			menu_title.text = "Game over"
+			menu_text.text = "You reached " + level.title
+			list = [["Try again", func(): lives = int(data.lives); score = score_start; start(level_ix, false)], ["Quit to title", to_title]]
+	for q in list:
+		var b = Button.new()
+		b.text = q[0]
+		b.custom_minimum_size = Vector2(900, 130)
+		b.add_theme_font_size_override("font_size", 64)
+		b.pressed.connect(func(): snd.fx("menu"); q[1].call())
+		menu_box.add_child(b)
+	if menu_box.get_child_count() > 0:
+		menu_box.get_child(0).grab_focus.call_deferred()
+	if kind != "pause":
+		snd.quiet()
+		var song = event_song(kind)
+		snd.why = kind
+		if song != "":
+			snd.music(song, kind != "title")
+		else:
+			snd.stop_music()
+
+
+func to_title() -> void:
+	load_level(0)
+	show_menu("title")
+
+
+func resume() -> void:
+	menu.get_parent().visible = false
+	state = "play"
+	think = 0.0
+	wake_spots()
+
+
+func start(ix: int, fresh: bool) -> void:
+	if fresh:
+		score = 0
+		lives = int(data.lives)
+	load_level(ix)
+	menu.get_parent().visible = false
+	state = "play"
+	think = 0.0
+	wake_spots()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("pause") and not e.is_echo():
+		if state == "play" and ending <= 0.0:
+			snd.stop_music()
+			snd.quiet()
+			show_menu("pause")
+		elif state == "pause":
+			resume()
+	if state == "play" and e.is_action_pressed("jump") and not e.is_echo():
+		press = 0.0
+
+
+# ---------- loading a level ----------
+func load_level(ix: int) -> void:
+	level_ix = clampi(ix, 0, data.levels.size() - 1)
+	if level:
+		remove_child(level)
+		level.queue_free()
+	level = (load(data.levels[level_ix]) as PackedScene).instantiate()
+	add_child(level)
+	move_child(level, 0)
+	opts = level.options
+	side = opts.get("side", true)
+	pieces.clear()
+	for c in level.get_children():
+		if "role" in c:
+			pieces.append(c)
+	player = null
+	for e in pieces:
+		e.home = e.position
+		e.prev = e.position
+		e.dir = -1 if e.flipped else 1
+		e.hp = maxi(1, int(e.num("hp", 1)))
+		e.cool = e.num("rate", 2.2)
+		e.clock = randf() * 2.0
+		if e.role == "player" and player == null:
+			player = e
+		elif e.role == "enemy":
+			e.flipped = false
+			e.face(e.dir)
+		if e.role in ["music", "sound"] and not e.is_on("seen"):
+			e.visible = false
+	if player == null:
+		player = Node2D.new()
+		player.set_script(load("res://scripts/piece.gd"))
+		player.position = level.size / 2
+		player.home = player.position
+		level.add_child(player)
+		pieces.append(player)
+	player.flipped = false
+	index()
+	coins = 0
+	hits = 0
+	keys = {}
+	channels = {}
+	shots.clear()
+	sparks.clear()
+	pops.clear()
+	hold = {}
+	kept_song = ""
+	boss_seen = false
+	low_said = false
+	level_time = 0.0
+	time_left = float(opts.get("timeLimit", 0))
+	score_start = score
+	respawn = player.position
+	ending = 0.0
+	message = level.title
+	message_time = 2.4
+	coins_total = pieces.filter(func(e): return e.role == "coin").size()
+	jumping = false
+	press = 9.0
+	since_ground = 9.0
+	inv = 0.0
+	knock = 0.0
+	dash = 0.0
+	climbing = false
+	in_water = false
+	shield = bool(rule("startShield", false))
+	star = 0.0
+	fast = 0.0
+	feather = 0.0
+	magnet = 0.0
+	blaster = 0.0
+	frozen_foes = 0.0
+	double_points = 0.0
+	walk = 0.0
+	aim = 0.0 if player.facing > 0 else PI
+	sky.texture = level.backdrop
+	$Dark.visible = opts.get("dark", false)
+	cam.zoom = Vector2.ONE * float(opts.get("zoom", 1.0))
+	aim_camera(1.0)
+
+
+func rule(k: String, d = 0):
+	var r = opts.get("rules", {}).get(k)
+	return d if r == null else r
+
+
+func index() -> void:
+	solids = pieces.filter(func(e): return e.role in ["solid", "door", "gate", "breakable", "crumble", "crate"])
+	steps = pieces.filter(func(e): return e.role == "platform")
+	movers = pieces.filter(func(e): return e.motion.get("type", "none") != "none")
+
+
+func blocks(s) -> bool:
+	return s.alive and not s.gone and not s.open
+
+
+func touch(a, b) -> bool:
+	return absf(a.position.x - b.position.x) < a.hit.x + b.hit.x - 0.05 and absf(a.position.y + a.hit_y - b.position.y - b.hit_y) < a.hit.y + b.hit.y - 0.05
+
+
+# ---------- moving and bumping into things ----------
+func move_x(e, dx: float) -> int:
+	if dx == 0.0:
+		return 0
+	e.position.x += dx
+	var bump = 0
+	for s in solids:
+		if s == e or not blocks(s) or not touch(e, s):
+			continue
+		if e == player and s.role == "crate" and grounded_or_top(e):
+			s.position.x += dx * 0.6
+			for q in solids:
+				if q != s and blocks(q) and touch(s, q):
+					s.position.x -= dx * 0.6
+					break
+			if not touch(e, s):
+				continue
+		e.position.x = s.position.x - s.hit.x - e.hit.x - 0.01 if dx > 0 else s.position.x + s.hit.x + e.hit.x + 0.01
+		bump = 1 if dx > 0 else -1
+		e.wall = s
+	return bump
+
+
+func grounded_or_top(e) -> bool:
+	return e.grounded or not side
+
+
+func move_y(e, dy: float, top_down := false) -> void:
+	var was: float = e.foot()
+	e.grounded = false
+	e.ground = null
+	e.bonk = null
+	e.position.y += dy
+	for s in solids:
+		if s == e or not blocks(s) or not touch(e, s):
+			continue
+		if dy >= 0:
+			e.position.y = s.position.y + s.hit_y - s.hit.y - e.hit.y - e.hit_y - 0.01
+			e.grounded = true
+			e.ground = s
+		else:
+			e.position.y = s.position.y + s.hit_y + s.hit.y + e.hit.y - e.hit_y + 0.01
+			e.bonk = s
+		e.vel.y = 0.0
+	if top_down or dy < 0 or not side:
+		return
+	for s in steps:
+		if not s.alive or s.gone or (e == player and s == drop_from):
+			continue
+		var top: float = s.position.y - s.hit.y
+		if absf(e.position.x - s.position.x) < e.hit.x + s.hit.x and was <= top + maxf(6.0, s.moved.y + 6.0) and e.foot() >= top:
+			e.position.y = top - e.hit.y - e.hit_y - 0.01
+			e.grounded = true
+			e.ground = s
+			e.vel.y = 0.0
+
+
+func standing(x: float, y: float) -> bool:
+	for s in solids:
+		if blocks(s) and absf(x - s.position.x) < s.hit.x and absf(y - s.position.y) < s.hit.y:
+			return true
+	for s in steps:
+		if s.alive and not s.gone and absf(x - s.position.x) < s.hit.x and absf(y - s.position.y) < s.hit.y:
+			return true
+	return false
+
+
+func wired(e) -> bool:
+	var w = e.opt("wire", "none")
+	return w == "none" or w == "" or channels.has(w)
+
+
+func step_movers(dt: float) -> void:
+	for e in movers:
+		var m: Dictionary = e.motion
+		if e.opt("wire", "none") != "none" and str(e.opt("wireMode", "")) == "":
+			e.clock += dt if wired(e) else 0.0
+		else:
+			e.clock = level_time
+		var ph: float = e.clock / maxf(0.2, float(m.get("period", 3))) * TAU
+		var to: Vector2 = e.home
+		var dx = float(m.get("dx", 0))
+		var dy = float(m.get("dy", 0))
+		match m.type:
+			"slide":
+				to += Vector2(dx, dy) * (0.5 - 0.5 * cos(ph))
+			"circle":
+				var r = dx if dx != 0 else 240.0
+				to += Vector2(cos(ph) * r, sin(ph) * (dy if dy != 0 else r))
+			"bob":
+				to.y += sin(ph) * (dy if dy != 0 else 24.0)
+			"spin":
+				e.rotation_degrees = fmod(level_time * float(m.get("spin", 90)), 360.0)
+			"swing":
+				var length = maxf(60.0, absf(dy if dy != 0 else 360.0))
+				var a = sin(ph) * asin(clampf(absf(dx if dx != 0 else 240.0) / length, 0, 1))
+				to += Vector2(sin(a) * length, cos(a) * length - length)
+		e.moved = to - e.position
+		e.position = to
+
+
+# ---------- one step of play ----------
+func _physics_process(dt: float) -> void:
+	if state != "play":
+		return
+	for s in sparks:
+		s.life -= dt
+		s.vel.y += 2400.0 * dt
+		s.pos += s.vel * dt
+	sparks = sparks.filter(func(s): return s.life > 0)
+	for q in pops:
+		q.life -= dt
+		q.pos.y -= 160.0 * dt
+	pops = pops.filter(func(q): return q.life > 0)
+	message_time -= dt
+	shake = maxf(0.0, shake - dt)
+	if ending > 0.0:
+		ending -= dt
+		if ending <= 0.0:
+			show_menu(end_kind)
+		return
+	if freeze > 0.0:
+		freeze -= dt
+		return
+	level_time += dt
+	step_movers(dt)
+	step_player(dt)
+	for e in pieces:
+		if e.alive:
+			step_piece(e, dt)
+	step_wires(dt)
+	if ending <= 0.0:
+		touch_pieces(dt)
+	if ending <= 0.0:
+		step_rules(dt)
+	step_shots(dt)
+	step_sound(dt)
+	aim_camera(1.0 - exp(-dt * 7.0))
+
+
+func step_player(dt: float) -> void:
+	var p = player
+	p.prev = p.position
+	inv = maxf(0.0, inv - dt)
+	knock = maxf(0.0, knock - dt)
+	wall_lock = maxf(0.0, wall_lock - dt)
+	dash_cool = maxf(0.0, dash_cool - dt)
+	swim_cool = maxf(0.0, swim_cool - dt)
+	shoot_cool = maxf(0.0, shoot_cool - dt)
+	tele_cool = maxf(0.0, tele_cool - dt)
+	drop_time -= dt
+	if drop_time <= 0.0:
+		drop_from = null
+	star = maxf(0.0, star - dt)
+	fast = maxf(0.0, fast - dt)
+	feather = maxf(0.0, feather - dt)
+	magnet = maxf(0.0, magnet - dt)
+	blaster = maxf(0.0, blaster - dt)
+	frozen_foes = maxf(0.0, frozen_foes - dt)
+	double_points = maxf(0.0, double_points - dt)
+	var g = p.ground if is_instance_valid(p.ground) and p.ground.alive else null
+	if g:
+		p.position += g.moved
+		if g.opt("surface", "") in ["beltR", "beltL"]:
+			move_x(p, (320.0 if g.options.surface == "beltR" else -320.0) * dt)
+	var ix = 0.0 if knock > 0 else Input.get_axis("left", "right")
+	var iy = 0.0 if knock > 0 else Input.get_axis("up", "down")
+	if side and p.is_on("autoRun") and knock <= 0:
+		ix = 0.0 if ix < 0 else 1.0
+	var speed: float = p.num("speed", 840) * (1.45 if fast > 0 else 1.0) * maxf(0.1, float(rule("speedMul", 1)) if float(rule("speedMul", 1)) > 0 else 1.0)
+	var surface = str(g.opt("surface", "")) if g else ""
+	if not side:
+		for e in pieces:
+			if e.role == "floor" and touch(p, e):
+				surface = str(e.opt("surface", ""))
+				if surface == "belt":
+					var way = Vector2.RIGHT.rotated(e.rotation) * (-1 if e.flipped else 1)
+					move_x(p, way.x * 360 * dt)
+					move_y(p, way.y * 360 * dt, true)
+	if surface == "sticky":
+		speed *= 0.5
+	var slip = 0.07 if surface == "ice" or rule("ice", false) else 1.0
+	var water = false
+	var ladder: Node2D = null
+	for e in pieces:
+		if e.role == "water" and touch(p, e):
+			water = true
+		elif e.role == "ladder" and e.alive and absf(p.position.x - e.position.x) < e.hit.x + 6 and p.foot() + 6 > e.position.y - e.hit.y and p.head() < e.position.y + e.hit.y:
+			ladder = e
+		elif e.role == "fan" and wired(e) and touch(p, e):
+			var way = Vector2.UP.rotated(e.rotation)
+			var pw: float = clampf(e.num("power", 1), 0.2, 4)
+			if side and absf(way.y) > 0.5:
+				p.vel.y = move_toward(p.vel.y, way.y * 900 * pw, 15000 * dt)
+				jumping = false
+			elif side:
+				move_x(p, way.x * 560 * pw * dt)
+			else:
+				move_x(p, way.x * 520 * pw * dt)
+				move_y(p, way.y * 520 * pw * dt, true)
+	if water != in_water:
+		in_water = water
+		snd.fx("splash")
+		burst(p.position, Color("bfe9ff"), 10)
+		if water:
+			p.vel.y *= 0.4
+	if water:
+		speed *= 0.62
+	if Input.is_action_just_pressed("fire"):
+		shoot()
+	if side:
+		side_step(p, dt, ix, iy, speed, surface, slip, ladder)
+	else:
+		top_step(p, dt, ix, iy, speed, slip)
+	p.position.x = clampf(p.position.x, p.hit.x, level.size.x - p.hit.x)
+	unstick(p)
+	if side and p.position.y > level.size.y + 300:
+		hurt(true, p.position)
+	walk += p.vel.length() * dt * 0.022 if not side else absf(p.vel.x) * dt * 0.022
+	if data.audio.get("steps", false) and (p.grounded or not side) and not water:
+		step_left -= p.vel.length() * dt
+		if step_left < 0:
+			step_left = 210
+			snd.fx("step")
+	p.modulate.a = 0.45 if inv > 0 and int(inv * 20) % 2 == 0 else 1.0
+	p.modulate.g = 1.0
+	if star > 0:
+		p.modulate = Color.from_hsv(fmod(level_time * 2, 1.0), 0.35, 1)
+	if p.frames >= 11:
+		if side:
+			p.show_frame(9 if p.vel.y < -200 and not p.grounded else 10 if not p.grounded and p.vel.y > 200 else 1 + int(walk / TAU * 8) % 8 if absf(p.vel.x) > 60 else 0)
+		else:
+			p.show_frame(1 + int(walk / TAU * 8) % 8 if p.vel.length() > 60 else 0)
+
+
+func side_step(p, dt: float, ix: float, iy: float, speed: float, surface: String, slip: float, ladder) -> void:
+	var gm = float(opts.get("gravityMul", 1.0))
+	var high: float = clampf(p.num("jump", 3.2), 0.5, 14) * TILE
+	var grav = 2 * high / (TIME_UP * TIME_UP) * gm
+	var up = 2 * high / TIME_UP * sqrt(gm)
+	press += dt
+	if ladder and not climbing and absf(iy) > 0.3 and dash <= 0 and not (iy > 0 and p.grounded and p.foot() >= ladder.position.y + ladder.hit.y - 4):
+		climbing = true
+		p.vel = Vector2.ZERO
+		jumping = false
+	if climbing and not ladder:
+		climbing = false
+	if climbing:
+		p.vel = Vector2(ix * speed * 0.5, iy * 520)
+		move_x(p, p.vel.x * dt)
+		move_y(p, p.vel.y * dt)
+		if p.foot() < ladder.position.y - ladder.hit.y:
+			p.position.y = ladder.position.y - ladder.hit.y - p.hit.y - p.hit_y
+			p.grounded = true
+		if press <= BUFFER:
+			climbing = false
+			p.vel.y = -up * 0.8
+			jumping = true
+			press = 9
+			snd.fx("jump")
+		if ix != 0:
+			p.face(1 if ix > 0 else -1)
+		return
+	if Input.is_action_just_pressed("dash") and p.is_on("dash") and dash_cool <= 0 and (p.grounded or air_dash):
+		dash = 0.16
+		dash_cool = 0.5
+		if not p.grounded:
+			air_dash = false
+		if ix != 0:
+			p.face(1 if ix > 0 else -1)
+		snd.fx("dash")
+	if dash > 0:
+		dash -= dt
+		p.vel = Vector2(p.facing * 2500, 0)
+		since_ground += dt
+		if move_x(p, p.vel.x * dt) != 0:
+			if p.wall and p.wall.role == "breakable":
+				smash(p.wall)
+			else:
+				dash = 0
+				p.vel.x = 0
+		if dash <= 0:
+			p.vel.x = p.facing * speed
+		return
+	var rate = (ACCEL if ix != 0 else STOP) * (1.0 if p.grounded else AIR) * slip * dt
+	if knock <= 0 and wall_lock <= 0:
+		p.vel.x = move_toward(p.vel.x, ix * speed, rate)
+		if ix != 0:
+			p.face(1 if ix > 0 else -1)
+	since_ground = 0.0 if p.grounded else since_ground + dt
+	if p.grounded:
+		air_jumps = maxi(1 if p.is_on("doubleJump") else 0, int(p.num("airJumps", 0)))
+		air_dash = true
+	var leap = up * (1.22 if feather > 0 else 1.0) * (0.75 if surface == "sticky" else 1.0)
+	if press <= BUFFER:
+		if in_water:
+			if swim_cool <= 0:
+				p.vel.y = -up * 0.55
+				swim_cool = 0.22
+				press = 9
+				jumping = false
+				snd.fx("swim")
+		elif iy > 0.6 and p.grounded and p.ground and p.ground.role == "platform":
+			drop_from = p.ground
+			drop_time = 0.3
+			press = 9
+		elif since_ground <= COYOTE and not jumping:
+			p.vel.y = -leap
+			jumping = true
+			press = 9
+			since_ground = 9
+			snd.fx("jump")
+			burst(Vector2(p.position.x, p.foot()), Color.WHITE, 3)
+		elif p.is_on("wallJump") and wall_time > 0 and not p.grounded:
+			p.vel = Vector2(-wall_side * speed * 1.05, -up * 0.92)
+			p.face(-wall_side)
+			wall_lock = 0.16
+			wall_time = 0
+			jumping = true
+			press = 9
+			snd.fx("jump")
+		elif not p.grounded and air_jumps > 0:
+			air_jumps -= 1
+			p.vel.y = -leap * 0.9
+			jumping = true
+			press = 9
+			snd.fx("jump")
+			burst(p.position, Color.WHITE, 6)
+	var held = Input.is_action_pressed("jump")
+	var pull = grav * (FALL_BOOST if p.vel.y > 0 else CUT_BOOST if jumping and not held else 1.0)
+	var most = MAX_FALL * sqrt(gm)
+	if in_water:
+		pull = grav * 0.22
+		most = 420
+		p.vel.y -= p.vel.y * 2.2 * dt
+	elif p.is_on("glide") and held and p.vel.y > 0 and not p.grounded:
+		most = 330
+	p.vel.y = minf(most, p.vel.y + pull * dt)
+	var in_air: bool = not p.grounded
+	var fall: float = p.vel.y
+	var bump = move_x(p, p.vel.x * dt)
+	if bump != 0:
+		if star > 0 and p.wall.role == "breakable":
+			smash(p.wall)
+		p.vel.x = 0
+		if in_air:
+			wall_side = bump
+			wall_time = 0.14
+	elif wall_time > 0:
+		wall_time -= dt
+	if p.is_on("wallJump") and bump != 0 and fall > 340 and signf(ix) == bump and in_air:
+		p.vel.y = 340
+	move_y(p, p.vel.y * dt)
+	if p.bonk and p.bonk.role == "breakable":
+		smash(p.bonk)
+	if p.grounded:
+		jumping = false
+		if str(p.ground.opt("surface", "")) == "bouncy" and fall > 420:
+			p.vel.y = -minf(fall * 0.95 + 300, up * 1.5)
+			p.grounded = false
+			since_ground = 9
+			snd.fx("spring")
+		elif in_air and fall > 1500:
+			snd.fx("land")
+			burst(Vector2(p.position.x, p.foot()), Color.WHITE, 5)
+		if p.ground and p.ground.role == "crumble" and p.ground.timer <= 0:
+			p.ground.timer = clampf(p.ground.num("delay", 0.5), 0.05, 10)
+			snd.fx("crumble")
+
+
+func top_step(p, dt: float, ix: float, iy: float, speed: float, slip: float) -> void:
+	var want = Vector2(ix, iy).limit_length(1.0)
+	press += dt
+	if Input.is_action_just_pressed("dash") and p.is_on("dash") and dash_cool <= 0:
+		dash = 0.16
+		dash_cool = 0.5
+		snd.fx("dash")
+	if p.is_on("car"):
+		var along: float = p.vel.dot(Vector2.from_angle(aim))
+		var across: float = p.vel.dot(Vector2.from_angle(aim + PI / 2)) * exp(-dt * (1.0 if slip < 1 else 9.0))
+		along = move_toward(along, -iy * speed * (0.45 if iy > 0 else 1.0), (2200.0 if iy != 0 else 900.0) * dt)
+		aim += ix * 3.6 * dt * clampf(along / 320, -1, 1)
+		p.vel = Vector2.from_angle(aim) * along + Vector2.from_angle(aim + PI / 2) * across
+		p.rotation = aim
+	elif dash > 0:
+		dash -= dt
+		p.vel = Vector2.from_angle(aim) * 2400
+	else:
+		p.vel = p.vel.move_toward(want * speed, (ACCEL if want != Vector2.ZERO else STOP) * 0.55 * slip * dt)
+		if want != Vector2.ZERO:
+			aim = want.angle()
+			if want.x != 0:
+				p.face(1 if want.x > 0 else -1)
+	if move_x(p, p.vel.x * dt) != 0:
+		if dash > 0 and p.wall.role == "breakable":
+			smash(p.wall)
+		p.vel.x = 0
+	move_y(p, p.vel.y * dt, true)
+	p.position.y = clampf(p.position.y, p.hit.y, level.size.y - p.hit.y)
+	p.grounded = true
+
+
+func unstick(p) -> void:
+	for s in solids:
+		if not blocks(s) or not touch(p, s):
+			continue
+		var gap = Vector2(s.hit.x + p.hit.x - absf(p.position.x - s.position.x), s.hit.y + p.hit.y - absf(p.position.y + p.hit_y - s.position.y - s.hit_y))
+		if gap.x < gap.y:
+			p.position.x += gap.x * (1 if p.position.x > s.position.x else -1)
+		else:
+			p.position.y += gap.y * (1 if p.position.y + p.hit_y > s.position.y else -1)
+
+
+# ---------- enemies and other pieces with a life of their own ----------
+func step_piece(e, dt: float) -> void:
+	if e.frames > 1 and e != player:
+		e.heard += dt * e.frame_rate
+		e.show_frame(int(e.heard) % e.frames)
+	var mode = str(e.opt("wireMode", ""))
+	if mode != "" and str(e.opt("wire", "none")) != "none":
+		e.gone = wired(e) == (mode == "hide")
+		e.visible = not e.gone
+	match e.role:
+		"enemy":
+			step_enemy(e, dt)
+		"crumble":
+			if e.timer > 0:
+				e.timer -= dt
+				if e.timer <= 0:
+					e.gone = not e.gone
+					e.visible = not e.gone
+					if e.gone:
+						burst(e.position, Color("c9a06a"), 8)
+						e.left = e.num("back", 0)
+			elif e.gone and e.left > 0:
+				e.left -= dt
+				if e.left <= 0 and not touch(player, e):
+					e.gone = false
+					e.visible = true
+		"crate":
+			if side:
+				e.vel.y = minf(MAX_FALL, e.vel.y + 5600 * dt)
+				var from: Vector2 = e.position
+				move_y(e, e.vel.y * dt)
+				e.moved = e.position - from
+		"hazard", "solid", "platform", "coin":
+			var a: float = e.num("on", 0)
+			var b: float = e.num("off", 0)
+			if a > 0 and b > 0:
+				e.gone = fmod(level_time + e.num("shift", 0), a + b) >= a
+				e.modulate.a = 0.25 if e.gone else 1.0
+			if e.role == "hazard" and e.is_on("drop"):
+				if e.state == 0 and absf(player.position.x - e.position.x) < e.hit.x + 70 and player.position.y > e.position.y:
+					e.state = 1
+					e.timer = 0.28
+				elif e.state == 1:
+					e.timer -= dt
+					if e.timer <= 0:
+						e.vel.y += 5600 * dt
+						e.position.y += e.vel.y * dt
+						if standing(e.position.x, e.position.y + e.hit.y) or e.position.y > level.size.y + 300:
+							e.alive = false
+							e.visible = false
+							burst(e.position, Color.WHITE, 8)
+			if e.role == "coin" and magnet > 0 and e.position.distance_to(player.position) < 700:
+				e.position = e.position.move_toward(player.position, 1500 * dt)
+	if e.hurt_time > 0:
+		e.hurt_time -= dt
+		e.modulate.a = 0.4 if int(e.hurt_time * 20) % 2 == 0 and e.hurt_time > 0 else 1.0
+
+
+func step_enemy(e, dt: float) -> void:
+	if frozen_foes > 0:
+		e.modulate = Color(0.6, 0.85, 1)
+		return
+	e.modulate = Color(1, 1, 1, e.modulate.a)
+	var speed: float = clampf(e.num("speed", 0), 0, 3000) * (float(rule("enemySpeed", 1)) if float(rule("enemySpeed", 1)) > 0 else 1.0)
+	var kind = str(e.opt("move", "patrol"))
+	var to = player.position - e.position
+	var far = to.length()
+	e.cool -= dt
+	if (kind == "turret" or e.is_on("shoots")) and far < 2600 and e.cool <= 0:
+		e.cool = clampf(e.num("rate", 2.2), 0.4, 30)
+		var way = to.normalized() if e.opt("aim", true) != false else Vector2(e.dir, 0)
+		shots.append({"pos": e.position, "vel": way * 900, "life": 4.0, "foe": true})
+		snd.fx("zap")
+	if kind == "turret" or not e.motion.is_empty() and e.motion.get("type", "none") != "none":
+		return
+	var from: Vector2 = e.position
+	var g = e.ground if is_instance_valid(e.ground) and e.ground.alive else null
+	if g:
+		e.position += g.moved
+	if side and not kind in FLYERS:
+		e.vel.y = minf(MAX_FALL, e.vel.y + 5600 * dt)
+		move_y(e, e.vel.y * dt)
+		if e.position.y > level.size.y + 500:
+			e.alive = false
+			e.visible = false
+			return
+	var edge: bool = side and e.grounded and not standing(e.position.x + e.dir * (e.hit.x + 8), e.foot() + 14)
+	var reach: float = e.num("range", 0)
+	match kind:
+		"still":
+			pass
+		"hop":
+			if e.grounded or not side:
+				e.timer -= dt
+				if side and e.timer <= 0:
+					e.vel.y = -1750
+					e.timer = 0.8
+				elif not side and move_x(e, e.dir * speed * dt) != 0:
+					e.dir = -e.dir
+			elif move_x(e, e.dir * speed * dt) != 0:
+				e.dir = -e.dir
+		"fly", "sine", "bomber":
+			if reach <= 0:
+				reach = 360.0 if kind == "fly" else 600.0
+			if move_x(e, e.dir * speed * dt) != 0 or (e.position.x - e.home.x) * e.dir > reach:
+				e.dir = -e.dir
+			e.position.y = e.home.y + sin(level_time * (2.4 if kind != "sine" else 3.0) + e.home.x * 0.01) * (36.0 if kind != "sine" else e.num("amp", 240))
+			if kind == "bomber" and e.timer <= 0 and absf(to.x) < 110 and to.y > 0:
+				shots.append({"pos": e.position, "vel": Vector2(0, 700), "life": 4.0, "foe": true})
+				snd.fx("zap")
+				e.timer = 1.2
+			e.timer -= dt
+		"circle":
+			var r = reach if reach > 0 else 300.0
+			var w = (speed if speed > 0 else 300.0) / r
+			e.position = e.home + Vector2(cos(level_time * w), sin(level_time * w)) * r
+		"updown", "rise", "rain":
+			e.position.y = e.home.y + sin(level_time * maxf(60, speed) / 200.0) * (reach if reach > 0 else 360.0)
+		"chase", "swoop", "stalk", "shy", "dive":
+			var want = far < 1500 if kind != "swoop" else absf(to.x) < 900 and to.y > -60 and to.y < 1000
+			if kind == "shy" and signf(e.position.x - player.position.x) == player.facing:
+				want = false
+				to = Vector2.ZERO
+			elif not want:
+				to = e.home - e.position
+			if to.length() > 4:
+				e.position += to.normalized() * speed * (1.0 if want else 0.6) * dt
+				if absf(to.x) > 6:
+					e.dir = 1 if to.x > 0 else -1
+		"walker", "charge", "jumper":
+			var sees = absf(to.x) < 1500 and absf(to.y) < 400
+			if sees and absf(to.x) > 30:
+				e.dir = 1 if to.x > 0 else -1
+				var bump = move_x(e, e.dir * speed * (1.6 if kind == "charge" else 1.0) * dt)
+				if edge and kind != "jumper":
+					e.position.x = from.x
+				elif kind == "jumper" and e.grounded and (bump != 0 or edge):
+					e.vel.y = -1900
+		"bounce":
+			if e.vel == Vector2.ZERO:
+				e.vel = Vector2(e.dir, 1) * speed
+			if move_x(e, e.vel.x * dt) != 0 or e.position.x < e.hit.x or e.position.x > level.size.x - e.hit.x:
+				e.vel.x = -e.vel.x
+			var fall: float = e.vel.y
+			move_y(e, fall * dt, true)
+			e.vel.y = -fall if e.ground or e.bonk or e.position.y < e.hit.y or e.position.y > level.size.y - e.hit.y else fall
+		_:
+			var turn = move_x(e, e.dir * speed * dt) != 0
+			if not turn and (edge or (reach > 0 and (e.position.x - e.home.x) * e.dir > reach) or e.position.x < e.hit.x or e.position.x > level.size.x - e.hit.x):
+				turn = true
+				e.position.x = from.x
+			if turn:
+				e.dir = -e.dir
+	e.face(e.dir)
+
+
+func smash(b) -> void:
+	if b.is_on("tough") or not b.alive:
+		return
+	b.hp = int(b.num("hits", 1)) if b.state == 0 else b.hp
+	b.state = 1
+	b.hp -= 1
+	if b.hp > 0:
+		snd.fx("stomp")
+		return
+	b.alive = false
+	b.visible = false
+	snd.fx("break", b)
+	add_score(10, b.position)
+	burst(b.position, Color("d9a441"), 12)
+	match str(b.opt("drop", "none")):
+		"coin", "gem":
+			add_score(50, b.position)
+			snd.fx("coin")
+		"heart":
+			lives = mini(9, lives + 1)
+			snd.fx("life")
+		"star":
+			star = 8
+
+
+func beat(e, points := 50) -> void:
+	e.hp -= 1
+	snd.fx("stomp", e if e.hp <= 0 else null)
+	if e.hp > 0:
+		e.hurt_time = 0.35
+		pops.append({"pos": e.position - Vector2(0, e.hit.y + 40), "text": "%d left" % e.hp, "life": 1.0})
+		return
+	e.alive = false
+	e.visible = false
+	freeze = 0.04
+	burst(e.position, Color.WHITE, 12)
+	add_score(points, e.position)
+
+
+func shoot() -> void:
+	var p = player
+	if shoot_cool > 0 or not (p.is_on("shoot") or p.is_on("sword") or blaster > 0):
+		return
+	if p.is_on("sword") and blaster <= 0:
+		shoot_cool = 0.34
+		snd.fx("dash")
+		burst(p.position + Vector2(p.facing * 130, 0), Color.WHITE, 4)
+		for e in pieces:
+			if e.alive and absf(e.position.y - p.position.y) < 160 and (e.position.x - p.position.x) * p.facing > -20 and (e.position.x - p.position.x) * p.facing < 260:
+				if e.role == "enemy":
+					beat(e)
+				elif e.role == "breakable":
+					smash(e)
+		return
+	shoot_cool = 0.22
+	snd.fx("shoot")
+	var way = Vector2(p.facing, 0) if side else Vector2.from_angle(aim)
+	shots.append({"pos": p.position + way * 60, "vel": way * 2000, "life": 1.2, "foe": false})
+
+
+func step_shots(dt: float) -> void:
+	for s in shots:
+		s.pos += s.vel * dt
+		s.life -= dt
+		if standing(s.pos.x, s.pos.y):
+			s.life = 0.0
+			if not s.foe:
+				for b in solids:
+					if b.role == "breakable" and blocks(b) and absf(b.position.x - s.pos.x) < b.hit.x + 20 and absf(b.position.y - s.pos.y) < b.hit.y + 20:
+						smash(b)
+						break
+		elif s.foe:
+			if absf(s.pos.x - player.position.x) < player.hit.x + 16 and absf(s.pos.y - player.position.y) < player.hit.y + 16:
+				s.life = 0.0
+				hurt(false, s.pos)
+		else:
+			for e in pieces:
+				if e.alive and not e.gone and e.role in ["enemy", "switch"] and absf(e.position.x - s.pos.x) < e.hit.x + 20 and absf(e.position.y - s.pos.y) < e.hit.y + 20:
+					s.life = 0.0
+					if e.role == "enemy" and not e.is_on("armored"):
+						beat(e)
+					elif e.role == "switch":
+						e.on = not e.on
+					break
+	shots = shots.filter(func(s): return s.life > 0)
+
+
+# ---------- switches, gates, pick-ups ----------
+func step_wires(dt: float) -> void:
+	channels = {}
+	for w in pieces:
+		if w.role != "switch":
+			continue
+		var before: bool = w.on
+		var mode = str(w.opt("mode", "hold"))
+		var down = touch(player, w) if mode != "near" else player.position.distance_to(w.position) < w.num("radius", 360)
+		if not down:
+			for c in solids:
+				if c.role == "crate" and c.alive and touch(c, w):
+					down = true
+					break
+		if mode == "timer":
+			if down and not w.was:
+				w.left = w.num("secs", 5)
+			w.left -= dt
+			w.on = w.left > 0
+		elif mode in ["toggle", "use"]:
+			if down and not w.was:
+				w.on = not w.on
+		elif mode in ["once", "pound", "charge"]:
+			w.on = w.on or down
+		elif mode != "shot":
+			w.on = down
+		w.was = down
+		if w.on != before:
+			snd.fx("switch", w)
+			w.modulate = Color(1.25, 1.25, 1.0) if w.on else Color.WHITE
+		if w.on:
+			channels[str(w.opt("channel", "A"))] = true
+	for g in pieces:
+		if g.role != "gate" or not g.alive:
+			continue
+		var lit = channels.has(str(g.opt("channel", "A")))
+		if g.num("need", 0) > 0:
+			lit = lit or coins >= int(g.num("need", 0))
+		if g.is_on("needFoes"):
+			lit = lit or not pieces.any(func(e): return e.alive and e.role == "enemy")
+		if g.num("needScore", 0) > 0:
+			lit = lit or score >= int(g.num("needScore", 0))
+		if g.is_on("invert"):
+			lit = not lit
+		if lit != g.open:
+			g.open = lit
+			snd.fx("gate", g)
+		g.modulate.a = 0.22 if g.open else 1.0
+
+
+func use_key(e) -> bool:
+	var want = str(e.opt("lock", ""))
+	if want == "any":
+		want = ""
+	if want == "" and int(keys.get("", 0)) <= 0:
+		for k in keys:
+			if int(keys[k]) > 0:
+				want = k
+	if int(keys.get(want, 0)) <= 0:
+		return false
+	keys[want] = int(keys[want]) - 1
+	return true
+
+
+func take(e, sound: String, color := Color("ffd23f")) -> void:
+	e.alive = false
+	e.visible = false
+	snd.fx(sound, e)
+	burst(e.position, color, 8)
+
+
+func touch_pieces(_dt: float) -> void:
+	var p = player
+	for e in pieces:
+		if not e.alive or e.gone or e == p:
+			continue
+		if e.role == "door":
+			if absf(p.position.x - e.position.x) < p.hit.x + e.hit.x + 14 and absf(p.position.y + p.hit_y - e.position.y) < p.hit.y + e.hit.y + 14 and use_key(e):
+				take(e, "door")
+			continue
+		if e.role == "sign":
+			var near = absf(p.position.x - e.position.x) < e.box.x / 2 + 260 and absf(p.position.y - e.position.y) < e.box.y / 2 + 300
+			if near and not e.inside:
+				message = str(e.opt("text", ""))
+				message_time = 4.0
+				snd.fx("talk")
+			e.inside = near
+			continue
+		if not touch(p, e):
+			if e.role in ["teleport", "shop"]:
+				e.inside = false
+			continue
+		match e.role:
+			"coin":
+				coins += 1
+				add_score(int(e.num("points", 10)), e.position)
+				take(e, "coin")
+			"life":
+				lives = mini(9, lives + 1)
+				take(e, "life", Color("ff8da3"))
+			"key":
+				var k = str(e.opt("lock", ""))
+				if k == "any":
+					k = ""
+				keys[k] = int(keys.get(k, 0)) + 1
+				take(e, "key")
+			"powerup":
+				power(str(e.opt("kind", "shield")), e.num("secs", 8))
+				take(e, "power")
+			"enemy":
+				if side and e.is_on("stomp") and p.vel.y > 100 and p.prev.y + p.hit_y + p.hit.y <= e.position.y + e.hit_y - e.hit.y * 0.1:
+					p.vel.y = -2 * p.num("jump", 3.2) * TILE / TIME_UP * (0.85 if Input.is_action_pressed("jump") else 0.6)
+					jumping = false
+					p.grounded = false
+					beat(e)
+				elif star > 0 or dash > 0:
+					if not e.is_on("armored"):
+						beat(e)
+				else:
+					hurt(false, e.position)
+			"hazard":
+				hurt(false, e.position)
+			"spring":
+				if (side and p.vel.y < 0 and not e.is_on("radial") and is_zero_approx(e.rotation)) or level_time - e.left < 0.15:
+					continue
+				e.left = level_time
+				var push: float = clampf(e.num("power", 1.7), 0.3, 6) * 2 * p.num("jump", 3.2) * TILE / TIME_UP
+				var way = (p.position - e.position).normalized() if e.is_on("radial") else Vector2.UP.rotated(e.rotation)
+				p.vel = Vector2(way.x * push if absf(way.x) > 0.2 else p.vel.x, way.y * push) if side else way * 1900 * clampf(e.num("power", 1.7), 0.3, 6) / 1.7
+				if absf(way.x) > 0.2 or not side:
+					knock = 0.22
+				jumping = false
+				p.grounded = false
+				since_ground = 9
+				air_dash = true
+				snd.fx("spring", e)
+			"checkpoint":
+				if not e.on:
+					for q in pieces:
+						if q.role == "checkpoint":
+							q.on = false
+							q.modulate = Color.WHITE
+					e.on = true
+					e.modulate = Color(1.3, 1.3, 1.0)
+					respawn = Vector2(e.position.x, e.position.y + e.box.y / 2 - p.hit.y - p.hit_y - 2)
+					if e.is_on("heal"):
+						lives = maxi(lives, int(data.lives))
+					snd.fx("check", e)
+			"teleport":
+				if tele_cool <= 0 and not e.inside and wired(e) and not e.is_on("exit"):
+					for q in pieces:
+						if q != e and q.role == "teleport" and q.alive and str(q.opt("channel", "A")) == str(e.opt("channel", "A")):
+							burst(p.position, Color("c8a8ff"), 12)
+							p.position = Vector2(q.position.x, q.position.y + q.box.y / 2 - p.hit.y - p.hit_y - 2 if side else q.position.y)
+							q.inside = true
+							tele_cool = 0.5
+							snd.fx("tele", e)
+							break
+			"chest":
+				if not e.on and (not e.is_on("locked") or use_key(e)):
+					e.on = true
+					e.modulate = Color(1.2, 1.2, 0.9)
+					add_score(int(e.num("coins", 5)) * 10, e.position)
+					if str(e.opt("gives", "none")) != "none":
+						power(str(e.options.gives), 8)
+					snd.fx("power", e)
+			"shop":
+				if not e.inside:
+					e.inside = true
+					var cost = int(e.num("cost", 50))
+					if score >= cost:
+						score -= cost
+						power(str(e.opt("gives", "heart")), 8)
+						snd.fx("power")
+					else:
+						message = "Costs %d points. You have %d" % [cost, score]
+						message_time = 2.0
+			"goal":
+				reach(e)
+				if ending > 0:
+					return
+
+
+func power(kind: String, secs: float) -> void:
+	if secs <= 0:
+		secs = 8
+	match kind:
+		"shield":
+			shield = true
+		"speed":
+			fast = secs
+		"star":
+			star = secs
+		"feather":
+			feather = secs
+		"magnet":
+			magnet = secs
+		"blaster", "spread", "rapid", "pierce", "homing", "bounce":
+			blaster = secs
+		"freeze":
+			frozen_foes = secs
+		"double":
+			double_points = secs
+		"heart":
+			lives = mini(9, lives + 1)
+		"heal":
+			lives = maxi(lives, int(data.lives))
+		"time":
+			time_left += secs
+		"key":
+			keys[""] = int(keys.get("", 0)) + 1
+		_:
+			add_score(50, player.position)
+
+
+func reach(e) -> void:
+	var why = ""
+	if e.is_on("needAll") and coins < coins_total:
+		why = "Collect everything first: %d left" % (coins_total - coins)
+	elif e.is_on("needFoes") and pieces.any(func(q): return q.alive and q.role == "enemy"):
+		why = "Beat every enemy first"
+	elif e.num("needScore", 0) > score:
+		why = "You need %d points" % int(e.num("needScore", 0))
+	if why != "":
+		message = why
+		message_time = 1.0
+		return
+	finish()
+
+
+func finish() -> void:
+	end_kind = "won" if level_ix >= data.levels.size() - 1 else "done"
+	ending = 1.1
+	snd.stop_music()
+	snd.fx("win")
+	add_score(100, player.position)
+	burst(player.position, Color("ffd23f"), 26)
+
+
+func step_rules(dt: float) -> void:
+	if float(opts.get("timeLimit", 0)) > 0:
+		time_left -= dt
+		if time_left <= 0:
+			message = "Out of time"
+			message_time = 2.0
+			hurt(true, player.position)
+			time_left = float(opts.timeLimit)
+	var foes: Array = pieces.filter(func(e): return e.role == "enemy")
+	if float(rule("survive")) > 0 and level_time >= float(rule("survive")) or float(rule("goalCoins")) > 0 and coins >= int(rule("goalCoins")) or float(rule("goalScore")) > 0 and score - score_start >= int(rule("goalScore")) or rule("clearFoes", false) and foes.size() > 0 and not foes.any(func(e): return e.alive) or float(rule("goalFar")) > 0 and player.position.x >= float(rule("goalFar")) * TILE:
+		finish()
+
+
+func add_score(n: int, at: Vector2) -> void:
+	n *= 2 if double_points > 0 else 1
+	if n == 0:
+		return
+	score += n
+	pops.append({"pos": at - Vector2(0, 60), "text": "+%d" % n, "life": 1.0})
+
+
+func hurt(pit: bool, from: Vector2) -> void:
+	var p = player
+	if ending > 0 or (not pit and (inv > 0 or star > 0 or dash > 0 or god)):
+		return
+	if not pit and shield:
+		shield = false
+		inv = 1.0
+		snd.fx("shieldpop")
+		return
+	if not god:
+		lives -= 1
+	hits += 1
+	snd.fx("hurt")
+	shake = 0.22
+	freeze = 0.08
+	burst(p.position, Color.WHITE, 12)
+	if lives <= 0:
+		p.visible = false
+		end_kind = "over"
+		ending = 0.9
+		snd.stop_music()
+		snd.quiet()
+		snd.fx("over")
+		return
+	inv = 1.4
+	climbing = false
+	dash = 0
+	if pit:
+		p.position = respawn
+		p.vel = Vector2.ZERO
+		p.ground = null
+		aim_camera(1.0)
+		return
+	knock = 0.2
+	jumping = false
+	if side:
+		p.vel = Vector2(-640 if p.position.x < from.x else 640, -2 * p.num("jump", 3.2) * TILE / TIME_UP * 0.55)
+		p.grounded = false
+	else:
+		p.vel = (p.position - from).normalized() * 900
+
+
+func burst(at: Vector2, color: Color, n: int) -> void:
+	for i in n:
+		sparks.append({"pos": at, "vel": Vector2.from_angle(randf() * TAU) * randf_range(200, 700) - Vector2(0, 200), "life": randf_range(0.4, 0.8), "color": color, "size": randf_range(10, 24)})
+
+
+func aim_camera(k: float) -> void:
+	var half: Vector2 = VIEW / cam.zoom / 2
+	var to = player.position + (Vector2(player.facing * 240, -120) if side else Vector2.ZERO)
+	to.x = clampf(to.x, half.x, maxf(half.x, level.size.x - half.x))
+	to.y = clampf(to.y, minf(half.y, level.size.y - half.y), maxf(half.y, level.size.y - half.y)) if level.size.y >= half.y * 2 else level.size.y - half.y
+	cam.position = cam.position.lerp(to, k)
+	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 120
+
+
+func clock_text(t: float) -> String:
+	return "%d:%04.1f" % [int(t / 60), fmod(t, 60)]
+
+
+# ---------- which music fits this moment: the most pressing reason wins ----------
+func event_song(k: String) -> String:
+	return str(opts.get("songs", {}).get(k, ""))
+
+
+func inside(e, extra := 0.0) -> bool:
+	return absf(player.position.x - e.position.x) < e.box.x / 2 + extra and absf(player.position.y - e.position.y) < e.box.y / 2 + extra
+
+
+func held(k: String, e, any := false):
+	if e:
+		hold[k] = [level_time, e]
+	var q = hold.get(k)
+	return q[1] if q and level_time - q[0] <= float(data.audio.get("stay", 3)) and (any or q[1].alive) else null
+
+
+func step_sound(dt: float) -> void:
+	think -= dt
+	if think > 0 or ending > 0:
+		return
+	think = 0.1
+	var view: Vector2 = VIEW / cam.zoom
+	var boss = null
+	var foe = null
+	var theme = null
+	var area = null
+	var fight = null
+	var small = INF
+	for e in pieces:
+		if not e.alive or e.gone:
+			continue
+		if e.role == "enemy":
+			var d: Vector2 = (e.position - player.position).abs()
+			if d.x < view.x * 0.62 and d.y < view.y * 0.9:
+				if str(e.opt("theme", "")) != "":
+					theme = e
+				if e.is_on("boss"):
+					boss = e
+			if d.x < 1100 and d.y < 700:
+				foe = e
+			if str(e.opt("call", "")) != "" and not e.called and e.position.distance_to(player.position) < 1100:
+				e.called = true
+				snd.play(str(e.options.call))
+		elif e.role == "music" and str(e.opt("song", "")) != "" and inside(e, e.num("reach", 0) * TILE):
+			if e.is_on("foes"):
+				if pieces.any(func(q): return q.alive and q.role == "enemy" and absf(q.position.x - e.position.x) < e.box.x / 2 and absf(q.position.y - e.position.y) < e.box.y / 2):
+					fight = e
+			elif e.box.x * e.box.y < small:
+				small = e.box.x * e.box.y
+				area = e
+		elif e.role == "sound":
+			step_spot(e)
+	theme = held("theme", theme)
+	boss = held("boss", boss)
+	foe = held("battle", foe, true)
+	if area and area.is_on("keep"):
+		kept_song = str(area.options.song)
+	if boss and not boss_seen:
+		boss_seen = true
+		snd.fx("bossin")
+	if lives == 1 and int(data.lives) > 1:
+		if not low_said:
+			low_said = true
+			snd.fx("low")
+	else:
+		low_said = false
+	var timed = float(opts.get("timeLimit", 0)) > 0
+	for q in [["star", star > 0, event_song("star")], ["encounter", theme != null, theme.options.theme if theme else ""], ["boss", boss != null, event_song("boss")], ["fight area", fight != null, fight.options.song if fight else ""], ["hurry", timed and time_left < 15, event_song("hurry")], ["area", area != null, area.options.song if area else ""], ["fast", fast > 0, event_song("fast")], ["water", in_water and side, event_song("water")], ["battle", foe != null, event_song("battle")], ["low", lives == 1 and int(data.lives) > 1, event_song("low")], ["area", kept_song != "", kept_song], ["level", true, str(opts.get("music", "none"))]]:
+		if q[1] and str(q[2]) != "":
+			snd.why = q[0]
+			snd.music(str(q[2]), false, float(area.options.fade) if q[0] == "area" and area and area.options.has("fade") else -1.0)
+			break
+	snd.set_ambience(str(opts.get("amb", "none")), float(opts.get("ambVol", 0.5)))
+	if timed and time_left < 10:
+		warn -= 0.1
+		if warn <= 0:
+			warn = 0.5 if time_left < 5 else 1.0
+			snd.fx("alarm")
+
+
+func loops(e) -> bool:
+	var ref = str(e.opt("snd", ""))
+	return str(e.opt("mode", "near")) == "near" and (snd.files.has("amb:" + ref) or ref.begins_with("clip:"))
+
+
+func wake_spots() -> void:
+	for e in pieces:
+		if e.role == "sound" and loops(e):
+			snd.spot(e, str(e.options.snd), maxf(1, e.num("radius", 8)) * TILE, e.num("vol", 0.7))
+
+
+func step_spot(e) -> void:
+	if loops(e):
+		return
+	var ref = str(e.opt("snd", ""))
+	if str(e.opt("mode", "near")) == "enter":
+		var now = inside(e)
+		if now and not e.inside and not (e.is_on("once") and e.rang):
+			e.rang = true
+			snd.play(ref, e.num("vol", 1.0))
+		e.inside = now
+		return
+	var gap = Vector2(maxf(0, absf(player.position.x - e.position.x) - e.box.x / 2), maxf(0, absf(player.position.y - e.position.y) - e.box.y / 2)).length()
+	var loud: float = e.num("vol", 0.7) * pow(clampf(1 - gap / (maxf(1, e.num("radius", 8)) * TILE), 0, 1), 2)
+	if loud < 0.01:
+		return
+	e.left -= 0.1
+	if e.left <= 0:
+		var every: float = clampf(e.num("every", 3), 0.2, 120)
+		e.left = every * randf_range(0.5, 1.5) if str(e.opt("mode")) == "random" else every
+		snd.play(ref, loud)
+</script>
+<script type="text/plain" id="godot-level">
+extends Node2D
+## One level. The options hold its size, rules, music and backdrop.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+@export var title := "Level"
+@export var size := Vector2(3840, 2160)
+@export var backdrop: Texture2D
+@export var options := {}
+</script>
+<script type="text/plain" id="godot-piece">
+@tool
+extends Node2D
+## One piece of a level. Move it, change its options or give it another picture right here in the Godot editor.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+@export var role := "none"                              ## What it does: solid, platform, coin, enemy, player, goal, music, sound ...
+@export var art: Array[Texture2D] = []                  ## Its picture. Very wide or tall pieces are made of several parts.
+@export var art_columns := 1
+@export var frames := 1                                 ## Pictures side by side in one file, for animation.
+@export var frame_rate := 8.0
+@export var art_size := Vector2(120, 120)               ## Drawn size, margin included.
+@export var box := Vector2(120, 120)                    ## Its size in the level.
+@export var hit := Vector2(60, 60)                      ## Half of the box used for touching.
+@export var hit_y := 0.0
+@export var flipped := false
+@export var options := {}                               ## Speed, points, channel, song and so on.
+@export var motion := {}                                ## How it travels, if it does.
+
+var alive := true
+var gone := false
+var home := Vector2.ZERO
+var prev := Vector2.ZERO
+var moved := Vector2.ZERO
+var vel := Vector2.ZERO
+var ground: Node2D = null
+var wall: Node2D = null
+var bonk: Node2D = null
+var grounded := false
+var dir := 1
+var state := 0
+var timer := 0.0
+var cool := 1.0
+var hp := 1
+var on := false
+var was := false
+var open := false
+var left := 0.0
+var inside := false
+var called := false
+var rang := false
+var hurt_time := 0.0
+var clock := 0.0
+var facing := 1
+var frame := 0
+var heard := 0.0
+var player_node: AudioStreamPlayer2D = null
+
+
+func opt(k: String, d = null):
+	var v = options.get(k)
+	return d if v == null else v
+
+
+func num(k: String, d := 0.0) -> float:
+	var v = options.get(k)
+	return float(v) if (v is float or v is int) else d
+
+
+func is_on(k: String) -> bool:
+	var v = options.get(k)
+	return v if v is bool else (v is float or v is int) and v != 0
+
+
+func foot() -> float:
+	return position.y + hit_y + hit.y
+
+
+func head() -> float:
+	return position.y + hit_y - hit.y
+
+
+func show_frame(i: int) -> void:
+	if i != frame:
+		frame = i
+		queue_redraw()
+
+
+func face(d: int) -> void:
+	if d != facing:
+		facing = d
+		queue_redraw()
+
+
+func _draw() -> void:
+	if Engine.is_editor_hint() and art.is_empty():
+		draw_rect(Rect2(-box / 2, box), Color(0.95, 0.7, 0.2, 0.25))
+		draw_rect(Rect2(-box / 2, box), Color(0.95, 0.7, 0.2, 0.9), false, 6.0)
+		draw_string(ThemeDB.fallback_font, -box / 2 + Vector2(16, 60), role + "  " + str(options.get("song", options.get("snd", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color.WHITE)
+	if art.is_empty():
+		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1 if flipped != (facing < 0) else 1, 1))
+	if art.size() == 1:
+		var t := art[0]
+		if t:
+			var w := t.get_width() / float(max(1, frames))
+			draw_texture_rect_region(t, Rect2(-art_size / 2, art_size), Rect2(w * (frame % max(1, frames)), 0, w, t.get_height()))
+		return
+	var at := -art_size / 2
+	for i in art.size():
+		if art[i] == null:
+			continue
+		draw_texture(art[i], at)
+		at.x += art[i].get_width()
+		if (i + 1) % art_columns == 0:
+			at = Vector2(-art_size.x / 2, at.y + art[i].get_height())
+</script>
+<script type="text/plain" id="godot-screen">
+extends Control
+## Hearts, score, keys, time and messages.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+
+func say(at: Vector2, text: String, size_px: int, color := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	var f := ThemeDB.fallback_font
+	draw_string_outline(f, at, text, align, width, size_px, 18, Color(0, 0, 0, 0.75))
+	draw_string(f, at, text, align, width, size_px, color)
+
+
+func heart(at: Vector2, r: float, color: Color) -> void:
+	draw_circle(at + Vector2(-r * 0.48, -r * 0.2), r * 0.55, color)
+	draw_circle(at + Vector2(r * 0.48, -r * 0.2), r * 0.55, color)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 0.96, 0.02 * r), at + Vector2(r * 0.96, 0.02 * r), at + Vector2(0, r)]), color)
+
+
+func _draw() -> void:
+	if game == null or game.state == "title" or game.level == null:
+		return
+	for i in game.lives:
+		heart(Vector2(110 + i * 110, 110), 52, Color(0, 0, 0, 0.6))
+		heart(Vector2(110 + i * 110, 106), 44, Color("ff4d6d"))
+	say(Vector2(size.x - 1000, 130), str(game.score), 96, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 920)
+	if game.coins_total > 0:
+		say(Vector2(size.x - 1000, 220), "%d / %d" % [game.coins, game.coins_total], 60, Color("ffd23f"), HORIZONTAL_ALIGNMENT_RIGHT, 920)
+	if float(game.opts.get("timeLimit", 0)) > 0:
+		say(Vector2(size.x / 2 - 400, 130), game.clock_text(maxf(0, game.time_left)), 90, Color("ff6a5c") if game.time_left < 10 else Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, 800)
+	var n := 0
+	for k in game.keys:
+		n += int(game.keys[k])
+	if n > 0:
+		say(Vector2(70, 250), "Keys: %d" % n, 60, Color("ffd23f"))
+	if game.message_time > 0:
+		say(Vector2(200, size.y - 170), game.message, 72, Color(1, 1, 1, minf(1, game.message_time * 2)), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
+</script>
+<script type="text/plain" id="godot-sound">
+extends Node
+## Music and sound. Songs crossfade and can carry on where they stopped.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var data := {}
+var files := {}
+var current: AudioStreamPlayer = null
+var current_ref := ""
+var why := ""
+var fading: Array = []
+var places := {}
+var pool: Array = []
+var turn := 0
+var ambience: AudioStreamPlayer = null
+var ambience_ref := ""
+var spots: Array = []
+var last := {}
+var log_lines: Array = []
+
+
+func setup(d: Dictionary) -> void:
+	data = d
+	files = d.get("files", {})
+	for bus in ["Music", "Effects"]:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(max(0.0001, float(d.get("musicVol", 0.8)))))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Effects"), linear_to_db(max(0.0001, float(d.get("soundVol", 1.0)))))
+	for i in 14:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Effects"
+		add_child(p)
+		pool.append(p)
+	ambience = AudioStreamPlayer.new()
+	ambience.bus = "Effects"
+	add_child(ambience)
+
+
+func stream(ref: String, loop: bool) -> AudioStream:
+	var f = files.get(ref)
+	if f == null:
+		return null
+	var s: AudioStream = load("res://sound/" + str(f.file))
+	if s == null or not loop:
+		return s
+	s = s.duplicate()
+	if s is AudioStreamWAV:
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = int(s.get_length() * s.mix_rate)
+	elif s is AudioStreamMP3 or s is AudioStreamOggVorbis:
+		s.loop = true
+	return s
+
+
+## Plays a song. The one before it fades out while the new one fades in.
+func music(ref: String, restart := false, fade := -1.0) -> void:
+	if ref == "none":
+		ref = ""
+	if ref == current_ref and not restart:
+		return
+	var secs: float = fade if fade >= 0.0 else float(data.get("fade", 0.8))
+	stop_music(secs if current else 0.0)
+	if ref == "":
+		return
+	var s := stream(ref, true)
+	if s == null:
+		return
+	log_lines.append("music " + ref)
+	current_ref = ref
+	current = AudioStreamPlayer.new()
+	current.bus = "Music"
+	current.stream = s
+	current.volume_db = -60.0
+	add_child(current)
+	current.play(0.0 if restart or not data.get("resume", true) else float(places.get(ref, 0.0)))
+	current.set_meta("vol", float(files[ref].get("vol", 1.0)))
+	create_tween().tween_method(_fade.bind(current), 0.0, 1.0, max(0.02, secs if not fading.is_empty() else min(secs, 0.15)))
+
+
+func _fade(v: float, p: AudioStreamPlayer) -> void:
+	if is_instance_valid(p):
+		p.volume_db = linear_to_db(max(0.001, v * float(p.get_meta("vol", 1.0))))
+
+
+func stop_music(secs := 0.25) -> void:
+	if current == null:
+		return
+	places[current_ref] = current.get_playback_position()
+	var old := current
+	current = null
+	current_ref = ""
+	if secs <= 0.02:
+		old.queue_free()
+		return
+	fading.append(old)
+	var from: float = db_to_linear(old.volume_db) / maxf(0.01, float(old.get_meta("vol", 1.0)))
+	var tw := create_tween()
+	tw.tween_method(_fade.bind(old), from, 0.0, secs)
+	tw.tween_callback(func(): fading.erase(old); old.queue_free())
+
+
+## Plays a game sound by name. A piece can have its own sound instead.
+func fx(n: String, piece = null) -> void:
+	var ref: String = str(data.get("sounds", {}).get(n, n))
+	if piece != null and str(piece.options.get("snd", "")) != "":
+		ref = str(piece.options.snd)
+	play(ref)
+
+
+func play(ref: String, vol := 1.0) -> void:
+	if ref == "" or ref == "none":
+		return
+	var now := Time.get_ticks_msec()
+	if last.has(ref) and now - int(last[ref]) < 24:
+		return
+	last[ref] = now
+	var s := stream(ref, false)
+	if s == null:
+		return
+	log_lines.append("sound " + ref)
+	var p: AudioStreamPlayer = pool[turn]
+	turn = (turn + 1) % pool.size()
+	var f: Dictionary = files[ref]
+	p.stream = s
+	p.volume_db = linear_to_db(max(0.0001, vol * float(f.get("vol", 1.0))))
+	p.pitch_scale = 1.0 + (randf() - 0.5) * float(f.get("vary", 0.0))
+	p.play()
+
+
+func set_ambience(ref: String, vol: float) -> void:
+	if ref == "none":
+		ref = ""
+	if ref == ambience_ref:
+		return
+	ambience_ref = ref
+	ambience.stop()
+	if ref == "":
+		return
+	var s := stream("amb:" + ref, true)
+	if s:
+		log_lines.append("ambience " + ref)
+		ambience.stream = s
+		ambience.volume_db = linear_to_db(max(0.0001, vol))
+		ambience.play()
+
+
+## A sound that stays in one place and gets louder as the player comes near.
+func spot(piece: Node2D, ref: String, radius: float, vol: float) -> void:
+	var s := stream(ref if files.has(ref) else "amb:" + ref, true)
+	if s == null:
+		return
+	var p := AudioStreamPlayer2D.new()
+	p.bus = "Effects"
+	p.stream = s
+	p.max_distance = radius
+	p.attenuation = 2.0
+	p.volume_db = linear_to_db(max(0.0001, vol))
+	piece.add_child(p)
+	p.play()
+	piece.player_node = p
+	spots.append(p)
+	log_lines.append("spot " + ref)
+
+
+func quiet() -> void:
+	set_ambience("", 0)
+	for p in spots:
+		if is_instance_valid(p):
+			p.queue_free()
+	spots.clear()
+</script>
 <script id="gds-editor">
 /* 4K Game Dev Studio: the editor. Produced by Jack Orville Rose Jr. */
 (function () {
@@ -6848,7 +8612,7 @@ function about() {
 $('fileBtn').addEventListener('click', function () {
   openMenu(this, [['New game', newGameDialog], ['Generate a level', generatorDialog], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
     ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], ['Import music or sound', function () { $('fileSong').click(); }, 'GP MIDI PTB MP3'], null,
-    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
+    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', function () { checkPlayers(exportGodot); }, '.zip'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
 });
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
 
@@ -9005,6 +10769,87 @@ document.addEventListener('keydown', function (e) {
   else if (cmd) return; else if (k === 'delete' || k === 'backspace') { eat(); if (M.sel.size) { midiKeep(); dropNotes(M.sel); midiChanged(); } } else if (k === 'arrowup' || k === 'arrowdown') { eat(); if (M.sel.size) midiShift((k === 'arrowup' ? 1 : -1) * (e.shiftKey ? 12 : 1), 0); else { M.y0 = clamp(M.y0 + (k === 'arrowup' ? 3 : -3), 12, 127); midiDraw(); } } else if (k === 'arrowleft' || k === 'arrowright') { eat(); const s = (k === 'arrowright' ? 1 : -1) * step; if (M.sel.size) midiShift(0, s); else { M.x0 = Math.max(0, M.x0 + s * 4); midiDraw(); } }
   else if (k === 'b') $('mt-draw').click(); else if (k === 'v') $('mt-pick').click(); else if (k === 'e') $('mt-erase').click(); else if (k === 'q') midiQuant(); else if (k === 'escape') { if (M.sel.size) { M.sel.clear(); midiDraw(); } else closeMidi(); }
 }, true);
+
+/* =====================================================================
+   GODOT EXPORT: a Godot 4 project with the levels as scenes, the pieces as pictures,
+   and every song and sound as an audio file.
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const gdText = v => JSON.stringify(String(v)), gdNum = v => String(+(+v).toFixed(4));
+function gdVal(v) { if (v == null) return 'null'; if (typeof v === 'number') return isFinite(v) ? gdNum(v) : '0'; if (typeof v === 'boolean') return v ? 'true' : 'false'; if (Array.isArray(v)) return '[' + v.map(gdVal).join(', ') + ']'; if (typeof v === 'object') return '{' + Object.keys(v).map(k => gdText(k) + ': ' + gdVal(v[k])).join(', ') + '}'; return gdText(v); }
+const gdVec = (x, y) => 'Vector2(' + gdNum(x) + ', ' + gdNum(y) + ')';
+function songFor(p, s, k) { const A = p.audio, own = s.mus && s.mus[k]; if (own) return own; if (A.events[k] != null) return A.events[k]; const d = G.EVENTS.find(q => q[0] === k), any = k === 'won' || k === 'over' ? p.scenes.some(q => q.music !== 'none') : s.music !== 'none'; return d && any ? d[2] : ''; }
+function canvasBytes(cv, type, q) { return new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error('a picture could not be drawn')), type || 'image/png', q)); }
+async function godotEntries(src, step) {
+  const p = G.pruneAudio(G.normProject(JSON.parse(JSON.stringify(src)))), enc = new TextEncoder(), out = [], add = (name, data) => out.push({ name: name, data: typeof data === 'string' ? enc.encode(data) : data }), say = step || function () {}; await G.preload(p);
+  /* pictures: one file for each different look */
+  const looks = new Map(), PART = 2048;
+  const look = async function (o) {
+    const key = JSON.stringify([o.a, o.w, o.h, o.color, o.color2, o.text, o.role, o.p]); if (looks.has(key)) return looks.get(key);
+    const big = Math.max(o.w, o.h), pad = Math.round(clamp(big * 0.3, 30, big > 1200 ? 60 : 170)), W = Math.ceil(o.w) + pad * 2, H = Math.ceil(o.h) + pad * 2, base = Object.assign({}, o, { x: 0, y: 0, rot: 0, flip: false, op: 1 }), name = o.a.replace(/^img:/, 'picture-').replace(/[^a-zA-Z0-9_-]/g, '') + '-' + looks.size, info = { files: [], cols: 1, frames: 1, w: W, h: H, rate: 8 };
+    looks.set(key, info); const shot = (n, f) => { const cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const c = cv.getContext('2d'); for (let i = 0; i < n; i++) { c.save(); c.beginPath(); c.rect(W * i, 0, W, H); c.clip(); c.translate(W * i + W / 2, H / 2); const q = f(i); G.drawObject(c, base, q[0], q[1], p); c.restore(); } return cv; };
+    if (W > PART || H > PART) {
+      info.cols = Math.ceil(W / PART); for (let y = 0; y < H; y += PART) for (let x = 0; x < W; x += PART) { const cv = document.createElement('canvas'); cv.width = Math.min(PART, W - x); cv.height = Math.min(PART, H - y); const c = cv.getContext('2d'); c.translate(W / 2 - x, H / 2 - y); G.drawObject(c, base, 0, null, p); const f = 'art/' + name + '-' + info.files.length + '.png'; add(f, await canvasBytes(cv)); info.files.push(f); }
+      return info;
+    }
+    let cv; const st = (x, y, g, w) => ({ vx: x, vy: y, grounded: g, walk: w, facing: 1 });
+    if (o.role === 'player') { info.frames = 11; cv = shot(11, i => i === 0 ? [0, st(0, 0, true, 0)] : i < 9 ? [i / 8, st(840, 0, true, (i - 1) / 8 * Math.PI * 2)] : [0.2, st(400, i === 9 ? -900 : 900, false, 1)]); }
+    else if (big <= 700 && W * 8 <= 8192) {
+      const foe = o.role === 'enemy', f = i => [i / 8, foe ? st(240, 0, true, i / 8 * Math.PI * 2) : null]; cv = shot(8, f); const c = cv.getContext('2d'), a = c.getImageData(0, 0, W, H).data; let same = true;
+      for (let i = 1; i < 8 && same; i++) { const b = c.getImageData(W * i, 0, W, H).data; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) > 10 || Math.abs(a[k + 3] - b[k + 3]) > 10) { same = false; break; } }
+      if (same) cv = shot(1, f); else info.frames = 8;
+    } else cv = shot(1, () => [0, null]);
+    const f = 'art/' + name + '.png'; add(f, await canvasBytes(cv)); info.files.push(f); return info;
+  };
+  /* levels: ordinary Godot scenes */
+  const levels = [], skies = new Map();
+  for (let si = 0; si < p.scenes.length; si++) {
+    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si], cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w > VW, cam]); let sky = skies.get(bk);
+    if (!sky) { const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; G.drawBackdrop(cv.getContext('2d'), s, cam[0], cam[1], 0); sky = 'art/backdrop-' + (skies.size + 1) + '.jpg'; add(sky, await canvasBytes(cv, 'image/jpeg', 0.92)); skies.set(bk, sky); }
+    const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; }, songs = {}; for (const e of G.EVENTS) { const v = songFor(p, s, e[0]); if (v) songs[e[0]] = v; }
+    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { side: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, dark: !!s.dark, rules: rules, music: s.music, songs: songs, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol };
+    let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\noptions = ' + gdVal(opt) + '\n', n = 0;
+    for (const o of s.objects) {
+      const seen = !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, H = G.hitboxOf(o), P = Object.assign({}, o.p); if (o.role === 'enemy') P.stomp = P.stomp !== false; if (o.text && !P.text) P.text = o.text; for (const k in P) if (P[k] === '' || P[k] === false && k !== 'aim' && k !== 'stomp') delete P[k];
+      const nm = (o.name || (G.CAT_BY_ID[o.a] || {}).name || 'Piece').replace(/[^\p{L}\p{N} _-]/gu, '').trim() + ' ' + (++n); body += '\n[node name=' + gdText(nm) + ' type="Node2D" parent="."]\n' + (o.op != null && o.op < 1 ? 'modulate = Color(1, 1, 1, ' + gdNum(o.op) + ')\n' : '') + (o.role === 'player' ? 'z_index = 2\n' : o.depth != null && o.depth !== 1 ? 'z_index = ' + (o.depth < 1 ? -10 : 10) + '\n' : '') + 'position = ' + gdVec(o.x, o.y) + '\n' + (o.rot ? 'rotation = ' + gdNum(o.rot * Math.PI / 180) + '\n' : '') + 'script = ExtResource("2")\nrole = ' + gdText(o.role) + '\n' +
+        (L ? 'art = Array[Texture2D]([' + L.files.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\n' + (L.cols > 1 ? 'art_columns = ' + L.cols + '\n' : '') + (L.frames > 1 ? 'frames = ' + L.frames + '\n' : '') + 'art_size = ' + gdVec(L.w, L.h) + '\n' : '') + 'box = ' + gdVec(o.w, o.h) + '\nhit = ' + gdVec(H.hw, H.hh) + '\n' + (H.hoy ? 'hit_y = ' + gdNum(H.hoy) + '\n' : '') + (o.flip ? 'flipped = true\n' : '') + (Object.keys(P).length ? 'options = ' + gdVal(P) + '\n' : '') + (o.m && o.m.type && o.m.type !== 'none' ? 'motion = ' + gdVal(o.m) + '\n' : '');
+    }
+    const file = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + file); add(file, '[gd_scene load_steps=' + (ext.length + 1) + ' format=3]\n\n' + ext.map((q, i) => '[ext_resource type="' + q[0] + '" path="' + q[1] + '" id="' + (i + 1) + '"]').join('\n') + '\n\n' + body);
+  }
+  /* sounds: songs are played by the synths into .wav files that loop; imported audio files go in as they are where Godot can read them */
+  const A = p.audio, files = {}, used = new Set(), songRefs = new Set(), fxRefs = new Set(), ambRefs = new Set(), nameFor = (ref, ext) => { let b = refIn(p, ref).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'sound', n = b, i = 2; while (used.has(n)) n = b + '-' + i++; used.add(n); return n + '.' + ext; };
+  for (const s of p.scenes) { songRefs.add(s.music); for (const e of G.EVENTS) songRefs.add(songFor(p, s, e[0])); if (s.amb && s.amb !== 'none') ambRefs.add(s.amb); for (const o of s.objects) { const P = o.p || {}; if (P.song) songRefs.add(P.song); if (P.theme) songRefs.add(P.theme); if (P.call) fxRefs.add(P.call); if (P.snd) (G.AMB[P.snd] ? ambRefs : fxRefs).add(P.snd); } }
+  const sounds = {}; for (const k in G.SFXD) { const r = A.sounds[k] || k; if (r !== k) sounds[k] = r; fxRefs.add(r); }
+  let done = 0; const list = Array.from(songRefs).filter(r => r && r !== 'none');
+  for (const r of list) {
+    say('Song ' + (++done) + ' of ' + list.length); if (r.indexOf('clip:') === 0) { fxRefs.add(r); continue; } const g = r.indexOf('song:') === 0 ? A.songs[r.slice(5)] : G.builtinSong(r); if (!g) continue;
+    const q = await G.renderSong(g, { rate: 32000, loop: true, onStep: v => say('Song ' + done + ' of ' + list.length + ', ' + Math.round(v * 100) + '%') }); let pk = 0; for (const c of q.chans) for (let i = 0; i < c.length; i++) { const v = Math.abs(c[i]); if (v > pk) pk = v; } if (!(pk > 0)) continue; const f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, true)); files[r] = { file: f, vol: +Math.min(1, pk * 2 * 0.44 / Math.min(0.89, pk * 6)).toFixed(3) };
+  }
+  for (const r of fxRefs) {
+    if (!r || r === 'none') continue; if (r.indexOf('clip:') === 0) {
+      const c = A.clips[r.slice(5)]; if (!c || !c.src || c.src.indexOf('data:') !== 0) continue; const b = G.dataBytes(c.src), kind = audioKind(b, ''), ogg = kind === 'ogg' && String.fromCharCode.apply(null, b.subarray(28, 60)).indexOf('vorbis') >= 0; let f, data = b;
+      if (kind === 'mpeg') f = nameFor(r, 'mp3'); else if (ogg) f = nameFor(r, 'ogg'); else { say('Converting ' + c.name); const a = await ear().ctx().decodeAudioData(b.slice().buffer); f = nameFor(r, 'wav'); data = G.wavBytes(a.numberOfChannels > 1 ? [a.getChannelData(0), a.getChannelData(1)] : [a.getChannelData(0)], a.sampleRate, false, false); } add('sound/' + f, data); files[r] = { file: f, vol: c.vol }; continue;
+    }
+    const d = G.sfxLayers(A, r); if (!d) continue; const q = await G.renderSfx(d[1], 32000), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, false, false)); files[r] = { file: f, vol: 1, vary: d[2] || 0 };
+  }
+  for (const r of ambRefs) { const q = G.ambSamples(r), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, true, false)); files['amb:' + r] = { file: f, vol: 1 }; }
+  add('game.json', JSON.stringify({ name: p.name, credits: p.credits, lives: p.lives, levels: levels, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay, sounds: sounds, files: files } }, null, 1));
+  for (const k of ['game', 'piece', 'level', 'sound', 'screen', 'effects']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
+  const col = 'Color(' + [1, 3, 5].map(i => gdNum(parseInt(p.accent.slice(i, i + 2), 16) / 255)).join(', ') + ', 1)';
+  add('main.tscn', '[gd_scene load_steps=5 format=3]\n\n[ext_resource type="Script" path="res://scripts/game.gd" id="1"]\n[ext_resource type="Script" path="res://scripts/sound.gd" id="2"]\n[ext_resource type="Script" path="res://scripts/effects.gd" id="3"]\n[ext_resource type="Script" path="res://scripts/screen.gd" id="4"]\n\n[node name="Game" type="Node2D"]\nscript = ExtResource("1")\n\n[node name="Dark" type="CanvasModulate" parent="."]\nvisible = false\ncolor = Color(0.38, 0.4, 0.55, 1)\n\n[node name="Camera" type="Camera2D" parent="."]\n\n[node name="Effects" type="Node2D" parent="."]\nz_index = 50\nscript = ExtResource("3")\n\n[node name="Sound" type="Node" parent="."]\nscript = ExtResource("2")\n\n' +
+    '[node name="Sky" type="CanvasLayer" parent="."]\nlayer = -10\n\n[node name="Picture" type="TextureRect" parent="Sky"]\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\nexpand_mode = 1\nstretch_mode = 6\n\n[node name="Hud" type="CanvasLayer" parent="."]\nlayer = 5\n\n[node name="Screen" type="Control" parent="Hud"]\nlayout_mode = 3\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\nscript = ExtResource("4")\n\n[node name="Menu" type="CanvasLayer" parent="."]\nlayer = 10\n\n' +
+    '[node name="Panel" type="ColorRect" parent="Menu"]\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\ncolor = Color(0.05, 0.055, 0.07, 0.78)\n\n[node name="Box" type="VBoxContainer" parent="Menu/Panel"]\nlayout_mode = 1\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nalignment = 1\ntheme_override_constants/separation = 48\n\n[node name="Title" type="Label" parent="Menu/Panel/Box"]\nlayout_mode = 2\ntheme_override_font_sizes/font_size = 200\ntheme_override_colors/font_color = ' + col + '\nhorizontal_alignment = 1\nautowrap_mode = 3\n\n[node name="Text" type="Label" parent="Menu/Panel/Box"]\nlayout_mode = 2\ntheme_override_font_sizes/font_size = 64\nhorizontal_alignment = 1\nautowrap_mode = 3\n\n[node name="Buttons" type="VBoxContainer" parent="Menu/Panel/Box"]\nlayout_mode = 2\nsize_flags_horizontal = 4\ntheme_override_constants/separation = 24\n');
+  add('project.godot', '; Godot 4 project made with 4K Game Dev Studio. ' + p.credits.replace(/[\r\n]+/g, ' ') + '\n\nconfig_version=5\n\n[application]\n\nconfig/name=' + gdText(p.name) + '\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("4.2")\nboot_splash/bg_color=Color(0, 0, 0, 1)\nconfig/icon="res://icon.png"\n\n[display]\n\nwindow/size/viewport_width=3840\nwindow/size/viewport_height=2160\nwindow/size/window_width_override=1600\nwindow/size/window_height_override=900\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="keep"\n\n[physics]\n\ncommon/physics_ticks_per_second=120\n\n[rendering]\n\ntextures/canvas_textures/default_texture_filter=2\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n');
+  const ib = await iconBlob(512, p); add('icon.png', new Uint8Array(await ib.arrayBuffer())); add('.gitignore', '.godot/\n');
+  add('README.txt', p.name + '\r\nGodot 4 project made with 4K Game Dev Studio. ' + p.credits + '\r\n\r\nOPEN IT\r\n1. Get Godot 4.2 or newer from godotengine.org (the standard version, not .NET).\r\n2. In Godot choose Import, pick project.godot in this folder, then Import and Edit.\r\n3. The first time, Godot takes a moment to read the pictures and sounds. Then press F5 to play.\r\n\r\nWHAT IS HERE\r\nlevels/     one scene per level. Open one to move pieces or change their options in the Inspector.\r\nart/        every piece as a picture, 4K size\r\nsound/      ' + Object.keys(files).length + ' songs and sounds. Swap a file for your own with the same name.\r\nscripts/    the game, in GDScript\r\ngame.json   names, level order, and which sound plays when\r\n\r\nCONTROLS\r\nMove: arrows or A D. Jump: Space. Action: X. Dash: Shift. Pause: Esc. A gamepad works too.\r\n\r\nWHAT CARRIES OVER\r\nHeroes that run, jump, double jump, wall jump, dash, glide, climb, swim, shoot, swing a sword and drive. Ground, one-way steps, moving pieces, ice, mud, belts, bouncy and crumbling ground, crates, springs, fans, water, ladders. Enemies, hazards, coins, hearts, keys and doors, switches and gates, teleporters, chests, shops, power-ups, checkpoints, signs, finishes, time limits and the main level goals. All music and sound: by level, area, encounter, boss, last seconds, star, water, last heart, title, winning and losing.\r\nBackdrops stay still. Weather, lamps, fields, cannons, touch buttons and the rarer hero and enemy tricks are not in this version.\r\n');
+  return out;
+}
+function refIn(p, ref) { const m = /^(song|clip|sfx):(.+)$/.exec(ref); if (m) { const x = p.audio[m[1] === 'song' ? 'songs' : m[1] === 'clip' ? 'clips' : 'sfx'][m[2]]; return x ? x.name : 'sound'; } return refName(ref); }
+async function exportGodot() {
+  const note = h('p', { text: 'Starting' }); dialog('Making the Godot project', [note], [['Hide']]);
+  try { const e = await godotEntries(project, t => { note.textContent = t; }); note.textContent = 'Packing'; closeDialog(); if (await saveFile(slug() + '-godot.zip', zipStore(e), 'application/zip')) toast('Godot project made: ' + e.length + ' files. Unzip it, then import project.godot in Godot 4.2 or newer.', 7000); }
+  catch (e) { closeDialog(); toast('The Godot export failed: ' + (e && e.message ? e.message : 'unknown error'), 6000); }
+}
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */
@@ -9031,7 +10876,7 @@ if (hot && hot.snapshot) hot.snapshot(function () {
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 /* for automated checks */
-window.__gds = { get project() { return project; }, sound: { get M() { return M; }, midiPlay: midiPlay, midiStop: midiStop, importOne: importOne, importFiles: importFiles, midiBytes: midiBytes, play: soundPlay, stop: soundStop, ear: ear, maker: soundMaker, refresh: refreshSound, midi: openMidi, keepClips: keepClips, findClips: findClips, keepable: keepable, commit: commit }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, FIELDS: FIELDS, RULES: RULES, pick: function (ids) { sel.clear(); for (const i of ids) sel.add(i); refreshAll(); }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
+window.__gds = { get project() { return project; }, godotEntries: godotEntries, zipStore: zipStore, sound: { get M() { return M; }, midiPlay: midiPlay, midiStop: midiStop, importOne: importOne, importFiles: importFiles, midiBytes: midiBytes, play: soundPlay, stop: soundStop, ear: ear, maker: soundMaker, refresh: refreshSound, midi: openMidi, keepClips: keepClips, findClips: findClips, keepable: keepable, commit: commit }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, FIELDS: FIELDS, RULES: RULES, pick: function (ids) { sel.clear(); for (const i of ids) sel.add(i); refreshAll(); }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
 })();
 </script>
 </body>
