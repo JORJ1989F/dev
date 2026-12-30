@@ -71,7 +71,7 @@ const SHELL3 = {
   changed: () => { queueSave(); syncButtons(); }, sync: () => syncButtons(), state: s => { $('saveState').textContent = s; }, title: v => { project.name = v; $('projName').value = v; commit(); },
   game: p => { setProject(game3(p)); }, go: i => { sceneIx = clamp(i, 0, project.scenes.length - 1); sel.clear(); refreshAll(); if (!in3d()) { showTab('levels'); frameStart(); } else tab3 = 'levels'; },
   levels: () => project.scenes.map(s => ({ name: s.name, d3: is3d(s) })), at: () => sceneIx, rename: v => { S().name = v || 'Level'; commit(); }, move: d => { moveLevel(d); ed3.drawLeft(); }, drop: () => deleteLevel(),
-  tunes: tunes3, noises: noises3, pieces: pieces3, pieceCount: () => G.CATALOG.length.toLocaleString('en-US'),
+  colours: set => { const d = moreColours(set); d.classList.add('pal500'); return d; }, tunes: tunes3, noises: noises3, pieces: pieces3, pieceCount: () => G.CATALOG.length.toLocaleString('en-US'),
   add: copy => { tab3 = 'levels'; if (copy) return copyLevel(); add3(); }, add2: () => add2(), addFrom: p => { tab3 = 'levels'; return put3(levelsOf3(p), p); }, gallery: () => newGameDialog(),
   extra: (el, btn, note, H) => [H('The whole game'), el('div', { class: 'btns' }, btn('Name, hearts and colour', gameDialog), btn('Start a new game', () => newGameDialog()))]
 };

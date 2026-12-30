@@ -113,6 +113,8 @@ body.playing .side{opacity:.35;pointer-events:none}
 .mini:hover{color:var(--ink);border-color:var(--dim)}.mini.on{background:var(--amber);border-color:var(--amber);color:#16130a}
 .lvthumb{width:64px!important;height:36px!important;border:1px solid var(--line)}
 .sws{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.morecols .mc{appearance:none;height:24px;border:1px solid rgba(255,255,255,.18);padding:0;margin:0;border-radius:0;min-width:0;cursor:pointer}.morecols .mc:hover,.morecols .mc:focus-visible{border-color:#fff;outline:none}
+.sws.ten{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}.morecols{max-height:236px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:4px}.morecols>*{flex:none}.morecols b{font-size:11px;font-weight:600;color:var(--dim,#9aa0a8);margin-top:2px}.wide[aria-pressed=true]{border-color:#f2b233;color:#f2b233}
 .sw{height:24px;border:1px solid rgba(255,255,255,.25);padding:0}.sw:hover{border-color:#fff}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .grid4 .wide,.grid3 .wide{padding:0 2px;font-size:13px}

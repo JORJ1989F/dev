@@ -40,10 +40,47 @@ function fieldRow(f, P, setP) {
 
 /* ---------- colour swatches, paint tool, pick up ---------- */
 const PALETTE = ['#e5372b', '#f2892f', '#f2b233', '#ffd23f', '#57c27a', '#2f8a57', '#35c3e8', '#3f6fd6', '#8e5cf7', '#e85fd0', '#ff9fb5', '#8a5a30', '#c9d1d9', '#6f7c8f', '#22242c', '#ffffff', '#b5553c', '#7bd66a'];
+/* 500 more: twenty hues with ten strong and ten soft steps each, then greys, skin and fur, earth, metals and neons. Six letters per colour. */
+const MORECOLS = [
+  ['Reds', 'fee0dcfdbeb8fd9a92fc706afb313bdc1629b81021950a18730510540208efd8d5e5bebadca39ed48881cc6a64b15954964b467c3c38622e2b4a211f'],
+  ['Vermilions', 'fee0d8fdc0aefd9c80fc744cef4d13cc410eaa34098a28056b1d024d1100efd8d2e5bfb3dca494d38974c2735ba8624e8e52417543345d342846251c'],
+  ['Oranges', 'fee1d1fdc29efd9f64f67c19d56b14b65a0f984a0a7a3a055e2b02441d00efd9cde5c0aadca686cc8f6ab37d5c9a6b4e825a416b493455392840291c'],
+  ['Ambers', 'fee3c5fdc482fba41edd9019c07c14a3690f88560a6d45065433023c2300efdac4e5c29ad6ab79be976aa6845c8f714f795f41634d344e3d283a2c1c'],
+  ['Golds', 'fee5affdc842e5b11fca9b19af861495720f7b5e0a634b064c3803362700efdcb4e1c588cab179b39c6b9d895c87754f7263425d5035493f28372e1c'],
+  ['Yellows', 'feeb58e8d324cebc1fb5a51a9d8f1485790f6e640a585006433c032f2a01eae197d4cb88beb679a8a16b938d5d7e794f6a664257533544412832301c'],
+  ['Limes', 'ddf92ac6e024b0c71f9baf1a86981571810f5d6b0a4a5506384103272d01d7e897c3d288aebc7a9aa66b87915d747d4f6169424f56353e44282e321c'],
+  ['Leaf greens', 'bdfe938aef257ad51f6bbb1a5ca2154d8a103f720b315c06244603173101bcf09ba8da8996c37a85ad6c74975d638250536e42435a3534472926341d'],
+  ['Greens', 'b0febb2af86c24dd601ec25319a947138f3b0d7730085f2504491a013310b4f0bb90de9c81c78b72b17b639a6b54855b46704c395c3e2b48301f3622'],
+  ['Emeralds', 'a6fed32af4ab24d9981ebf8519a673138d610d7550085e3f04472f013220adefce91dcb681c5a372ae9063997e55836c466f5b395a4a2c473a1f352a'],
+  ['Teals', '9bfee82af0d024d6b91ebca319a38d138a770d7363085c4f04463b013129a5f0de91d9c881c3b372ad9f63978b548277466d64395a522c46401f342f'],
+  ['Aquas', '8ffefe2aecee24d2d41eb9bb19a0a21388890d7172085a5b044546013031a0eeef90d8d881c1c172abab639696548181466c6c3959592b46461f3434'],
+  ['Cyans', 'bff2fe6ce3fd24ceed1eb5d1189db513869a0d6f8008596704434f012f38c0e6ef94d5e480bfce71a9b76294a0547f8a466b7438585f2b454b1f3338'],
+  ['Sky blues', 'd0edfe9cdafd5dc6fc1db0ee1898cf1281b00d6b9307567604415b012d41cce2efaacfe487bcda70a7c66192ae537e96456a7e3856682b44521e323d'],
+  ['Blues', 'd9eafeb2d3fd89bdfc5da5fb228cfb1076da0b62b6064e94033b73012953d3dfefb6cbe499b6da7da2d05f8ec6507aac43669236547829425f1d3048'],
+  ['Indigos', 'e0e7fec1cefda2b5fc849bfb6880fb4f60fa3c36f93012db230bab17057ed8ddefbfc8e4a6b2da8e9cd07687c65f71bd4a5bb339479f2c387f1f2960'],
+  ['Violets', 'e7e5fecfc9fdb8adfca390fc8f6ffb7d48fa6d15ed570fc14208962e036edddbefc8c4e4b2adda9e96d08a7fc77768bd6552af534291413373302558'],
+  ['Purples', 'f0e1fee0c1fdd2a1fcc37dfcb653fba518f18912ca6f0ca455067f3d025de4d9efd2c0e4c1a7dab18ed0a174c78f5cb9794d9c633e814e30673a224e'],
+  ['Magentas', 'fedbfcfdb2fafd83fafb3cfcdf1ce1bf16c09f10a0800a81630564470248efd4ede5b7e3dc98dad378d1b967b7a0589e874a866f3c6e582e57422141'],
+  ['Pinks', 'fedeebfdbad6fd92c3fc62b0f41b9dd11585ae0f6e8d09586d05434f022fefd6e0e5bbccdc9fb9d481a6c66693ab577f91496b773b575f2d45472033'],
+  ['Greys', 'f5f5f5d7d7d7bababa9d9d9d8282826767674e4e4e3636361f1f1f0b0b0be6dcd2b4aba0847c725850472f271fd3e0eca2aeba747f8a48525d212a33'],
+  ['Skin and fur', 'ffe2caf0caabe1b28dd09b73bd855ca87149925e3b794d30613d28482e20ffc9aef1b08fdf9871cc8255b66c3a9f59218747086e36005527003c1900'],
+  ['Earth and wood', 'e5bc86d3a874c19463af81529c6e418b5b31794921673710562600451500c8bf8bb3af7b9f9f6b8b8f5c787f4e656f405360324152252f43191e350d'],
+  ['Metals', 'ffe196d7b96eaf9247886c1d644800fbbb8ed39569ab7145864e22612d00e6ecefbdc4c6969d9f7177794e54569bbdcf7596a75171812e4e5d0d2d3b'],
+  ['Neons', 'ff0468ff0716fc6c00ff9800feba00ffe309dffd007fff0000fc8e00ffce00fef509e7ff0bc9ff00a3fc065eff6148ff8e11ffc800fcfb00e3fc00a0']
+].map(q => [q[0], q[1].match(/.{6}/g).map(c => '#' + c)]);
+let palFam = '', palTop = 0, palDetail = false;
+function moreColours(set) {                          // the big palette. set(colour, shift) says what a click does
+  const grid = h('div', { class: 'morecols', role: 'group', 'aria-label': 'More colours', onscroll: function () { if (this.isConnected && this.dataset.ready) palTop = this.scrollTop; } });
+  const fill = function () { grid.textContent = ''; for (const f of MORECOLS) { if (palFam && f[0] !== palFam) continue; grid.appendChild(h('b', { text: f[0] })); const g = h('div', { class: 'sws ten' }); f[1].forEach(function (c, i) { g.appendChild(h('button', { class: 'mc', type: 'button', style: 'background:' + c, title: f[0] + ' ' + (i + 1) + ', ' + c, 'aria-label': f[0] + ' ' + (i + 1), onclick: function (e) { palTop = grid.scrollTop; set(c, e.shiftKey); } })); }); grid.appendChild(g); } };
+  const pick = h('select', { 'aria-label': 'Colour family', onchange: function () { palFam = this.value; palTop = 0; fill(); grid.scrollTop = 0; } }, h('option', { value: '', text: '500 more colours' })); for (const f of MORECOLS) pick.appendChild(h('option', { value: f[0], text: f[0] + ' (' + f[1].length + ')' })); pick.value = palFam;
+  fill(); const keep = palTop, back = function (n) { if (grid.isConnected && grid.clientHeight) { grid.scrollTop = keep; grid.dataset.ready = 1; } else if (n < 40) requestAnimationFrame(function () { back(n + 1); }); }; requestAnimationFrame(function () { back(0); }); return h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, pick, grid);
+}
 function swatches(apply) {
-  const box = h('div', { class: 'sws', role: 'group', 'aria-label': 'Colour swatches. Click for the main colour, Shift and click for the detail colour.' });
-  for (const col of PALETTE) box.appendChild(h('button', { class: 'sw', type: 'button', style: 'background:' + col, title: col + ': click for Colour, Shift and click for Detail', 'aria-label': 'Colour ' + col, onclick: function (e) { const k = e.shiftKey ? 'color2' : 'color'; apply(function (q) { q[k] = col; }, true); brush[k] = col; } }));
-  return h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, box, h('div', { class: 'row' },
+  const put = function (col, shift) { const k = shift || palDetail ? 'color2' : 'color'; brush[k] = col; apply(function (q) { q[k] = col; }, true); };
+  const which = h('div', { class: 'row', role: 'group', 'aria-label': 'What the swatches change' }), tabs = [['Swatches set Colour', false], ['Swatches set Detail', true]].map(q => h('button', { class: 'wide', type: 'button', text: q[1] ? 'Set Detail' : 'Set Colour', title: q[0], 'aria-pressed': String(palDetail === q[1]), onclick: function () { palDetail = q[1]; tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(palDetail === !!i))); } })); which.append(...tabs);
+  const box = h('div', { class: 'sws', role: 'group', 'aria-label': 'Colour swatches. Shift and click for the detail colour.' });
+  for (const col of PALETTE) box.appendChild(h('button', { class: 'sw', type: 'button', style: 'background:' + col, title: col + '. Shift and click for Detail', 'aria-label': 'Colour ' + col, onclick: function (e) { put(col, e.shiftKey); } }));
+  return h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, which, box, moreColours(put), h('div', { class: 'row' },
     h('button', { class: 'wide', type: 'button', text: 'Use as paint', title: 'The paint tool and new pieces will use these two colours', onclick: function () { const o = selected()[0]; brush.on = true; brush.color = o.color; brush.color2 = o.color2; setTool('paint'); toast('Paint colours picked up. Click pieces to recolour them.'); } }),
     h('button', { class: 'wide', type: 'button', text: 'Colour all alike', title: 'Give every piece of this kind in the level the same colours', onclick: function () { const o = selected()[0]; let n = 0; for (const q of S().objects) if (q.a === o.a) { q.color = o.color; q.color2 = o.color2; n++; } commit(); toast(n + ' pieces recoloured'); } })));
 }

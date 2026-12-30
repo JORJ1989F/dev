@@ -79,6 +79,9 @@ sub(E, "await G.saveFile(slug(P.name) + (w > 3840 ? '-8K' : '-4K') + '.png', b);
 sub(E, "btn('Write a song', writeDialog),", "btn('Take a 2D tune', () => G.shell.tunes()), btn('Write a song', writeDialog),")
 sub(E, "btn('Import sounds', () => pickFile('audio/*', importSound, true))", "btn('Import sounds', () => pickFile('audio/*', importSound, true)), btn('Take a 2D sound', () => G.shell.noises())")
 sub('maps.js', 'at: [12, 8]', 'at: [24, 8]')          # River valley: the hero stood in the stream and lost every heart
+# ---- the 500 extra colours, shared by both kinds of level
+sub(E, "on: { click: () => { paint(c, true); drawRight(); } } }))), colour('Any color',", "on: { click: () => { paint(c, true); drawRight(); } } }))), G.shell.colours(c => { paint(c, true); drawRight(); }), colour('Any color',")
+sub(E, "reskin(L, k => { for (const p of parts) if (p === q || p.tint && p.color === q.color) k[p.key] = { ...k[p.key], c }; }); drawRight(); } } }))), pick('Whole model',", "reskin(L, k => { for (const p of parts) if (p === q || p.tint && p.color === q.color) k[p.key] = { ...k[p.key], c }; }); drawRight(); } } }))), G.shell.colours(c => { const q = parts.find(p => p.tint) || parts[0]; reskin(L, k => { for (const p of parts) if (p === q || p.tint && p.color === q.color) k[p.key] = { ...k[p.key], c }; }); drawRight(); }), pick('Whole model',")
 # ---- 2D pieces in the 3D library, as solid cut-outs
 sub(E, "s.value = lib.q;\n  const tile", "s.value = lib.q; if (lib.g === '2D pieces') return [s, groupPick(), ...G.shell.pieces(lib.q, id => startPlace(id), el, note)];\n  const tile")
 sub(E, "['My models', 'My models'],", "['2D pieces', '2D pieces (' + G.shell.pieceCount() + ')'], ['My models', 'My models'],")

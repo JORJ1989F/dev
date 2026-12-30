@@ -179,11 +179,12 @@ function createGame(host, projectIn, opts) {
     if (!ok) { cr.x = ox; cr.y = oy; return false; }
     by.pushing = 0.12; if (cr.p.slide) { cr.svx = dx ? Math.sign(dx) * 700 : 0; cr.svy = dy ? Math.sign(dy) * 700 : 0; } return true;
   }
+  const near = (x, hw) => solids, nearPlats = (x, hw) => plats;   // the ground close to x. The Godot version keeps it sorted by columns.
   function moveX(e, dx, canPush) {
     e.hitS = null;
     if (!dx) return 0;
     const wasIn = e.x; e.x += dx; let hit = 0;
-    for (const s of solids) {
+    for (const s of near(e.x, e.hw)) {
       if (s === e || !blocks(s) || !ovl(e, s) || (s.p.foeWall && e.role !== 'enemy')) continue;
       if (s.role === 'valve') { const pass = s.dir > 0 ? dx > 0 : dx < 0; if (pass || Math.abs(wasIn - s.x) < s.hw + e.hw - 2) continue; }
       if (canPush && s.role === 'crate' && pushCrate(s, dx, 0, e)) continue;
@@ -194,7 +195,7 @@ function createGame(host, projectIn, opts) {
   function moveY(e, dy, top, canPush) {
     const prevB = e.y + e.hoy + e.hh;
     e.y += dy; e.grounded = false; e.ground = null; e.bonk = null;
-    for (const s of solids) {
+    for (const s of near(e.x, e.hw)) {
       if (s === e || !blocks(s) || s.role === 'valve' || !ovl(e, s) || (s.p.foeWall && e.role !== 'enemy')) continue;
       if (canPush && s.role === 'crate' && pushCrate(s, 0, dy, e)) continue;
       if (dy > 0) { e.y = s.y - s.hh - e.hh - e.hoy - 0.01; if (!top) { e.grounded = true; e.ground = s; } }
@@ -205,7 +206,7 @@ function createGame(host, projectIn, opts) {
       const t = s.y - s.hh; if (s.alive && prevB <= t + 3 && e.y + e.hoy + e.hh >= t && e.x + e.hw > s.x - s.hw && e.x - e.hw < s.x + s.hw) { e.y = t - e.hh - e.hoy - 0.01; e.vy = 0; e.grounded = true; e.ground = s; }
     }
     if (dy > 0 && !top && !e.climb) {
-      for (const s of plats) {
+      for (const s of nearPlats(e.x, e.hw)) {
         if (!s.alive || s.gone > 0) continue;
         if (s.role === 'ladder' && (e !== player || input.y > 0.3)) continue;
         if (e === player && s.p.dropThru && input.y > 0.5) { e.dropS = s; e.dropT = 0.2; }
@@ -554,7 +555,7 @@ function createGame(host, projectIn, opts) {
 
   /* ---------- enemies ---------- */
   function standing(x, y) {
-    for (const s of solids) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
+    for (const s of near(x, 10)) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
     for (const s of plats) if (s.alive && s.role === 'platform' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
     return false;
   }
@@ -1153,7 +1154,7 @@ function createGame(host, projectIn, opts) {
   }
   function groundBelow(x, y) {
     let best = 1e9;
-    for (const s of solids) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
+    for (const s of near(x, 10)) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
     for (const s of plats) if (s.alive && s.role === 'platform' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
     return best;
   }
