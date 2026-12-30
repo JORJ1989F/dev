@@ -1,0 +1,28 @@
+/* =====================================================================
+   START. If the page is republished while open, the work in hand comes back.
+   ===================================================================== */
+function start(data) {
+  let fresh = false;
+  if (data && data.project && Array.isArray(data.project.scenes)) {
+    const raw = data.project;
+    if (data.assetsFrom === 'saved') { const sv = loadSaved(); if (sv) raw.assets = sv.assets; }   // pictures were left in browser storage
+    project = G.normProject(raw);
+  } else project = loadSaved();
+  if (!project) { project = tplPlatformer(); fresh = true; }
+  setProject(project, true);
+  if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
+  refreshAll();
+  requestAnimationFrame(function () { frameStart(); loop(); });
+  if (fresh) showCoach('Sample game loaded: Flag Run, three levels. Press Play to try it, then change anything. File, New game starts something else.');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderLibrary(); redraw(); });
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(function () {
+  const big = JSON.stringify(project.assets).length > 600000;      // pictures stay in browser storage; the levels travel
+  return { project: big ? Object.assign({}, project, { assets: {} }) : project, assetsFrom: big ? 'saved' : '', sceneIx: sceneIx };
+});
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+
+/* for automated checks */
+window.__gds = { get project() { return project; }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
+})();

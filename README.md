@@ -13,7 +13,7 @@ Open `index.html` in a browser. With GitHub Pages switched on for this repositor
 - **Levels:** 30 backdrops, 9 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
 - **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K. The Test menu plays from the pointer and has no-damage, slow-motion and hit-box options.
 - **View:** rulers, minimap, live preview of moving pieces, scatter brush, and a mode that hides the side panels.
-- **File menu:** six sample games (15 levels), a level generator with ten themes, snapshots, save and open project files, add levels from another project, import pictures, and export.
+- **File menu:** 61 demos to start from (160 levels, each finished by the automatic test player), six level builders (run, tower, swim, maze, open field, puzzle rooms) in 51 looks, snapshots, save and open project files, add levels from another project, import pictures, and export.
 
 ## What games can do
 

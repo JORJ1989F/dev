@@ -227,60 +227,46 @@ const THEMES = {
   tech: { name: 'Space station', ground: 't-tech', bg: 'moon', music: 'stars', step: 't-mesh', foes: ['en-drone', 'en-guard', 'en-turret'], deco: ['sc-terminal', 'sc-satellite', 'sc-barrel', 'sc-gear'], weather: 'none' },
   spooky: { name: 'Haunted hill', ground: 't-cobble', bg: 'spooky', music: 'spooky', step: 't-plank', foes: ['en-ghost', 'en-bat', 'en-spider'], deco: ['sc-grave', 'sc-deadtree', 'sc-pumpkin', 'sc-lamp'], weather: 'fireflies' }
 };
+const NEWIDS = new Set(G.CATALOG.slice(198).map(d => d.id));
 function rngOf(seed) { let a = (seed >>> 0) || 1; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /* Builds a side-view level that is always passable: gaps are at most 3 tiles and steps at most 2. */
 function genLevel(o) {
   const th = THEMES[o.theme] || THEMES.meadow, R = rngOf(o.seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = l => l[Math.floor(R() * l.length)];
   const cols = Math.round(clamp(o.screens, 2, 12) * 32), hard = o.diff === 'hard' ? 1 : o.diff === 'easy' ? -1 : 0, objs = [], deco = [], top = [];
-  const hero = o.hero || 'hero-bot';
+  const hero = o.hero || 'hero-bot', COIN = th.coin || 'it-coin', GEM = th.gem || 'it-gem';
+  const grounded = id => SIT.has(id) || (NEWIDS.has(id) && (G.CAT_BY_ID[id].role === 'enemy' ? !/fly|swoop|chase/.test(G.CAT_BY_ID[id].p.move) : !!G.CAT_BY_ID[id].sit));
   let x = 0, row = 16, lastCheck = 0, n = 0;
   const flat = function (len, safe) {
     objs.push(blk(th.ground, x, row, len, 18 - row + 1));
-    for (let i = 1; i < len - 1; i++) if (R() < 0.3) { const d = pick(th.deco), dd = G.CAT_BY_ID[d]; if (dd.w <= len * T) deco.push(SIT.has(d) ? sit(d, x + i, row - 1) : mid(d, x + i, row - 3)); }
+    for (let i = 1; i < len - 1; i++) if (R() < 0.3) { const d = pick(th.deco), dd = G.CAT_BY_ID[d]; if (dd.w <= len * T) deco.push(grounded(d) ? sit(d, x + i, row - 1) : mid(d, x + i, row - 3)); }
     if (!safe && len >= 6) {
       const r = R();
-      if (r < 0.34 + hard * 0.1) { const f = pick(th.foes), fd = G.CAT_BY_ID[f], fx = x + ri(3, len - 3); top.push(SIT.has(f) ? sit(f, fx, row - 1, { p: Object.assign({}, fd.p, fd.p.move === 'patrol' ? { range: Math.max(120, (Math.min(fx - x, x + len - fx) - 1.5) * T) } : null) }) : mid(f, fx, row - 4)); }
-      else if (r < 0.5 + hard * 0.1) { const sx = x + ri(2, len - 4); top.push(G.makeObject('lv-spikes', (sx + 1) * T, row * T - 30, { w: 240 })); top.push(mid('it-coin', sx, row - 3), mid('it-coin', sx + 1, row - 3)); }
+      if (r < 0.34 + hard * 0.1) { const f = pick(th.foes), fd = G.CAT_BY_ID[f], fx = x + ri(3, len - 3); top.push(grounded(f) ? sit(f, fx, row - 1, { p: Object.assign({}, fd.p, fd.p.move === 'patrol' ? { range: Math.max(120, (Math.min(fx - x, x + len - fx) - 1.5) * T) } : null) }) : mid(f, fx, row - 4)); }
+      else if (r < 0.5 + hard * 0.1) { const sx = x + ri(2, len - 4); top.push(G.makeObject('lv-spikes', (sx + 1) * T, row * T - 30, { w: 240 })); top.push(mid(COIN, sx, row - 3), mid(COIN, sx + 1, row - 3)); }
       else if (r < 0.62) { const bx = x + ri(1, len - 3); top.push(blk(R() < 0.5 ? 't-bonus' : 't-break', bx, row - 4, 1, 1), blk('t-bonus', bx + 1, row - 4, 1, 1)); }
-      else if (r < 0.74) { const px = x + ri(1, len - 4); top.push(G.makeObject(th.step, (px + 1.5) * T, (row - 3) * T + 35, { w: 360 })); for (let i = 0; i < 3; i++) top.push(mid(i === 1 ? 'it-gem' : 'it-coin', px + i, row - 4)); }
+      else if (r < 0.74) { const px = x + ri(1, len - 4); top.push(G.makeObject(th.step, (px + 1.5) * T, (row - 3) * T + 35, { w: 360 })); for (let i = 0; i < 3; i++) top.push(mid(i === 1 ? GEM : COIN, px + i, row - 4)); }
       else if (r < 0.8) top.push(mid(pick(['pu-shield', 'pu-magnet', 'pu-boots', 'pu-double', 'pu-feather']), x + ri(1, len - 2), row - 2));
-      else for (let i = 1; i < len - 1; i++) if (R() < 0.5) top.push(mid('it-coin', x + i, row - 1));
+      else for (let i = 1; i < len - 1; i++) if (R() < 0.5) top.push(mid(COIN, x + i, row - 1));
     }
     if (x - lastCheck > 26 && !safe && len >= 4) { top.push(sit('lv-check', x + 1, row - 1)); lastCheck = x; }
     x += len;
   };
   flat(8, true);
-  top.push(sit('lv-sign', 4, 15, { p: { text: 'A generated level. Run right and reach the flag.' } }));
+  top.push(sit('lv-sign', 4, 15, { p: { text: o.sign || 'A generated level. Run right and reach the flag.' } }));
   while (x < cols - 14 && n++ < 400) {
     const r = R();
-    if (r < 0.2 + hard * 0.06) { const g = ri(2, 3); for (let i = 0; i < g; i++) top.push(mid('it-coin', x + i, row - (i === 0 || i === g - 1 ? 3 : 4))); x += g; flat(ri(4, 7)); }
+    if (r < 0.2 + hard * 0.06) { const g = ri(2, 3); for (let i = 0; i < g; i++) top.push(mid(COIN, x + i, row - (i === 0 || i === g - 1 ? 3 : 4))); x += g; flat(ri(4, 7)); }
     else if (r < 0.34 && row > 10) { row -= ri(1, 2); flat(ri(4, 8)); }
     else if (r < 0.46 && row < 16) { row = Math.min(16, row + ri(1, 3)); flat(ri(4, 8)); }
-    else if (r < 0.54 && x < cols - 30 && !o.simple) { flat(3, true); const g = ri(6, 8); objs.push(G.makeObject('lv-lava', (x + g / 2) * T, 18 * T - 70, { w: g * T, h: 140 })); top.push(G.makeObject(th.step === 't-jelly' ? 't-cloud' : th.step, (x + 1.5) * T, row * T + 30, { w: 360, h: 60, role: 'solid', name: 'Moving step', m: { type: 'slide', dx: (g - 3) * T, dy: 0, period: 4.6, spin: 90 } })); for (let i = 1; i < g; i += 2) top.push(mid('it-coin', x + i, row - 2)); x += g; flat(ri(5, 7), true); }
+    else if (r < 0.54 && x < cols - 30 && !o.simple) { flat(3, true); const g = ri(6, 8); objs.push(G.makeObject('lv-lava', (x + g / 2) * T, 18 * T - 70, { w: g * T, h: 140 })); top.push(G.makeObject(th.step === 't-jelly' ? 't-cloud' : th.step, (x + 1.5) * T, row * T + 30, { w: 360, h: 60, role: 'solid', name: 'Moving step', m: { type: 'slide', dx: (g - 3) * T, dy: 0, period: 4.6, spin: 90 } })); for (let i = 1; i < g; i += 2) top.push(mid(COIN, x + i, row - 2)); x += g; flat(ri(5, 7), true); }
     else if (r < 0.6 && row > 9 && x < cols - 26) { flat(4, true); top.push(sit('lv-spring', x - 1, row - 1)); row = Math.max(6, row - (o.simple ? ri(2, 3) : ri(3, 5))); flat(ri(6, 9), true); }
     else flat(ri(5, 10));
   }
   flat(cols - x, true);
-  top.push(sit('lv-flag', cols - 5, row - 1));
+  top.push(sit(o.goal === 'portal' ? 'lv-portal' : 'lv-flag', cols - 5, row - 1));
   const all = deco.concat(objs, top, [sit(hero, 2, 15, o.heroP ? { p: o.heroP } : undefined)]);
-  return { id: G.uid(), name: o.name || th.name + ' ' + (o.seed % 1000), w: cols * T, h: 18 * T, bg: th.bg, bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: th.music, weather: th.weather, dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, objects: all };
+  return Object.assign({ id: G.uid(), name: o.name || th.name + ' ' + (o.seed % 1000), w: cols * T, h: 18 * T, bg: th.bg, bgTop: th.top || '#20232a', bgBottom: th.bot || '#3a3f4a', gravity: true, music: th.music, weather: th.weather, dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, objects: all }, o.rules || null);
 }
-function generatorDialog() {
-  const st = { theme: 'meadow', screens: 4, diff: 'normal', seed: Math.floor(Math.random() * 9000) + 1000 };
-  const cv = h('canvas', { style: 'width:100%;aspect-ratio:16/9;border:1px solid var(--line);display:block' }); cv.width = 640; cv.height = 360;
-  let sc = null;
-  const draw2 = function () { sc = G.normProject({ scenes: [genLevel(st)] }).scenes[0]; G.renderStill(cv, project, sc, 0, 0, 0); };
-  const seedIn = numIn('gen-seed', st.seed, function (v) { st.seed = Math.round(v); draw2(); }, { min: 1, max: 999999 });
-  dialog('Generate a level', [
-    h('p', { text: 'Builds a side-view level you can then edit. Every gap and step can be jumped, so it is always passable.' }), cv,
-    kv(field('gen-theme', 'Theme', selIn('gen-theme', st.theme, Object.keys(THEMES).map(k => [k, THEMES[k].name]), function (v) { st.theme = v; draw2(); })),
-      field('gen-len', 'Length', h('span', { class: 'two' }, numIn('gen-len', st.screens, function (v) { st.screens = v; draw2(); }, { min: 2, max: 12, step: 1 }), h('span', { class: 'note', text: 'screens' }))),
-      field('gen-diff', 'Difficulty', selIn('gen-diff', st.diff, [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], function (v) { st.diff = v; draw2(); })),
-      field('gen-seed', 'Seed', h('span', { class: 'two' }, seedIn, h('button', { class: 'wide', type: 'button', text: 'Roll again', onclick: function () { st.seed = Math.floor(Math.random() * 999000) + 1000; seedIn.value = st.seed; draw2(); } }))))
-  ], [['Cancel'], ['Add as a new level', function () { project.scenes.splice(sceneIx + 1, 0, sc); sceneIx++; sel.clear(); commit(); refreshAll(); frameStart(); toast('Level added: ' + sc.name); }, 'primary']]);
-  draw2();
-}
-
 /* ---------- snapshots, merging, more exports ---------- */
 const SNAP_KEY = 'gds4k.snapshots.v1';
 function readSnaps() { try { const j = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
@@ -419,22 +405,6 @@ function tplGarden() {
   for (let i = 0; i < 12; i++) l2.objects.unshift(mid('sc-torch', 6 + i * 13, 13));
   return G.normProject({ name: 'Sample game: Glide Garden', lives: 4, accent: '#ff9fb5', scenes: [l1, l2] });
 }
-function newGameDialog() {
-  const pick = function (make, msg) { return function () { closeDialog(); setProject(make()); showCoach(msg); }; };
-  const card = (title, text, make, msg) => h('button', { class: 'card', type: 'button', onclick: pick(make, msg) }, h('b', { text: title }), h('span', { text: text }));
-  dialog('Start a new game', [
-    h('p', { text: 'This replaces the game on the stage. Save it first from the File menu if you want to keep it.' }),
-    h('div', { class: 'cards' },
-      card('Flag Run', 'Side view. Three run-and-jump levels with slimes, lava, a key and a portal.', tplPlatformer, 'Sample game loaded: Flag Run, three side-view levels. Press Play to try it, then change anything.'),
-      card('Deep and High', 'Side view. Swimming, ladders, fans, lifts, lasers, a dash and a timed climb.', tplAdventure, 'Sample game loaded: Deep and High, three levels that use the newer mechanics.'),
-      card('Night Runner', 'Side view. The hero runs alone across rooftops and a lava cave: you only jump.', tplRunner, 'Sample game loaded: Night Runner, two auto-run levels.'),
-      card('Glide Garden', 'Side view. Gliding and ground pounds through candy hills and a dark, torch-lit jungle.', tplGarden, 'Sample game loaded: Glide Garden. The second level is dark: only lights show the way.'),
-      card('Star Courier', 'Top-down. Two fly-and-shoot levels with drones, ghosts and a key gate.', tplTopDown, 'Sample game loaded: Star Courier, two top-down levels. Press Play to try it.'),
-      card('Crate Works', 'Top-down puzzles. Push crates onto switches, ride belts, fill pits, open the vault.', tplPuzzle, 'Sample game loaded: Crate Works, three top-down puzzle levels.'),
-      card('Empty level', 'One 4K screen with ground, a hero and a finish flag.', tplEmpty, 'Empty level with ground, a robot and a flag. Pick pieces in the Library to build.'))
-  ], [['Cancel']]);
-}
-
 /* =====================================================================
    CONTROLLER IN THE EDITOR
    Left stick or D-pad moves a pointer over the stage. A is the mouse button (place, grab, drag).
@@ -510,31 +480,3 @@ function padEditor(now) {
 }
 requestAnimationFrame(padEditor);
 
-/* =====================================================================
-   START. If the page is republished while open, the work in hand comes back.
-   ===================================================================== */
-function start(data) {
-  let fresh = false;
-  if (data && data.project && Array.isArray(data.project.scenes)) {
-    const raw = data.project;
-    if (data.assetsFrom === 'saved') { const sv = loadSaved(); if (sv) raw.assets = sv.assets; }   // pictures were left in browser storage
-    project = G.normProject(raw);
-  } else project = loadSaved();
-  if (!project) { project = tplPlatformer(); fresh = true; }
-  setProject(project, true);
-  if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
-  refreshAll();
-  requestAnimationFrame(function () { frameStart(); loop(); });
-  if (fresh) showCoach('Sample game loaded: Flag Run, three levels. Press Play to try it, then change anything. File, New game starts something else.');
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderLibrary(); redraw(); });
-}
-const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(function () {
-  const big = JSON.stringify(project.assets).length > 600000;      // pictures stay in browser storage; the levels travel
-  return { project: big ? Object.assign({}, project, { assets: {} }) : project, assetsFrom: big ? 'saved' : '', sceneIx: sceneIx };
-});
-if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
-
-/* for automated checks */
-window.__gds = { get project() { return project; }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: { platformer: tplPlatformer, topdown: tplTopDown, empty: tplEmpty, adventure: tplAdventure, puzzle: tplPuzzle, runner: tplRunner, garden: tplGarden }, genLevel: genLevel, checkLevel: checkLevel, THEMES: THEMES, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
-})();

@@ -762,9 +762,9 @@ function openMenu(anchor, items) {
   const first = menuEl.querySelector('button'); if (first) first.focus();
 }
 document.addEventListener('pointerdown', function (e) { if (menuEl && !menuEl.contains(e.target) && e.target !== $('fileBtn')) closeMenu(); }, true);
-function closeDialog() { $('veil').hidden = true; $('dlg').textContent = ''; }
+function closeDialog() { $('veil').hidden = true; $('dlg').textContent = ''; $('dlg').classList.remove('big'); }
 function dialog(title, body, buttons) {
-  const d = $('dlg'); d.textContent = '';
+  const d = $('dlg'); d.textContent = ''; d.classList.remove('big');
   d.appendChild(h('h2', { text: title }));
   for (const b of body) d.appendChild(b);
   const acts = h('div', { class: 'acts' });

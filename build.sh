@@ -13,6 +13,7 @@ cd "$(dirname "$0")"
   printf '</script>\n<script id="gds-editor">\n'
   cat src/editor.js
   for f in src/editor-more*.js; do [ -f "$f" ] && cat "$f"; done
+  cat src/editor-tail.js
   printf '</script>\n</body>\n</html>\n'
 } > index.html
 wc -c index.html
