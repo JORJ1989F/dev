@@ -150,7 +150,7 @@ function demoProject(id) {
   if (d.make) return d.make();
   return G.normProject({ name: 'Sample game: ' + d.name, lives: d.lives || 4, accent: d.accent || '#f2b233', scenes: d.L.map((sp, i) => demoLevel(d, i).scene) });
 }
-const KIND_NOTE = { Run: 'Side view', 'Auto-run': 'Side view', Tower: 'Side view', Swim: 'Side view', Tricks: 'Side view', Maze: 'Top-down', Arena: 'Top-down', Puzzle: 'Top-down', Blank: 'Side view' };
+const KIND_NOTE = { Run: 'Side view', 'Auto-run': 'Side view', Tower: 'Side view', Swim: 'Side view', Tricks: 'Side view', Maze: 'Top-down', Arena: 'Top-down', Drive: 'Top-down', Puzzle: 'Top-down', Blank: 'Side view' };
 const demoThumbs = new Map();
 function demoThumb(d) {
   let cv = demoThumbs.get(d.id);
