@@ -281,7 +281,9 @@ func load_level(ix: int) -> void:
 	frozen_foes = 0.0
 	double_points = 0.0
 	walk = 0.0
-	aim = 0.0 if player.facing > 0 else PI
+	aim = deg_to_rad(player.num("startAngle", 0)) if player.is_on("car") and player.num("startAngle", 0) != 0 else 0.0 if player.facing > 0 else PI
+	if player.is_on("car"):
+		player.rotation = aim
 	sky.texture = level.backdrop
 	$Dark.visible = opts.get("dark", false)
 	cam.zoom = Vector2.ONE * float(opts.get("zoom", 1.0))
