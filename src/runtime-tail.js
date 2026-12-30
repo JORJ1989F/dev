@@ -13,7 +13,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
 function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
 function exportHTML(project, runtimeSource) {
   /* The tag names are split up so this file can itself sit inside a script element. */
-  const p = normProject(project), lt = '<', open = lt + 'script', close = lt + '/script>';
+  const p = pruneAudio(normProject(project)), lt = '<', open = lt + 'script', close = lt + '/script>';
   const json = JSON.stringify(p).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   return lt + '!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
     '<title>' + esc(p.name) + '</title>\n' + lt + '!-- Made with 4K Game Dev Studio. ' + esc(p.credits).replace(/--/g, '- -') + ' --' + '>\n' +
@@ -30,6 +30,7 @@ return {
   CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
+  PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
 })();

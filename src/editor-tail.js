@@ -11,7 +11,7 @@ function start(data) {
   if (!project) { project = tplPlatformer(); fresh = true; }
   setProject(project, true);
   if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
-  refreshAll();
+  refreshAll(); findClips();
   requestAnimationFrame(function () { frameStart(); loop(); });
   if (fresh) showCoach('Sample game loaded: Flag Run, three levels. Press Play to try it, then change anything. File, New game starts something else.');
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderLibrary(); redraw(); });
@@ -19,10 +19,10 @@ function start(data) {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(function () {
   const big = JSON.stringify(project.assets).length > 600000;      // pictures stay in browser storage; the levels travel
-  return { project: big ? Object.assign({}, project, { assets: {} }) : project, assetsFrom: big ? 'saved' : '', sceneIx: sceneIx };
+  return { project: big ? Object.assign({}, keepable(), { assets: {} }) : keepable(), assetsFrom: big ? 'saved' : '', sceneIx: sceneIx };
 });
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 /* for automated checks */
-window.__gds = { get project() { return project; }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, FIELDS: FIELDS, RULES: RULES, pick: function (ids) { sel.clear(); for (const i of ids) sel.add(i); refreshAll(); }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
+window.__gds = { get project() { return project; }, sound: { play: soundPlay, stop: soundStop, ear: ear, maker: soundMaker, refresh: refreshSound, midi: openMidi, keepClips: keepClips, findClips: findClips, keepable: keepable, commit: commit }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, FIELDS: FIELDS, RULES: RULES, pick: function (ids) { sel.clear(); for (const i of ids) sel.add(i); refreshAll(); }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
 })();

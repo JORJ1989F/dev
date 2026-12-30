@@ -151,7 +151,7 @@ function tplEmpty() {
 /* =====================================================================
    HISTORY, SAVING
    ===================================================================== */
-const snapState = () => JSON.stringify({ name: project.name, credits: project.credits, accent: project.accent, lives: project.lives, scenes: project.scenes, stamps: project.stamps });
+const snapState = () => JSON.stringify({ name: project.name, credits: project.credits, accent: project.accent, lives: project.lives, scenes: project.scenes, stamps: project.stamps, audio: audioSettings() });
 function commit() {
   const s = snapState();
   if (s !== history[hIx]) { history.splice(hIx + 1); history.push(s); if (history.length > 80) history.shift(); hIx = history.length - 1; queueSave(); }
@@ -159,7 +159,7 @@ function commit() {
 }
 function restore(s) {
   const j = JSON.parse(s);
-  project.name = j.name; project.credits = j.credits; project.accent = j.accent; project.lives = j.lives; project.scenes = j.scenes; project.stamps = j.stamps || [];
+  project.name = j.name; project.credits = j.credits; project.accent = j.accent; project.lives = j.lives; project.scenes = j.scenes; project.stamps = j.stamps || []; if (j.audio) Object.assign(project.audio, j.audio);
   sceneIx = clamp(sceneIx, 0, project.scenes.length - 1);
   sel = new Set(Array.from(sel).filter(id => byId(id)));
   queueSave(); refreshAll();
@@ -171,7 +171,7 @@ function queueSave() {
   clearTimeout(saveTimer);
   $('saveState').textContent = 'Saving';
   saveTimer = setTimeout(function () {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(project)); $('saveState').textContent = 'Kept in this browser'; }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(keepable())); $('saveState').textContent = 'Kept in this browser'; }
     catch (e) { $('saveState').textContent = 'Not kept: use File, Save'; }
   }, 500);
 }
@@ -180,7 +180,7 @@ function loadSaved() {
   return null;
 }
 function setProject(p, keepView) {
-  project = p; sceneIx = 0; sel.clear(); resetHistory(); queueSave();
+  project = p; soundStop(); if (prev) prev.setProject(project); sceneIx = 0; sel.clear(); resetHistory(); keepClips(); queueSave();
   $('projName').value = project.name;
   refreshAll();
   if (!keepView) frameStart();
@@ -569,7 +569,7 @@ function thumb(cv, a, wCss, hCss) {
   c.translate(cv.width / 2, cv.height / 2); c.scale(k, k);
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
-const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
+const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
 function renderLibrary() {
   const box = $('libCats'); box.textContent = '';
   for (const cName of ['All'].concat(CAT_ORDER)) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
@@ -627,7 +627,9 @@ function refreshLevels() {
     field('lv-bg', 'Backdrop', selIn('lv-bg', s.bg, G.BACKDROPS.map(b => [b.id, b.name]), function (v) { set('bg', v); })),
     s.bg === 'plain' ? field('lv-top', 'Top colour', h('input', { id: 'lv-top', type: 'color', value: s.bgTop, onchange: function () { set('bgTop', this.value); } })) : [],
     s.bg === 'plain' ? field('lv-bot', 'Low colour', h('input', { id: 'lv-bot', type: 'color', value: s.bgBottom, onchange: function () { set('bgBottom', this.value); } })) : [],
-    field('lv-music', 'Music', selIn('lv-music', s.music, Object.keys(G.SONGS).map(k => [k, G.SONGS[k].name]), function (v) { set('music', v); })),
+    field('lv-music', 'Music', refSel('lv-music', s.music, 'song', function (v) { set('music', v); })),
+    field('lv-amb', 'Ambience', refSel('lv-amb', s.amb || 'none', 'amb', function (v) { set('amb', v); })),
+    [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
     field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
     [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
     field('lv-zoom', 'Camera', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
@@ -662,12 +664,12 @@ function refreshLayers() {
   p.appendChild(sec('Front to back, ' + objs.length + ' pieces', h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'To front', onclick: function () { order('front'); } }), h('button', { class: 'wide', type: 'button', text: 'To back', onclick: function () { order('back'); } })),
     objs.length ? list : h('p', { class: 'note', text: 'This level is empty. Pick a piece in the Library.' })));
 }
-function refreshLists() { if (!$('pane-levels').hidden) refreshLevels(); refreshLayers(); }
+function refreshLists() { if (!$('pane-levels').hidden) refreshLevels(); refreshLayers(); if (!$('pane-sound').hidden) refreshSound(); }
 document.querySelectorAll('.tab[data-tab]').forEach(function (t) {
   t.addEventListener('click', function () {
     document.querySelectorAll('.tab[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
-    for (const k of ['lib', 'levels', 'layers']) $('pane-' + k).hidden = k !== t.dataset.tab;
-    if (t.dataset.tab === 'levels') refreshLevels(); if (t.dataset.tab === 'layers') refreshLayers();
+    for (const k of ['lib', 'levels', 'layers', 'sound']) $('pane-' + k).hidden = k !== t.dataset.tab;
+    if (t.dataset.tab === 'levels') refreshLevels(); if (t.dataset.tab === 'layers') refreshLayers(); if (t.dataset.tab === 'sound') refreshSound();
   });
 });
 $('libSearch').addEventListener('input', renderLibrary);
@@ -876,7 +878,12 @@ async function exportWebApp() {
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       pics.push({ name: path, data: u8 }); a.src = path;
     }
-    const stamp = Date.now().toString(36), id = slug(), n = pics.length;
+    G.pruneAudio(p); let nA = 0; const EXT = { mpeg: 'mp3', mp3: 'mp3', wav: 'wav', 'x-wav': 'wav', wave: 'wav', ogg: 'ogg', mp4: 'm4a', 'x-m4a': 'm4a', m4a: 'm4a', aac: 'aac', flac: 'flac', 'x-flac': 'flac', opus: 'opus', webm: 'webm' };
+    for (const k of Object.keys(p.audio.clips)) {               // imported audio files too; songs and made sounds are part of project.js
+      const c = p.audio.clips[k], m = /^data:(?:audio|video)\/([a-z0-9.+-]+)/i.exec(c.src); if (!m) continue;
+      const path = 'assets/' + (c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'sound') + '-' + k + '.' + (EXT[m[1].toLowerCase()] || 'mp3'); pics.push({ name: path, data: G.dataBytes(c.src) }); c.src = path; nA++;
+    }
+    const stamp = Date.now().toString(36), id = slug(), n = pics.length - nA;
     const files = ['index.html', 'game.js', 'project.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].concat(pics.map(f => f.name));
     add('index.html', webAppIndex(p));
     add('game.js', $('gds-runtime').textContent.replace(/^\n/, ''));
@@ -894,9 +901,9 @@ async function exportWebApp() {
       'PLAY IT NOW\r\nOpen index.html in a browser.\r\n\r\n' +
       'PUT IT ONLINE\r\nUpload every file in this folder to any web host and keep the folder layout. On GitHub Pages, put the files at the top of the repository (or in a docs folder) and switch Pages on.\r\n\r\n' +
       'INSTALL IT\r\nOnce it is online over https, open it in Chrome, Edge or Safari and choose Install or Add to Home Screen. After the first visit it also plays with no connection.\r\n\r\n' +
-      'WHAT IS HERE\r\nindex.html            the page\r\ngame.js               the game engine\r\nproject.js            your levels and settings\r\nassets/               your imported pictures (' + n + ')\r\nmanifest.webmanifest  name, colours and icons for installing\r\nicon-192.png, icon-512.png\r\nsw.js                 offline support\r\n\r\n' +
+      'WHAT IS HERE\r\nindex.html            the page\r\ngame.js               the game engine\r\nproject.js            your levels, settings, songs and sound effects\r\nassets/               your imported pictures (' + n + ') and audio files (' + nA + ')\r\nmanifest.webmanifest  name, colours and icons for installing\r\nicon-192.png, icon-512.png\r\nsw.js                 offline support\r\n\r\n' +
       'The game draws at up to 3840 x 2160. Settings in the game has a Picture option to force 4K.\r\n');
-    if (await saveFile(id + '-web-app.zip', zipStore(entries), 'application/zip')) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') + ' in assets' : '') + '. Unzip it and open index.html.', 6000);
+    if (await saveFile(id + '-web-app.zip', zipStore(entries), 'application/zip')) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') : '') + (nA ? ', ' + nA + (nA === 1 ? ' audio file' : ' audio files') : '') + '. Unzip it and open index.html.', 6000);
   } catch (e) { toast('The web app export failed: ' + (e && e.message ? e.message : 'unknown error')); }
 }
 function exportPicture() {
@@ -954,7 +961,7 @@ function about() {
 }
 $('fileBtn').addEventListener('click', function () {
   openMenu(this, [['New game', newGameDialog], ['Generate a level', generatorDialog], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
-    ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], null,
+    ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], ['Import music or sound', function () { $('fileSong').click(); }, 'MP3 WAV OGG'], null,
     ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
 });
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
@@ -964,6 +971,7 @@ $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
    ===================================================================== */
 function togglePlay() { if (game) stopPlay(); else startPlay(); }
 function startPlay() {
+  soundStop();
   closeMenu(); closeDialog(); hideCoach();
   document.body.classList.add('playing');
   $('playHost').hidden = false; stage.hidden = true;

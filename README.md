@@ -8,9 +8,10 @@ Produced by Jack Orville Rose Jr.
 
 Open `index.html` in a browser. With GitHub Pages switched on for this repository, it runs at the repository's Pages address.
 
-- **Library:** 1,121 vector pieces in nine groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
+- **Library:** 1,132 vector pieces in ten groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, sound, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
 - **Inspector:** set what a selected piece does and how it moves, recolour it, align, turn, flip, mirror, swap it for another piece, or save the selection as a stamp.
-- **Levels:** 30 backdrops, 9 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
+- **Sound:** a song for each level, area, encounter, boss, the last seconds, the title, winning and losing, with crossfades. Every built-in tune is played by synth channels. Ambience, sound spots and triggers. All 33 game sounds can be swapped or rebuilt in the sound effect maker, and MP3, WAV, OGG, M4A and FLAC files can be used. Songs and sounds go along in both HTML exports.
+- **Levels:** 30 backdrops, 23 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
 - **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K. The Test menu plays from the pointer and has no-damage, slow-motion and hit-box options.
 - **View:** rulers, minimap, live preview of moving pieces, scatter brush, and a mode that hides the side panels.
 - **File menu:** 97 demos to start from (250 levels, each finished by the automatic test player), eight level builders (run, trick course, tower, swim, maze, open field, race track, puzzle rooms) in 83 looks, snapshots, save and open project files, add levels from another project, import pictures, and export.

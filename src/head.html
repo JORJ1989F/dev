@@ -73,7 +73,7 @@ body.playing .edit-only{display:none}
 #right{border-left:1px solid var(--line)}
 body.playing .side{opacity:.35;pointer-events:none}
 .tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
-.tab{flex:1;height:32px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid transparent}
+.tab{flex:1;min-width:0;padding:0 2px;height:32px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid transparent}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--amber)}
 .pane{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -168,6 +168,15 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 .card b{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
 .card span{color:var(--dim);font-size:13px;line-height:1.3}
 #dlg.big{width:min(1120px,100%)}
+/* sound */
+.refrow{display:flex;gap:4px;min-width:0}.refrow select{flex:1;min-width:0}.refrow .mini{width:28px;height:28px}
+.srow{display:flex;gap:3px;align-items:stretch}.srow .item{flex:1;min-width:0}.srow .mini{width:34px;min-height:30px}
+.mini.go.on{background:var(--tally);border-color:var(--tally);color:#fff}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}
+.knob{display:grid;grid-template-columns:1fr auto;font-size:12px;color:var(--dim);gap:1px 6px;align-items:baseline}.knob b{font:600 11px/1.2 var(--f-num);color:var(--ink)}.knob input[type=range]{grid-column:1/-1;width:100%;margin:0;height:18px;accent-color:var(--amber)}
+.layerbox{border:1px solid var(--line);background:#1b1c1f;padding:9px;display:flex;flex-direction:column;gap:7px}.layerbox .top{display:flex;gap:6px;align-items:center}.layerbox .top b{flex:1;font-size:13px}
+.layerbox select,.sfxname,#dlg .plainsel{height:28px;background:#131416;border:1px solid var(--line);color:var(--ink);padding:0 6px;min-width:0}
+.wavecv{width:100%;height:84px;background:#101113;border:1px solid var(--line);display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{height:30px;padding:0 12px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:inherit;font-size:13px;font-weight:600;letter-spacing:.03em;cursor:pointer}
 .chip:hover{border-color:var(--dim)}
@@ -238,11 +247,12 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
   </div>
 
   <div id="main">
-    <aside class="side" id="left" aria-label="Library, levels and layers">
+    <aside class="side" id="left" aria-label="Library, levels, layers and sound">
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" type="button" data-tab="lib" aria-selected="true">Library</button>
         <button class="tab" role="tab" type="button" data-tab="levels" aria-selected="false">Levels</button>
         <button class="tab" role="tab" type="button" data-tab="layers" aria-selected="false">Layers</button>
+        <button class="tab" role="tab" type="button" data-tab="sound" aria-selected="false">Sound</button>
       </div>
       <div class="pane" id="pane-lib">
         <input type="search" id="libSearch" placeholder="Search 62 pieces" aria-label="Search the library" autocomplete="off">
@@ -253,6 +263,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
       </div>
       <div class="pane" id="pane-levels" hidden></div>
       <div class="pane" id="pane-layers" hidden></div>
+      <div class="pane" id="pane-sound" hidden></div>
     </aside>
 
     <div id="stageWrap">
@@ -280,4 +291,5 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 <div id="toast" role="status" hidden></div>
 <input type="file" id="fileOpen" accept=".json,application/json" hidden>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<input type="file" id="fileSong" accept=".mid,.midi,.kar,.gp3,.gp4,.gp5,.gpx,.gp,.gtp,.ptb,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,audio/*" multiple hidden>
 <input type="file" id="fileMerge" accept=".json,application/json" hidden>

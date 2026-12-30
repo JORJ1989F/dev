@@ -32,6 +32,7 @@ function fieldRow(f, P, setP) {
   const id = 'p-' + f.k;
   if (f.t === 'head') return [h('b', { class: 'fhead', text: f.l, style: 'grid-column:1/-1;margin-top:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)' })];
   if (f.t === 'check') return [h('span'), checkIn(id, f.l, f.inv ? P[f.k] !== false : !!P[f.k], function (v) { setP(f.k, v, f.rer); })];
+  if (f.ref) return field(id, f.l, refSel(id, P[f.k] == null ? '' : String(P[f.k]), f.ref, function (v) { setP(f.k, v, f.rer); }, f.lead));
   if (f.t === 'sel') return field(id, f.l, selIn(id, String(P[f.k] == null ? f.o[0][0] : P[f.k]), f.o, function (v) { setP(f.k, v, f.rer); }));
   const sc = f.t === 'tiles' ? T : 1, input = numIn(id, +((+P[f.k] || 0) / sc).toFixed(2), function (v) { setP(f.k, f.t === 'tiles' ? Math.round(v * T) : v); }, { min: f.min, max: f.max, step: f.step || 1 });
   return field(id, f.l, f.u ? h('span', { class: 'two' }, input, h('span', { class: 'note', text: f.u })) : input);
@@ -276,12 +277,12 @@ function snapshotsDialog() {
   if (!list.length) box.appendChild(h('p', { class: 'note', text: 'No snapshots yet. A snapshot is a restore point kept in this browser, without imported pictures.' }));
   list.forEach(function (sn, i) {
     box.appendChild(h('div', { class: 'lrow' }, h('div', { class: 'item', style: 'cursor:default' }, h('span', { class: 't', text: sn.name }), h('span', { class: 'm', text: sn.when })),
-      h('button', { class: 'mini', style: 'width:64px', type: 'button', text: 'Restore', onclick: function () { try { const p = G.normProject(JSON.parse(sn.data)); p.assets = project.assets; closeDialog(); setProject(G.normProject(p)); toast('Restored ' + sn.name); } catch (e) { toast('That snapshot could not be read'); } } }),
+      h('button', { class: 'mini', style: 'width:64px', type: 'button', text: 'Restore', onclick: function () { try { const p = G.normProject(JSON.parse(sn.data)); p.assets = project.assets; Object.assign(p.audio.songs, project.audio.songs, p.audio.songs); Object.assign(p.audio.clips, project.audio.clips); closeDialog(); setProject(G.normProject(p)); toast('Restored ' + sn.name); } catch (e) { toast('That snapshot could not be read'); } } }),
       h('button', { class: 'mini', style: 'width:56px', type: 'button', text: 'Delete', onclick: function () { list.splice(i, 1); try { localStorage.setItem(SNAP_KEY, JSON.stringify(list)); } catch (e) {} snapshotsDialog(); } })));
   });
   dialog('Snapshots', [h('p', { text: 'Save a restore point before a big change. Up to six are kept in this browser; use File, Save project for a copy you can rely on.' }), box], [['Close'], ['Save a snapshot now', function () {
     const d = new Date(), when = d.toLocaleDateString() + ' ' + d.toLocaleTimeString().slice(0, 5);
-    list.unshift({ name: project.name + ' · ' + project.scenes.length + ' levels', when: when, data: JSON.stringify(Object.assign({}, project, { assets: {} })) });
+    list.unshift({ name: project.name + ' · ' + project.scenes.length + ' levels', when: when, data: JSON.stringify(Object.assign({}, keepable(), { assets: {} })) });
     while (list.length > 6) list.pop();
     try { localStorage.setItem(SNAP_KEY, JSON.stringify(list)); toast('Snapshot saved'); } catch (e) { toast('This browser has no room for another snapshot'); }
   }, 'primary']]);
@@ -293,6 +294,7 @@ $('fileMerge').addEventListener('change', function () {
     try {
       const j = G.normProject(JSON.parse(String(r.result)));
       for (const k of Object.keys(j.assets)) if (!project.assets[k]) project.assets[k] = j.assets[k];
+      for (const g of ['songs', 'clips', 'sfx']) for (const k of Object.keys(j.audio[g])) if (!project.audio[g][k]) project.audio[g][k] = j.audio[g][k];
       for (const sc of j.scenes) { sc.id = G.uid(); project.scenes.push(sc); }
       project = G.normProject(project); commit(); refreshAll(); toast(j.scenes.length + ' levels added from ' + j.name);
     } catch (e) { dialog('That file did not open', [h('p', { text: 'It is not a 4K Game Dev Studio project. Choose a .gds.json file made with File, Save project.' })]); }

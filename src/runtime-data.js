@@ -62,7 +62,7 @@ function normProject(p) {
     credits: String(p.credits == null ? CREDIT : p.credits).slice(0, 160),
     accent: HEX.test(p.accent) ? p.accent : '#f2b233',
     lives: Math.round(num(p.lives, 3, 1, 9)),
-    assets: {}, scenes: [], stamps: []
+    assets: {}, scenes: [], stamps: [], audio: normAudio(p.audio)
   };
   if (p.assets && typeof p.assets === 'object') {
     for (const k of Object.keys(p.assets).slice(0, 200)) {
@@ -80,7 +80,7 @@ function normProject(p) {
       bg: BG_BY_ID[s.bg] ? s.bg : 'day',
       bgTop: HEX.test(s.bgTop) ? s.bgTop : '#20232a', bgBottom: HEX.test(s.bgBottom) ? s.bgBottom : '#3a3f4a',
       gravity: s.gravity !== false,
-      music: SONGS[s.music] ? s.music : 'none',
+      music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.5, 2),
       timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 4000) : []).map(o => normObject(o, out.assets))
@@ -107,91 +107,6 @@ const SONGS = {
   bounce: { name: 'Bubble pop', bpm: 138, lead: 'triangle', bass: 'triangle', every: 2, up: 12, drums: 1, chords: [[41, 65, 69, 72], [46, 65, 70, 74], [43, 67, 70, 74], [48, 64, 67, 72]] },
   stars: { name: 'Star field', bpm: 100, lead: 'sine', bass: 'triangle', every: 2, up: 12, chords: [[40, 64, 68, 71], [45, 64, 69, 73], [42, 66, 69, 73], [47, 63, 66, 71]] }
 };
-function makeAudio(settings) {
-  let ac = null, out = null, mus = null, timer = 0, step = 0, nextT = 0, song = null;
-  function ctx() {
-    if (!ac) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      try {
-        ac = new AC();
-        out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
-        mus = ac.createGain(); mus.gain.value = 0.22; mus.connect(out);
-      } catch (e) { ac = null; return null; }
-    }
-    if (ac.state === 'suspended') { try { const p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-    return ac;
-  }
-  function toneAt(type, f0, f1, dur, vol, t0, dest) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t0);
-    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(dest || out); o.start(t0); o.stop(t0 + dur + 0.03);
-  }
-  function tone(type, f0, f1, dur, vol, delay) { const a = ctx(); if (a) toneAt(type, f0, f1, dur, vol, a.currentTime + (delay || 0)); }
-  function noise(dur, vol) {
-    const a = ctx(); if (!a) return;
-    const n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(out); s.start();
-  }
-  const v = () => 1 + (Math.random() - 0.5) * 0.07;      // small pitch change so repeats do not grate
-  const SFX = {
-    jump: () => tone('square', 290 * v(), 600, 0.13, 0.1),
-    coin: () => { const k = v(); tone('triangle', 988 * k, 988 * k, 0.07, 0.2); tone('triangle', 1319 * k, 1319 * k, 0.14, 0.2, 0.06); },
-    life: () => { tone('triangle', 523, 523, 0.09, 0.2); tone('triangle', 659, 659, 0.09, 0.2, 0.08); tone('triangle', 784, 784, 0.16, 0.2, 0.16); },
-    key: () => { tone('square', 660, 880, 0.1, 0.1); tone('square', 990, 1320, 0.14, 0.1, 0.09); },
-    door: () => { tone('sawtooth', 160, 90, 0.25, 0.14); noise(0.14, 0.12); },
-    hurt: () => { tone('sawtooth', 300, 70, 0.28, 0.2); noise(0.1, 0.16); },
-    stomp: () => { tone('square', 220 * v(), 90, 0.12, 0.16); noise(0.06, 0.14); },
-    spring: () => tone('sine', 220, 900, 0.22, 0.2),
-    check: () => { tone('triangle', 660, 660, 0.08, 0.16); tone('triangle', 880, 880, 0.14, 0.16, 0.08); },
-    shoot: () => tone('square', 900 * v(), 300, 0.09, 0.08),
-    win: () => { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.2, 0.2, i * 0.11)); },
-    over: () => { [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * 0.97, 0.26, 0.12, i * 0.16)); },
-    tick: () => tone('square', 520, 520, 0.03, 0.06),
-    dash: () => { tone('sawtooth', 500, 1400, 0.1, 0.08); noise(0.08, 0.08); },
-    swim: () => tone('sine', 300 * v(), 520, 0.12, 0.12),
-    splash: () => { noise(0.22, 0.14); tone('sine', 500, 160, 0.2, 0.08); },
-    'switch': () => { tone('square', 440, 440, 0.04, 0.12); tone('square', 660, 660, 0.06, 0.12, 0.05); },
-    gate: () => tone('sawtooth', 110, 220, 0.22, 0.1),
-    tele: () => { tone('sine', 300, 1500, 0.25, 0.14); tone('sine', 1500, 400, 0.2, 0.1, 0.12); },
-    'break': () => { noise(0.16, 0.2); tone('square', 180 * v(), 70, 0.12, 0.12); },
-    power: () => { [392, 523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, 0.09, 0.09, i * 0.05)); },
-    crumble: () => noise(0.3, 0.1),
-    zap: () => tone('sawtooth', 1200 * v(), 200, 0.14, 0.07),
-    boom: () => { noise(0.4, 0.3); tone('sine', 140, 40, 0.4, 0.25); },
-    pop: () => tone('sine', 700 * v(), 900, 0.06, 0.1),
-    shieldpop: () => { tone('triangle', 900, 300, 0.2, 0.15); noise(0.1, 0.1); }
-  };
-  function sfx(n) { if (settings.sound && SFX[n]) { try { SFX[n](); } catch (e) {} } }
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  function pump() {
-    if (!song || !ac) return;
-    const sd = 60 / song.bpm / 4;
-    if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
-    while (nextT < ac.currentTime + 0.3) {
-      const ch = song.chords[Math.floor(step / 16) % song.chords.length];
-      if (step % 8 === 0 || (song.bpm > 100 && step % 4 === 0)) toneAt(song.bass, mtof(ch[0]), mtof(ch[0]), sd * 3.4, 0.5, nextT, mus);
-      if (song.drums) { if (step % 8 === 0) toneAt('sine', 150, 45, 0.16, 0.9, nextT, mus); if (step % 8 === 4) toneAt('triangle', 240, 120, 0.08, 0.5, nextT, mus); if (step % 2 === 1) toneAt('square', 6000, 5200, 0.02, 0.05, nextT, mus); }
-      if (step % song.every === 0) {
-        const i = Math.floor(step / song.every) % 4, n = ch[1 + (i === 3 ? 1 : i)] + song.up;
-        toneAt(song.lead, mtof(n), mtof(n), sd * song.every * 0.9, song.lead === 'sine' ? 0.4 : 0.16, nextT, mus);
-      }
-      nextT += sd; step++;
-    }
-  }
-  function music(id) {
-    stopMusic();
-    if (!settings.music || !SONGS[id] || !SONGS[id].bpm) return;
-    if (!ctx()) return;
-    song = SONGS[id]; step = 0; nextT = 0;
-    timer = setInterval(pump, 90); pump();
-  }
-  function stopMusic() { if (timer) clearInterval(timer); timer = 0; song = null; }
-  return { sfx: sfx, music: music, stopMusic: stopMusic, wake: ctx, close: function () { stopMusic(); try { if (ac) ac.close(); } catch (e) {} ac = null; } };
-}
 
 /* =====================================================================
    GAME SHELL CSS and markup (menus, pause, touch controls).

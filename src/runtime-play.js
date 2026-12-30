@@ -30,7 +30,7 @@ function createGame(host, projectIn, opts) {
   const project = normProject(projectIn);
   const settings = loadSettings();
   if (opts.quality && opts.quality in QUALITY) settings.quality = String(opts.quality);
-  const audio = makeAudio(settings), sfx = audio.sfx;
+  const audio = makeAudio(settings, project), sfx = audio.sfx;
   injectCSS();
   const root = document.createElement('div');
   root.className = 'gds-game'; root.tabIndex = -1;
@@ -224,7 +224,7 @@ function createGame(host, projectIn, opts) {
     if (!b.alive || (b.p.tough && !force)) return;
     if (+b.p.hits > 1 && !force) { if (b.hitAt != null && tLevel - b.hitAt < 0.22) return; b.hitAt = tLevel; b.left = (b.left || Math.round(b.p.hits)) - 1; if (b.left > 0) { sfx('stomp'); burst(b.x, b.y, b.o.color, 6, 420); pop(b.x, b.y - b.hh, b.left + ' more', '#ffffff'); return; } b.left = 0; }
     if (b.p.chain) for (const q of solids) if (q !== b && q.alive && q.role === 'breakable' && q.p.chain && !q.inChain && Math.abs(q.x - b.x) < q.hw + b.hw + 12 && Math.abs(q.y - b.y) < q.hh + b.hh + 12) { q.inChain = true; chainQ.push({ b: q, t: 0.08 }); }
-    b.alive = false; sfx('break'); burst(b.x, b.y, b.o.color, 12, 620); addScore(10, b.x, b.y - b.hh); if (+b.p.back > 0) b.backT = +b.p.back; if (b.p.blast) bombs.push({ x: b.x, y: b.y, t: 0.18, bad: true });
+    b.alive = false; sfx('break', b.p.snd); burst(b.x, b.y, b.o.color, 12, 620); addScore(10, b.x, b.y - b.hh); if (+b.p.back > 0) b.backT = +b.p.back; if (b.p.blast) bombs.push({ x: b.x, y: b.y, t: 0.18, bad: true });
     const d = b.p.drop, kind = d === 'coin' ? 'it-coin' : d === 'gem' ? 'it-gem' : d === 'heart' ? 'it-heart' : d === 'star' ? 'pu-power' : null;
     if (kind) { const e = makeEnt(makeObject(kind, b.x, b.y)); e.hop = 0.4; spawnQ.push(e); if (kind === 'it-coin' || kind === 'it-gem') coinsTotal++; }
   }
@@ -448,7 +448,7 @@ function createGame(host, projectIn, opts) {
           if (g2.p.fall && !g2.fallT && !g2.dropping) g2.fallT = 0.35;
           if (p.pounding) { p.pounding = false; p.poundHit = 0.15; if (settings.shake) shake = 0.14; rumble(90, 0.5); burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 10, 520); sfx('stomp'); if (g2.role === 'breakable') { breakBlock(g2); p.vy = 500; } for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 330 && Math.abs(e.y - p.y) < 200) hitEnemy(e, 1); }
           else if ((g2.p.surface === 'bouncy' || RU.bounceAll) && fall > 420) { p.vy = -Math.min(fall * 0.95 + 300, j.v0 * 1.5); p.grounded = false; p.sinceGround = 9; g2.s.squash = 1; sfx('spring'); }
-          else if (wasAir && fall > 1500) burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 5, 240);
+          else if (wasAir && fall > 1500) { burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 5, 240); sfx('land'); }
           if (wasAir && fall > 900 && has('landShock')) { let n = 0; for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 460 && Math.abs(e.y - p.y) < 220) { e.stunT = 2; n++; } sfx('stomp'); p.s.ring = 0.3; if (n && settings.shake) shake = Math.max(shake, 0.12); }
           if (g2.role === 'breakable' && has('dig') && iy > 0.5 && !g2.p.tough) { p.digT += dt; g2.s.shake = 1; if (p.digT >= WAIT) { p.digT = 0; g2.s.shake = 0; breakBlock(g2, true); } } else p.digT = 0;
           if (has('pogo') && !p.pounding) p.sincePress = 0;
@@ -484,6 +484,7 @@ function createGame(host, projectIn, opts) {
     if (scene.scroll > 0 && side) { if (p.x < scrollX + p.hw) { p.x = scrollX + p.hw; for (const s of solids) if (blocks(s) && s.role !== 'valve' && !s.p.foeWall && ovl(p, s)) { hurt(true, p.x); break; } } p.x = Math.min(p.x, scrollX + vw - p.hw); }
     unstick(p);
     p.walk += Math.abs(p.vx) * dt * 0.022 + (side ? 0 : Math.abs(p.vy) * dt * 0.022);
+    if (AU.steps && (p.grounded || !side) && !p.inWater && !p.sliding && !p.p.car) { stepT -= Math.hypot(p.vx, side ? 0 : p.vy) * dt; if (stepT < 0) { stepT = 210; sfx('step'); } }
     if (side && !p.ghost && p.y - p.hh > scene.h + 240) {
       if (has('parachute') && !p.usedChute) { p.usedChute = true; p.x = p.px = p.safeX; p.y = p.py = p.safeY - 6; p.vx = p.vy = 0; p.inv = Math.max(p.inv, 1); iris = 0.5; sfx('tele'); pop(p.x, p.y - 120, 'Saved by the parachute', '#7be3ff'); }
       else hurt(true, p.x, null, 2);
@@ -511,7 +512,7 @@ function createGame(host, projectIn, opts) {
       burst(p.x, clamp(p.y, 0, scene.h), '#ffffff', 12);
     }
     if (lives <= 0 && has('secondChance') && !p.usedChance) { p.usedChance = true; lives = 1; pop(p.x, clamp(p.y, 0, scene.h) - 120, 'Second chance', '#ffd23f'); sfx('life'); }
-    if (lives <= 0) { p.gone = true; ending = 0.9; endKind = 'over'; audio.stopMusic(); sfx('over'); return; }
+    if (lives <= 0) { p.gone = true; ending = 0.9; endKind = 'over'; audio.stopMusic(); audio.quiet(); sfx('over'); return; }
     p.inv = soft ? 0.5 : has('mercy') ? 3 : 1.4; p.climb = false; p.hang = null; p.zip = null; p.hist = []; p.dashT = 0; p.pounding = false;
     if (pit) { p.x = respawn.x; p.y = respawn.y; p.vx = p.vy = 0; p.px = p.x; p.py = p.y; p.jumping = false; if (scene.scroll > 0) scrollX = clamp(p.x - vw * 0.3, 0, Math.max(0, scene.w - vw)); iris = 0.7; updateCamera(0, true); return; }
     p.kb = 0.2; p.jumping = false;
@@ -691,7 +692,7 @@ function createGame(host, projectIn, opts) {
     e.s.facing = mv === 'crawl' || mv === 'roll' ? 1 : e.dir;
   }
   function killEnemy(e) {
-    e.dying = 0.25; e.hp = 0; sfx('stomp'); freeze = Math.max(freeze, 0.04);
+    e.dying = 0.25; e.hp = 0; sfx('stomp', e.p.snd); freeze = Math.max(freeze, 0.04);
     if (e.p.boom) explode(e.x, e.y, 300, true);
     if (RU.killTime > 0 && scene.timeLimit) { timeLeft += +RU.killTime; pop(e.x, e.y - e.hh - 60, '+' + RU.killTime + ' s', '#ffe08a'); }
     { const kind = { coin: 'it-coin', gem: 'it-gem', heart: 'it-heart', key: 'it-key', star: 'pu-power' }[e.p.drops] || (RU.enemyCoins ? 'it-coin' : null); if (kind) { const k = makeEnt(makeObject(kind, e.x, e.y)); k.hop = 0.4; spawnQ.push(k); if (kind === 'it-coin' || kind === 'it-gem') coinsTotal++; } }
@@ -807,7 +808,7 @@ function createGame(host, projectIn, opts) {
       else if (mode === 'timer') { if (down && !sw.was) sw.left = clamp(+sw.p.secs || 5, 0.5, 120); if (sw.left > 0) sw.left -= dt; sw.on = sw.left > 0; sw.s.left = sw.on ? 1 - sw.left / clamp(+sw.p.secs || 5, 0.5, 120) : 0; }
       else if (down && !sw.was) sw.on = mode === 'toggle' ? !sw.on : true;
       sw.was = down; sw.s.on = sw.on;
-      if (sw.on !== was) sfx('switch');
+      if (sw.on !== was) sfx('switch', sw.p.snd);
       if (sw.on) now[sw.p.channel || 'A'] = true;
     }
     for (const k in coinChan) if (coinChan[k]) now[k] = true;
@@ -817,7 +818,7 @@ function createGame(host, projectIn, opts) {
       const need = Math.round(+g.p.need || 0);
       let open = need > 0 ? coinsGot >= need : g.p.needFoes ? !ents.some(q => q.alive && q.role === 'enemy') : +g.p.needScore > 0 ? score >= +g.p.needScore : (+g.p.on > 0 && +g.p.off > 0) ? (tLevel % (+g.p.on + +g.p.off)) >= +g.p.on : (g.p.all ? switches.filter(q => q.alive && (q.p.channel || 'A') === (g.p.channel || 'A')).every(q => q.on) && !!now[g.p.channel || 'A'] : !!now[g.p.channel || 'A']) !== !!g.p.invert;
       if (g.p.latch && g.wasOpen) open = true; if (open) g.wasOpen = true;
-      if (open !== !!g.open) { g.open = open; sfx('gate'); }
+      if (open !== !!g.open) { g.open = open; sfx('gate', g.p.snd); }
       g.s.open = clamp((g.s.open || 0) + (open ? dt : -dt) * 4, 0, 1);
     }
     if (p.gone || p.ghost) return;
@@ -828,11 +829,11 @@ function createGame(host, projectIn, opts) {
       if (e.gone > 0 && r !== 'crumble') continue;
       if (e.ghosted || (r === 'enemy' && (e.s.nap || e.iceT > 0) && !(p.vy > 100 && side) && !(p.dashT > 0) && p.sz <= 1)) continue;
       if (r === 'shop' && e.inside && !ovl(p, e)) e.inside = false;
-      if (r === 'none' || r === 'field' || r === 'solid' || r === 'platform' || r === 'ladder' || r === 'water' || r === 'fan' || r === 'floor' || r === 'gate' || r === 'switch' || r === 'crate' || r === 'valve' || r === 'breakable' || r === 'spawner') continue;
+      if (r === 'none' || r === 'field' || r === 'solid' || r === 'platform' || r === 'ladder' || r === 'water' || r === 'fan' || r === 'floor' || r === 'gate' || r === 'switch' || r === 'crate' || r === 'valve' || r === 'breakable' || r === 'spawner' || r === 'music' || r === 'sound') continue;
       if (r === 'crumble') { if (e.crT > 0) { e.crT -= dt; e.s.shake = 1; if (e.crT <= 0) { e.gone = clamp(+e.p.back || 0, 0, 120) || 1e9; e.s.shake = 0; burst(e.x, e.y, e.o.color, 8, 300); } } else if (e.gone > 0) { e.gone -= dt; if (e.gone <= 0) { if (ovl(p, e)) e.gone = 0.2; else { e.gone = 0; e.crT = 0; } } } e.s.gone = e.gone > 0; continue; }
-      if (r === 'door' && +e.p.toll > 0) { if (p.x + p.hw + 14 > e.x - e.hw && p.x - p.hw - 14 < e.x + e.hw && p.y + p.hoy + p.hh + 14 > e.y - e.hh && p.y + p.hoy - p.hh - 14 < e.y + e.hh) { const c0 = Math.round(+e.p.toll); if (score >= c0) { score -= c0; e.alive = false; sfx('door'); burst(e.x, e.y, e.o.color, 14, 500); pop(e.x, e.y - e.hh, '-' + c0, '#ffc93c'); } else if (hintT <= 0) say('Opens for ' + c0 + ' points. You have ' + score); } continue; }
-      if (r === 'door') { if (keys > 0 && p.x + p.hw + 14 > e.x - e.hw && p.x - p.hw - 14 < e.x + e.hw && p.y + p.hoy + p.hh + 14 > e.y - e.hh && p.y + p.hoy - p.hh - 14 < e.y + e.hh && useKey(e.p.lock)) { e.alive = false; sfx('door'); burst(e.x, e.y, e.o.color, 14, 500); } continue; }
-      if (r === 'sign') { e.s.near = Math.abs(p.x - e.x) < e.w / 2 + 260 && Math.abs(p.y - e.y) < e.h / 2 + 300; if (e.p.gift && e.p.gift !== 'none' && !e.gave && ovl(p, e)) { e.gave = true; give(e.p.gift, e); } continue; }
+      if (r === 'door' && +e.p.toll > 0) { if (p.x + p.hw + 14 > e.x - e.hw && p.x - p.hw - 14 < e.x + e.hw && p.y + p.hoy + p.hh + 14 > e.y - e.hh && p.y + p.hoy - p.hh - 14 < e.y + e.hh) { const c0 = Math.round(+e.p.toll); if (score >= c0) { score -= c0; e.alive = false; sfx('door', e.p.snd); burst(e.x, e.y, e.o.color, 14, 500); pop(e.x, e.y - e.hh, '-' + c0, '#ffc93c'); } else if (hintT <= 0) say('Opens for ' + c0 + ' points. You have ' + score); } continue; }
+      if (r === 'door') { if (keys > 0 && p.x + p.hw + 14 > e.x - e.hw && p.x - p.hw - 14 < e.x + e.hw && p.y + p.hoy + p.hh + 14 > e.y - e.hh && p.y + p.hoy - p.hh - 14 < e.y + e.hh && useKey(e.p.lock)) { e.alive = false; sfx('door', e.p.snd); burst(e.x, e.y, e.o.color, 14, 500); } continue; }
+      if (r === 'sign') { const was = e.s.near; e.s.near = Math.abs(p.x - e.x) < e.w / 2 + 260 && Math.abs(p.y - e.y) < e.h / 2 + 300; if (e.s.near && !was) sfx('talk'); if (e.p.gift && e.p.gift !== 'none' && !e.gave && ovl(p, e)) { e.gave = true; give(e.p.gift, e); } continue; }
       if (r === 'enemy' && e.dying > 0) continue;
       if (r === 'coin') {
         const dx = e.x - p.x, near = Math.abs(dx) < 1700 && Math.abs(e.y - p.y) < 1200;
@@ -849,11 +850,11 @@ function createGame(host, projectIn, opts) {
       if (!ovl(p, e)) continue;
       if (r === 'coin' && +e.p.seq > 0) { let next = 1e9; for (const q of ents) if (q.alive && q.role === 'coin' && +q.p.seq > 0) next = Math.min(next, +q.p.seq); if (+e.p.seq > next) { if (hintT <= 0) say('Number ' + next + ' comes first'); continue; } }
       if (r === 'coin' && e.p.trigger && e.p.trigger !== 'none' && !ents.some(q => q !== e && q.alive && q.role === 'coin' && q.p.trigger === e.p.trigger)) { coinChan[e.p.trigger] = true; sfx('switch'); pop(e.x, e.y - 90, 'Channel ' + e.p.trigger + ' is on', '#7be3ff'); }
-      if (r === 'coin') { e.alive = false; coinsGot++; purse++; coinPop = 0.25; hungerT = 0; if (RU.heartEvery > 0 && coinsGot % Math.round(RU.heartEvery) === 0 && lives < 9) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); } if (RU.coinTime > 0 && scene.timeLimit) timeLeft += +RU.coinTime; combo = comboT > 0 ? Math.min(5, combo + 1) : 1; comboT = 1; addScore(Math.round(+e.p.points || 0) * (has('lucky') ? 2 : 1) * (RU.coinCombo ? combo : 1), e.x, e.y - 30); sfx('coin'); burst(e.x, e.y, e.o.color, 6, 420); }
-      else if (r === 'life') { e.alive = false; lives = Math.min(9, lives + 1); sfx('life'); burst(e.x, e.y, e.o.color, 8, 420); pop(e.x, e.y - 30, '+1 heart', '#ff8da3'); }
-      else if (r === 'key') { e.alive = false; keys++; { const kc = e.p.lock && e.p.lock !== 'any' ? e.p.lock : ''; keyBag[kc] = (keyBag[kc] || 0) + 1; } sfx('key'); burst(e.x, e.y, e.o.color, 8, 420); }
+      if (r === 'coin') { e.alive = false; coinsGot++; purse++; coinPop = 0.25; hungerT = 0; if (RU.heartEvery > 0 && coinsGot % Math.round(RU.heartEvery) === 0 && lives < 9) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); } if (RU.coinTime > 0 && scene.timeLimit) timeLeft += +RU.coinTime; combo = comboT > 0 ? Math.min(5, combo + 1) : 1; comboT = 1; addScore(Math.round(+e.p.points || 0) * (has('lucky') ? 2 : 1) * (RU.coinCombo ? combo : 1), e.x, e.y - 30); sfx('coin', e.p.snd); burst(e.x, e.y, e.o.color, 6, 420); }
+      else if (r === 'life') { e.alive = false; lives = Math.min(9, lives + 1); sfx('life', e.p.snd); burst(e.x, e.y, e.o.color, 8, 420); pop(e.x, e.y - 30, '+1 heart', '#ff8da3'); }
+      else if (r === 'key') { e.alive = false; keys++; { const kc = e.p.lock && e.p.lock !== 'any' ? e.p.lock : ''; keyBag[kc] = (keyBag[kc] || 0) + 1; } sfx('key', e.p.snd); burst(e.x, e.y, e.o.color, 8, 420); }
       else if (r === 'powerup') {
-        e.alive = false; sfx('power'); burst(e.x, e.y, e.o.color, 14, 620); if (+e.p.respawn > 0) e.backT = +e.p.respawn;
+        e.alive = false; sfx('power', e.p.snd); burst(e.x, e.y, e.o.color, 14, 620); if (+e.p.respawn > 0) e.backT = +e.p.respawn;
         givePower(e.p.kind, clamp(+e.p.secs || 8, 1, 120), e);
       }
       else if (r === 'hazard') { const lava = e.o.a === 'lv-lava' || !!e.p.lava; if (p.starT > 0 && !e.p.fill && !lava) continue; if (lava && has('fireproof')) continue; if ((e.o.a === 'lv-spikes' || e.p.spiky) && has('spikeproof')) continue; hurt(lava || !!e.p.fill, e.x, e.y, lava ? 2 : 0); }
@@ -876,17 +877,17 @@ function createGame(host, projectIn, opts) {
           else { const rr2 = ((e.o.rot || 0) + (e.o.flip ? 180 : 0)) * Math.PI / 180; ax = Math.sin(rr2); ay = -Math.cos(rr2); }
           if (side) { p.vy = ay * v0 * pw; if (Math.abs(ax) > 0.2) { p.vx = ax * v0 * pw; p.kb = 0.22; } p.jumping = false; p.grounded = false; p.sinceGround = 9; p.pounding = false; p.airDash = true; }
           else { if (!e.p.radial && !(e.o.rot || e.o.flip)) { ax = Math.cos(p.aimA); ay = Math.sin(p.aimA); } p.vx = ax * 2400 * pw / 1.7; p.vy = ay * 2400 * pw / 1.7; p.kb = 0.18; }
-          e.cd = 0.15; e.s.squash = 1; sfx('spring');
+          e.cd = 0.15; e.s.squash = 1; sfx('spring', e.p.snd);
         }
       } else if (r === 'checkpoint') {
-        if (!e.s.on) { if (e.p.heal) lives = Math.max(lives, project.lives); for (const o of ents) if (o.role === 'checkpoint') o.s.on = false; e.s.on = true; respawn = { x: e.x, y: e.y + e.h / 2 - p.hh - p.hoy - 2 }; sfx('check'); burst(e.x, e.y - e.h / 2, e.o.color2, 8, 420); pop(e.x, e.y - e.h / 2 - 30, 'Checkpoint', e.o.color2); }
+        if (!e.s.on) { if (e.p.heal) lives = Math.max(lives, project.lives); for (const o of ents) if (o.role === 'checkpoint') o.s.on = false; e.s.on = true; respawn = { x: e.x, y: e.y + e.h / 2 - p.hh - p.hoy - 2 }; sfx('check', e.p.snd); burst(e.x, e.y - e.h / 2, e.o.color2, 8, 420); pop(e.x, e.y - e.h / 2 - 30, 'Checkpoint', e.o.color2); }
       } else if (r === 'teleport') {
         if (p.tpCool > 0 || e.p.exit || !active(e) || (e.p.enter && !(input.y < -0.5))) continue;
         const list = zones.tele.filter(t => t.alive && (t.p.channel || 'A') === (e.p.channel || 'A')), others = list.filter(t => t !== e), to = e.p.random && others.length ? others[Math.floor(Math.random() * others.length)] : list[(list.indexOf(e) + 1) % list.length];
-        if (to && to !== e) { burst(p.x, p.y, CH[e.p.channel] || CH.A, 14, 600); p.x = to.x; p.y = side ? to.y + to.h / 2 - p.hh - p.hoy - 2 : to.y; p.px = p.x; p.py = p.y; if (!e.p.keep) p.vy = 0; else p.kb = Math.max(p.kb, 0.25); p.tpCool = 1; sfx('tele'); burst(p.x, p.y, CH[e.p.channel] || CH.A, 14, 600); if (Math.abs(p.x - camX - vw / 2) > vw * 0.7 || Math.abs(p.y - camY - vh / 2) > vh * 0.7) { iris = 0.6; updateCamera(0, true); } }
+        if (to && to !== e) { burst(p.x, p.y, CH[e.p.channel] || CH.A, 14, 600); p.x = to.x; p.y = side ? to.y + to.h / 2 - p.hh - p.hoy - 2 : to.y; p.px = p.x; p.py = p.y; if (!e.p.keep) p.vy = 0; else p.kb = Math.max(p.kb, 0.25); p.tpCool = 1; sfx('tele', e.p.snd); burst(p.x, p.y, CH[e.p.channel] || CH.A, 14, 600); if (Math.abs(p.x - camX - vw / 2) > vw * 0.7 || Math.abs(p.y - camY - vh / 2) > vh * 0.7) { iris = 0.6; updateCamera(0, true); } }
       } else if (r === 'chest') {
         if (e.opened) continue;
-        if (!e.p.locked || useKey(e.p.lock)) { e.opened = true; e.s.on = true; e.s.squash = 1; const n = clamp(Math.round(+e.p.coins == null ? 5 : +e.p.coins || 0), 0, 99); if (n) addScore(n * 10, e.x, e.y - 60); if (e.p.gives && e.p.gives !== 'none') give(e.p.gives, e); sfx('power'); burst(e.x, e.y, '#ffc93c', 16, 700); }
+        if (!e.p.locked || useKey(e.p.lock)) { e.opened = true; e.s.on = true; e.s.squash = 1; const n = clamp(Math.round(+e.p.coins == null ? 5 : +e.p.coins || 0), 0, 99); if (n) addScore(n * 10, e.x, e.y - 60); if (e.p.gives && e.p.gives !== 'none') give(e.p.gives, e); sfx('power', e.p.snd); burst(e.x, e.y, '#ffc93c', 16, 700); }
         else if (hintT <= 0) say('Locked. Find a key.');
       } else if (r === 'shop') {
         if (e.inside) continue; e.inside = true;
@@ -1010,6 +1011,49 @@ function createGame(host, projectIn, opts) {
     if (player.s.ring > 0) player.s.ring -= dt;
     if (scene.timeLimit > 0 && !ending && !player.gone) { timeLeft -= dt; if (timeLeft <= 0) { say('Out of time'); hurt(true, player.x); timeLeft = scene.timeLimit; } }
     if (ending) { ending -= dt; if (ending <= 0) { ending = 0; finish(); } }
+    soundStep(dt);
+  }
+  /* ---------- sound: which music fits this moment. The most pressing reason wins. ---------- */
+  const AU = project.audio; let muT = 0, muWhy = 'level', muHold = {}, muKeep = '', stepT = 0, warnT = 0, bossSeen = false, lowSaid = false;
+  function eventSong(k) {                             // the level's own choice, then the game's, then the built-in one if the level has music at all
+    const own = scene && scene.mus && scene.mus[k]; if (own) return own; if (AU.events[k] != null) return AU.events[k];
+    const d = EVENTS.find(q => q[0] === k), any = k === 'won' || k === 'over' ? project.scenes.some(q => q.music !== 'none') : scene && scene.music !== 'none'; return d && any ? d[2] : '';
+  }
+  function screenMusic(k) { const ref = eventSong(k); muWhy = k; if (ref) audio.music(ref, { restart: k !== 'title', from: 0 }); else audio.stopMusic(); }
+  function soundReset() { muHold = {}; muKeep = ''; warnT = 0; bossSeen = false; muT = 0; audio.quiet(); for (const e of ents) if (e.role === 'sound') { e.sndT = Math.random() * 2; e.inside = false; } }
+  function within(e, extra) { const x = (extra || 0) * TILE; return Math.abs(player.x - e.x) < e.w / 2 + x && Math.abs(player.y - e.y) < e.h / 2 + x; }
+  function pickMusic() {
+    const p = player, now = tLevel; let boss = null, foe = null, theme = null, area = null, fight = null, small = 1e18;
+    for (const e of ents) {
+      if (!e.alive || e.gone > 0) continue;
+      if (e.role === 'enemy' && !(e.dying > 0) && !e.s.nap) { const dx = Math.abs(e.x - p.x), dy = Math.abs(e.y - p.y); if (dx < vw * 0.62 && dy < vh * 0.9) { if (e.p.theme) theme = e; if (e.p.boss) boss = e; } if (dx < 1100 && dy < 700) foe = e; }
+      else if (e.role === 'music' && e.p.song && within(e, +e.p.reach || 0)) {
+        if (e.p.foes) { if (ents.some(q => q.alive && q.role === 'enemy' && !(q.dying > 0) && Math.abs(q.x - e.x) < e.w / 2 && Math.abs(q.y - e.y) < e.h / 2)) fight = e; }
+        else { const a = e.w * e.h; if (a < small) { small = a; area = e; } }
+      }
+    }
+    const hold = (k, e, any) => { if (e) muHold[k] = { t: now, e: e }; const q = muHold[k]; return q && now - q.t <= AU.stay && (any || (q.e.alive && !(q.e.dying > 0))) ? q.e : null; };
+    theme = hold('theme', theme); boss = hold('boss', boss); foe = hold('battle', foe, true); if (area && area.p.keep) muKeep = area.p.song;
+    if (boss && !bossSeen) { bossSeen = true; sfx('bossin'); }
+    const L = [['star', p.starT > 0 && eventSong('star')], ['encounter', theme && theme.p.theme], ['boss', boss && eventSong('boss')], ['fight area', fight && fight.p.song], ['hurry', scene.timeLimit > 0 && timeLeft < 15 && eventSong('hurry')], ['area', area && area.p.song], ['fast', p.speedT > 0 && eventSong('fast')], ['water', p.inWater && side && eventSong('water')], ['battle', foe && eventSong('battle')], ['low', lives === 1 && startMax() > 1 && eventSong('low')], ['area', muKeep], ['level', scene.music || 'none']];
+    for (const q of L) if (q[1]) { muWhy = q[0]; return [q[1], q[0] === 'area' && area && area.p.fade != null && area.p.fade !== '' ? +area.p.fade : null]; }
+    return ['none', null];
+  }
+  function startMax() { return settings.difficulty === 'hard' ? 1 : project.lives; }
+  function soundStep(dt) {
+    muT -= dt; if (muT > 0 || state !== 'play') return; muT = 0.1; if (ending || player.gone) return;
+    if (lives === 1 && startMax() > 1) { if (!lowSaid) { lowSaid = true; sfx('low'); } } else lowSaid = false;
+    const m = pickMusic(); audio.music(m[0], m[1] == null ? null : { fade: m[1] });
+    audio.ambience(scene.amb, scene.ambVol);
+    if (scene.timeLimit > 0 && timeLeft < 10 && timeLeft > 0) { warnT -= 0.1; if (warnT <= 0) { warnT = timeLeft < 5 ? 0.5 : 1; sfx('alarm'); } }
+    for (const e of ents) {
+      if (e.role === 'enemy' && e.p.call && e.alive && !e.called && Math.hypot(e.x - player.x, e.y - player.y) < 1100) { e.called = true; audio.play(e.p.call, { pan: (e.x - player.x) / (vw / 2) }); }
+      if (e.role !== 'sound' || !e.p.snd) continue;
+      const on = e.alive && !(e.gone > 0), mode = e.p.mode || 'near', r = Math.max(1, +e.p.radius || 8) * TILE, d = Math.hypot(Math.max(0, Math.abs(player.x - e.x) - e.w / 2), Math.max(0, Math.abs(player.y - e.y) - e.h / 2)), far = clamp(1 - d / r, 0, 1), vol = (e.p.vol == null ? 0.7 : +e.p.vol) * far * far, pan = clamp((e.x - player.x) / (vw / 2), -1, 1) * 0.8, loop = AMB[e.p.snd] || e.p.snd.indexOf('clip:') === 0;
+      if (mode === 'near' && loop) audio.spot(e, on ? e.p.snd : '', vol, pan);
+      else if (mode === 'enter') { const inn = on && within(e, 0); if (inn && !e.inside && !(e.p.once && e.rang)) { e.rang = true; audio.play(e.p.snd, { vol: e.p.vol == null ? 1 : +e.p.vol }); } e.inside = inn; }
+      else if (on && vol > 0.01) { e.sndT -= 0.1; if (e.sndT <= 0) { const ev = clamp(+e.p.every || 3, 0.2, 120); e.sndT = mode === 'random' ? ev * (0.5 + Math.random()) : ev; audio.play(e.p.snd, { vol: vol, pan: pan }); } }
+    }
   }
   function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function finish() {
@@ -1094,6 +1138,7 @@ function createGame(host, projectIn, opts) {
     }
     if (e.gone > 0 || e.hid2 || (e === player && e.inCannon)) return;
     if (e.role === 'hazard' && s.off && !s.warn && !/^mc-(laser|steam|firejet|elecfloor)$/.test(e.o.a)) { c.save(); c.globalAlpha = 0.25; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
+    if ((e.role === 'music' || e.role === 'sound') && !e.p.seen) return;          // heard, not seen
     if (e.ghosted) { c.save(); c.globalAlpha = 0.28; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (e.p.foeWall && e.role === 'solid') { c.save(); c.globalAlpha = 0.35; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (s.pivot) { c.strokeStyle = 'rgba(20,22,28,.9)'; c.lineWidth = 10; c.beginPath(); c.moveTo(s.pivot[0], s.pivot[1]); c.lineTo(s.dx, s.dy); c.stroke(); c.strokeStyle = '#8f98a3'; c.lineWidth = 5; c.setLineDash([14, 10]); c.stroke(); c.setLineDash([]); c.fillStyle = '#3b4450'; c.fillRect(s.pivot[0] - 16, s.pivot[1] - 16, 32, 32); }
@@ -1264,6 +1309,7 @@ function createGame(host, projectIn, opts) {
   }
   function show(name) {
     if (padSeen) padHints(true);
+    if (name === 'title' || name === 'done' || name === 'won' || name === 'over') { audio.quiet(); screenMusic(name); }
     if (name !== 'settings' && name !== 'levels') prevScreen = name;
     screen = name; state = name === 'settings' || name === 'levels' ? state : name;
     if (name === 'levels') fillLevels();
@@ -1291,13 +1337,13 @@ function createGame(host, projectIn, opts) {
   function startHearts() { lives = settings.difficulty === 'hard' ? 1 : project.lives; }
   function startLevel(ix, fresh) {
     if (fresh) { score = 0; score0 = 0; totalTime = 0; startHearts(); }
-    loadLevel(ix); play(); audio.music(scene.music);
+    loadLevel(ix); play(); soundReset(); soundStep(1);
   }
-  function pause() { if (state !== 'play' || ending) return; audio.stopMusic(); show('pause'); }
+  function pause() { if (state !== 'play' || ending) return; audio.stopMusic(); audio.quiet(); show('pause'); }
   function act(a) {
-    audio.wake(); sfx('tick');
+    audio.wake(); sfx('menu');
     if (a === 'play') { const at = progress.done > 0 && progress.done < project.scenes.length ? progress.done : 0; startLevel(at, true); }
-    else if (a === 'resume') { play(); audio.music(scene.music); }
+    else if (a === 'resume') { play(); soundStep(1); }
     else if (a === 'restart' || a === 'retry') { score = score0; if (a === 'retry') startHearts(); else lives = Math.max(lives, 1); startLevel(sceneIx, false); score = score0; }
     else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : sceneIx + 1, false);
     else if (a === 'again') startLevel(0, true);
@@ -1311,14 +1357,15 @@ function createGame(host, projectIn, opts) {
         else { const f = root.requestFullscreen || root.webkitRequestFullscreen; if (!f) no(); else { const pr = f.call(root); if (pr && pr.then) pr.then(function () { btn.textContent = 'Leave full screen'; }, no); } }
       } catch (e) { no(); }
     }
-    else if (a === 'quit') { if (opts.standalone) { audio.stopMusic(); loadLevel(0); iris = 0; show('title'); } else if (opts.onExit) opts.onExit(); }
+    else if (a === 'quit') { if (opts.standalone) { audio.stopMusic(); audio.forget(); loadLevel(0); iris = 0; show('title'); } else if (opts.onExit) opts.onExit(); }
   }
   function setting(k) {
     if (k === 'quality') { const ks = ['auto', '720', '1080', '1440', '2160']; settings.quality = ks[(ks.indexOf(String(settings.quality)) + 1) % ks.length]; autoScale = 1; resize(); }
     else if (k === 'difficulty') { const ks = ['normal', 'relaxed', 'hard']; settings.difficulty = ks[(ks.indexOf(settings.difficulty) + 1) % 3]; }
     else settings[k] = !settings[k];
-    saveSettings(settings); labels(); sfx('tick');
-    if (k === 'music' && !settings.music) audio.stopMusic();
+    saveSettings(settings); labels(); sfx('menu');
+    if (k === 'music') { if (!settings.music) audio.stopMusic(); else if (prevScreen === 'title') screenMusic('title'); }
+    if (k === 'sound' && !settings.sound) audio.quiet();
   }
   function moveFocus(d) {
     const s = screen && $('[data-screen="' + screen + '"]'); if (!s) return;
@@ -1474,6 +1521,7 @@ function createGame(host, projectIn, opts) {
     }
   }
 
+  for (const k of ['pointerdown', 'keydown']) root.addEventListener(k, function () { audio.wake(); }, true);
   const api = {
     start: function () {
       resize();
@@ -1498,7 +1546,7 @@ function createGame(host, projectIn, opts) {
     },
     advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); while (n-- > 0 && state === 'play') step(STEP); updateCamera(0, true); if (!quiet) render(1); },
     press: function (what) { if (what === 'jump') pressJump(); else if (what === 'fire') fire(); else if (what === 'dash') { if (player) player.wantDash = true; } else if (what === 'pause') pause(); else act(what); },
-    ui: { show: show, move: moveFocus },
+    ui: { show: show, move: moveFocus }, audio: audio, music: () => ({ why: muWhy, ref: audio.state().ref || audio.held() || 'none' }),
     root: root, canvas: cv
   };
   return api;
