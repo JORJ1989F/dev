@@ -8,7 +8,7 @@ Produced by Jack Orville Rose Jr.
 
 Open `index.html` in a browser. With GitHub Pages switched on for this repository, it runs at the repository's Pages address.
 
-- **Library:** 484 vector pieces in nine groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
+- **Library:** 674 vector pieces in nine groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
 - **Inspector:** set what a selected piece does and how it moves, recolour it, align, turn, flip, mirror, swap it for another piece, or save the selection as a stamp.
 - **Levels:** 30 backdrops, 9 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
 - **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K. The Test menu plays from the pointer and has no-damage, slow-motion and hit-box options.
