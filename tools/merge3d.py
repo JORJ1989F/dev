@@ -177,6 +177,7 @@ gsub(P, '* (0.35 if atk > 0.3 and is_on_floor() else 1.0)\n', '* (0.35 if atk > 
 gsub(P, '* Game.acts.jump_mul\n', '* Game.acts.jump_mul * (more.jump() if more else 1.0)\n')
 gsub(P, '\tif buffer > 0.0 and can_wall_jump and is_on_wall_only():\n', '\tif more:\n\t\tmore.in_air(self, dt, playing)\n\t\tif more.field("nojump") > 0.0:\n\t\t\tbuffer = 0.0\n\tif buffer > 0.0 and can_wall_jump and is_on_wall_only():\n')
 gsub(P, '\tif Input.is_action_just_released("jump") and velocity.y > 3.0', '\telif buffer > 0.0 and more and coyote <= 0.0 and not swim and not climbing and more.more_jump(self):\n\t\tbuffer = 0.0\n\tif Input.is_action_just_released("jump") and velocity.y > 3.0')
+gsub(P, 'velocity.y > 3.0 and wind.y <= 0.0:', 'velocity.y > 3.0 and wind.y <= 0.0 and not (more and more.flying > 0.0):')
 gsub(P, 'atk < 0.35 and Input.is_action_just_pressed("hit"):', 'atk < 0.35 and Input.is_action_just_pressed("hit") and (more == null or more.may_hit(self)):')
 gsub(P, 'or not Input.is_action_pressed("hit"):', 'or not Input.is_action_pressed("hit") or (more and not more.may_hit(self)):')
 gsub(P, '\tmove_and_slide()\n', '\tvar fall_speed := velocity.y\n\tmove_and_slide()\n\tif more:\n\t\tmore.after(self, dt, playing, fall_speed)\n')

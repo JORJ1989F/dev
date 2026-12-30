@@ -85,7 +85,7 @@ func _ready() -> void:
 	for i in int(num(guard, "orb")):
 		orbs.append(ball(Color(1.0, 0.82, 0.25), 0.22))
 	if on(guard, "buddy"):
-		buddy = ball(Color(0.48, 0.89, 1.0), 0.24)
+		buddy = ball(Color(0.48, 0.89, 1.0), 0.17)
 	if num(twist, "arrivals") > 0.0:
 		for o in Game.main.get_node("Objects").get_children():
 			if "ai" in o and not o.boss:
@@ -387,7 +387,7 @@ func after(p: CharacterBody3D, dt: float, playing: bool, fall_speed: float) -> v
 					orb_rest[e] = t + 0.6
 					e.hurt(1, Vector3(cos(w), 0, sin(w)))
 	if buddy:
-		var b := p.global_position + Vector3(-sin(p.facing) * 1.1 - cos(p.facing) * 0.7, 2.1 + sin(t * 3.0) * 0.1, -cos(p.facing) * 1.1 + sin(p.facing) * 0.7)
+		var b := p.global_position + Vector3(sin(p.facing) * 0.2 - cos(p.facing) * 0.95, 1.85 + sin(t * 3.0) * 0.1, cos(p.facing) * 0.2 + sin(p.facing) * 0.95)
 		buddy.global_position = buddy.global_position.lerp(b, minf(1.0, dt * 7.0))
 		buddy_wait -= dt
 		if buddy_wait <= 0.0:
