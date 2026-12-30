@@ -38,3 +38,21 @@ function rulesSection(s) {
   if (used) box.open = true;
   return sec('Rules for this level', box, h('p', { class: 'note', text: 'Rules change how this one level plays. Leave a number at 0 to switch that rule off.' }));
 }
+
+/* ---------- more enemy moves and traits, more power-ups ---------- */
+FIELDS.enemy[0].o.push(['walker', 'Walks toward the player'], ['jumper', 'Walks and jumps what is in the way'], ['sine', 'Flies in waves'], ['circle', 'Circles a point'], ['dive', 'Dives at the player'], ['bomber', 'Flies over and drops bombs'],
+  ['shy', 'Moves only when not watched'], ['bounce', 'Bounces off everything'], ['slam', 'Drops from above, climbs back'], ['pop', 'Pops up and down'], ['flee', 'Runs from the player'], ['ambush', 'Waits, then chases'], ['blink', 'Vanishes and turns up near the player']);
+FIELDS.enemy[1].when = P => ['still', 'turret', 'pop', 'blink'].indexOf(P.move) < 0;
+FIELDS.enemy[2].when = P => ['patrol', 'fly', 'sine', 'circle', 'bomber', 'pop', 'ambush'].indexOf(P.move) >= 0;
+FIELDS.enemy[3].when = P => ['turret', 'bomber', 'blink'].indexOf(P.move) >= 0 || !!P.shoots;
+FIELDS.enemy.push(
+  { k: 'amp', l: 'Wave height', t: 'tiles', min: 0.2, max: 20, step: 0.5, u: 'tiles', when: P => P.move === 'sine' },
+  { k: 'burst', l: 'Shots in a burst', min: 1, max: 8, when: P => P.move === 'turret' }, { k: 'fan', l: 'Shots in a fan', min: 1, max: 9, when: P => P.move === 'turret' || !!P.shoots }, { k: 'lob', l: 'Lobs its shots in an arc', t: 'check', when: P => P.move === 'turret' || !!P.shoots },
+  { t: 'head', l: 'Traits' },
+  { k: 'shoots', l: 'Also shoots', t: 'check', rer: 1, when: P => P.move !== 'turret' }, { k: 'shieldFront', l: 'Shield: shots from the front bounce off', t: 'check' }, { k: 'armored', l: 'Armoured: shots do nothing', t: 'check' }, { k: 'boom', l: 'Explodes when beaten', t: 'check' },
+  { k: 'drops', l: 'Leaves', t: 'sel', o: [['none', 'Nothing'], ['coin', 'A coin'], ['gem', 'A gem'], ['heart', 'A heart'], ['key', 'A key'], ['star', 'A power star']] },
+  { k: 'boss', l: 'Boss: health bar, faster at half health', t: 'check' }, { k: 'summon', l: 'Calls help', min: 0, max: 120, step: 0.5, u: 's between, 0 = never' }, { k: 'trail', l: 'Leaves a burning trail', t: 'check' }, { k: 'heal', l: 'Heals', min: 0, max: 120, step: 0.5, u: 's per point, 0 = never' }
+);
+FIELDS.powerup[0].o.push(['heal', 'Full hearts'], ['ghost', 'Ghost cloak: enemies pass through'], ['spread', 'Spread shot'], ['rapid', 'Rapid fire'], ['pierce', 'Piercing shots'], ['homing', 'Seeking shots'], ['bounce', 'Bouncing shots'], ['bomb', 'Bombs'], ['wings', 'Wings: jump in the air'],
+  ['slow', 'Slow motion'], ['invis', 'Unseen by enemies'], ['nuke', 'Clears the screen of enemies'], ['coins', 'Coin shower'], ['jump', 'One more air jump for the level'], ['save', 'Saves this spot'], ['dizzy', 'Dizzy: left and right swap'], ['heavy', 'Heavy: short jumps'],
+  ['bubble', 'Bubble: floats up'], ['wallClimb', 'Climbing gloves'], ['mystery', 'Mystery: one at random']);
