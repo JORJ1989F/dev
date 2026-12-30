@@ -155,12 +155,12 @@ function genArena(o) {
 }
 
 /* A row of puzzle rooms seen from above. Each room has one trick that opens the way to the next. */
-const ROOM_KINDS = ['crate', 'lever', 'key', 'laser', 'pit', 'tele', 'coins'];
+const ROOM_KINDS = ['crate', 'lever', 'key', 'laser', 'pit', 'tele', 'coins', 'numbers', 'charge'];
 function genRooms(o) {
   const th = TDT[o.theme] || TDT.lab, R = rngOf(o.seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const kinds = (o.rooms || ['crate', 'lever', 'key']).slice(), objs = [], way = [[2.5, 9]], wall = (c, r, w, hh, ex) => blk(th.wall, c, r, w, hh, ex);
-  const need = { crate: 12, lever: 9, key: 9, laser: 7, pit: 8, tele: 8, coins: 10 }, CHN = ['A', 'B', 'C', 'D'];
-  let x0 = 1, chI = 0, lastTele = false;
+  const need = { crate: 12, lever: 9, key: 9, laser: 7, pit: 8, tele: 8, coins: 10, numbers: 11, charge: 9 }, CHN = ['A', 'B', 'C', 'D'];
+  let x0 = 1, chI = 0, lastTele = false, seqN = 0;
   const spots = function (n, a, b) { const l = []; for (let k = 0; k < n; k++) l.push([ri(a, b) + 0.5, (R() < 0.5 ? ri(2, 5) : ri(12, 15)) + 0.5]); return l; };
   kinds.forEach(function (kind, ix) {
     const w = need[kind] + ri(0, 3), gx = x0 + w, chn = CHN[chI++ % 4], open = kind !== 'tele';
@@ -182,6 +182,14 @@ function genRooms(o) {
     } else if (kind === 'pit') {
       objs.push(G.makeObject('mc-crate', (gx - 1.5) * T, 9 * T), blk('mc-pit', gx, 8, 1, 2));
       way.push([gx - 2.7, 9]);
+    } else if (kind === 'numbers') {               // three things to collect in order open the gate
+      const l = spots(3, x0 + 2, gx - 3);
+      l.forEach(function (p, i) { objs.push(G.makeObject(th.gem, p[0] * T, p[1] * T, { p: { points: 25, seq: ++seqN, trigger: chn } })); way.push([p[0], 9], p, [p[0], 9]); });
+      objs.push(blk('mc-gate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: 0, latch: true } }));
+    } else if (kind === 'charge') {
+      const p = spots(1, x0 + 2, gx - 3)[0];
+      objs.push(mid('mc-switch', p[0] - 0.5, p[1] - 0.5, { w: 170, h: 170, p: { channel: chn, mode: 'charge', secs: 1.5 } }), blk('mc-gate', gx, 8, 1, 2, { p: { channel: chn, invert: false, need: 0 } }));
+      way.push([p[0], 9], [p[0], p[1], 'C'], [p[0], 9]);
     } else if (kind === 'coins') {
       const l = spots(3, x0 + 2, gx - 3);
       for (const p of l) { objs.push(G.makeObject(th.gem, p[0] * T, p[1] * T)); way.push([p[0], 9], p, [p[0], 9]); }
@@ -300,6 +308,7 @@ function buildLevel(sp) {
   if (sp.g === 'tower') return genTower(sp);
   if (sp.g === 'swim') return genSwim(sp);
   if (sp.g === 'tricks') return genTricks(sp);
+  if (sp.g === 'track') return genTrack(sp);
   const auto = !!(sp.heroP && sp.heroP.autoRun);
   return { scene: genLevel(Object.assign({ screens: 4, diff: 'normal' }, sp, auto ? { simple: true } : null)), bot: Object.assign({ max: 150 }, auto ? { auto: true } : null) };
 }

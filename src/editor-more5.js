@@ -64,7 +64,7 @@ function genTricks(o) {
   list.forEach(function (k, i) { TRICKS[k](c); flat(ri(4, 6)); if (i % 3 === 2) top.push(sit('lv-check', c.x - 3, 15)); });
   flat(6); while (c.x < 32) flat(4);
   top.push(sit('lv-flag', c.x - 3, 15)); script.push(['R', 'false', 8]);
-  const all = deco.concat(objs, top, [sit(o.hero || 'hero-bot', 2, 15, { p: Object.assign({}, o.heroP || P_HERO({}), { shoot: true, crouch: true }) })]);
+  const all = deco.concat(objs, top, [sit(o.hero || 'hero-bot', 2, 15, { p: Object.assign({}, o.heroP || P_HERO({}), { shoot: true, crouch: true }, ...(o.tricks || []).map(k => TRICK_HERO[k] || {})) })]);
   const sc = Object.assign({ id: G.uid(), name: o.name || th.name + ' course', w: c.x * T, h: 18 * T, bg: th.bg, bgTop: th.top || '#20232a', bgBottom: th.bot || '#3a3f4a', gravity: true, music: th.music, weather: th.weather, dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, objects: all }, o.rules || null);
   return { scene: sc, bot: { script: script, max: 40 + script.length * 4, strict: true } };
 }

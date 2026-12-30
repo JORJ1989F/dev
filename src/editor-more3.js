@@ -168,7 +168,7 @@ function paintThumb(d, cv) {
 }
 function newGameDialog() {
   let kind = 'All', q = '', timer = 0;
-  const kinds = ['All', 'Run', 'Auto-run', 'Tricks', 'Tower', 'Swim', 'Maze', 'Arena', 'Puzzle'];
+  const kinds = ['All', 'Run', 'Auto-run', 'Tricks', 'Tower', 'Swim', 'Maze', 'Arena', 'Drive', 'Puzzle'];
   const grid = h('div', { class: 'gal' }), count = h('span', { class: 'note' });
   const pick = function (d) { return function () { clearTimeout(timer); closeDialog(); setProject(demoProject(d.id)); showCoach(d.msg || ('Sample game loaded: ' + d.name + ', ' + d.L.length + ' levels. ' + d.blurb + ' Press Play to try it, then change anything.')); }; };
   const paintSome = function () {
@@ -205,11 +205,12 @@ function newGameDialog() {
 }
 
 /* ---------- generate one level of any kind ---------- */
-const GEN_KINDS = [['run', 'Run and jump'], ['tower', 'Tower climb'], ['swim', 'Swim'], ['tricks', 'Trick course'], ['maze', 'Maze (top-down)'], ['arena', 'Open field (top-down)'], ['rooms', 'Puzzle rooms (top-down)']];
+const GEN_KINDS = [['run', 'Run and jump'], ['tower', 'Tower climb'], ['swim', 'Swim'], ['tricks', 'Trick course'], ['maze', 'Maze (top-down)'], ['arena', 'Open field (top-down)'], ['track', 'Race track (top-down)'], ['rooms', 'Puzzle rooms (top-down)']];
 function genSpec(st) {
   const k = st.kind, big = clamp(st.screens, 2, 12), hard = st.diff === 'hard' ? 2 : st.diff === 'easy' ? 0 : 1, R = rngOf(st.seed + 17);
   if (k === 'maze') return { g: 'maze', theme: st.theme, seed: st.seed, cw: 6 + big * 2, ch: 4 + big, gems: 3 + big * 2, door: hard > 0, foes: hard > 1 ? 2 : 0, hearts: hard > 1 ? 1 : 0 };
   if (k === 'arena') return { g: 'arena', theme: st.theme, seed: st.seed, cw: 5 + big, ch: Math.min(9, 3 + Math.ceil(big / 2)), gems: 5 + big * 2, foes: hard * 2, hearts: 1 + hard };
+  if (k === 'track') return { g: 'track', theme: st.theme, seed: st.seed, cw: Math.min(12, 3 + big), ch: Math.min(6, 2 + Math.ceil(big / 3)), slick: hard * 0.3, foes: hard > 1 ? 1 : 0, speed: 780 + hard * 80 };
   if (k === 'rooms') { const l = []; for (let i = 0; i < Math.min(8, big + hard); i++) l.push(ROOM_KINDS[Math.floor(R() * ROOM_KINDS.length)]); return { g: 'rooms', theme: st.theme, seed: st.seed, rooms: l }; }
   if (k === 'tricks') { const l = [], all = Object.keys(TRICKS).filter(q => q !== 'foe' && q !== 'chest'); for (let i = 0; i < big * 2; i++) l.push(all[Math.floor(R() * all.length)]); return { g: 'tricks', theme: st.theme, seed: st.seed, tricks: l, foes: hard, heroP: P_HERO({ shoot: true, crouch: true }) }; }
   return { g: k, theme: st.theme, seed: st.seed, screens: k === 'tower' ? Math.min(8, big) : big, diff: st.diff };
@@ -228,7 +229,7 @@ function generatorDialog() {
   const themeSel = selIn('gen-theme', st.theme, looks(), function (v) { st.theme = v; draw2(); });
   const fill = function () { themeSel.textContent = ''; const l = looks(); for (const o of l) themeSel.appendChild(h('option', { value: o[0], text: o[1] })); st.theme = l[0][0]; themeSel.value = st.theme; };
   dialog('Generate a level', [
-    h('p', { text: 'Builds a level you can then edit. Seven kinds, each in many looks. Every one is laid out so it can be finished.' }), cv,
+    h('p', { text: 'Builds a level you can then edit. Eight kinds, each in many looks. Every one is laid out so it can be finished.' }), cv,
     kv(field('gen-kind', 'Kind', selIn('gen-kind', st.kind, GEN_KINDS, function (v) { st.kind = v; fill(); draw2(); })),
       field('gen-theme', 'Look', themeSel),
       field('gen-len', 'Size', h('span', { class: 'two' }, numIn('gen-len', st.screens, function (v) { st.screens = v; draw2(); }, { min: 2, max: 12, step: 1 }), h('span', { class: 'note', text: 'screens' }))),
