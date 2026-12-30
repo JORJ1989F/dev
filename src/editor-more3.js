@@ -187,7 +187,8 @@ function newGameDialog() {
       n++;
     }
     if (!n) grid.appendChild(h('p', { class: 'note', text: 'No demo matches. Clear the search or pick another group.' }));
-    count.textContent = n + (n === 1 ? ' demo' : ' demos');
+    const nd = Array.prototype.filter.call(grid.children, b => b.dataset && b.dataset.id && DEMO_BY_ID[b.dataset.id].kind !== 'Blank').length;
+    count.textContent = nd + (nd === 1 ? ' demo' : ' demos');
     clearTimeout(timer); timer = setTimeout(paintSome, 30);
   };
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Kind of game' });

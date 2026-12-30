@@ -8,7 +8,7 @@ Produced by Jack Orville Rose Jr.
 
 Open `index.html` in a browser. With GitHub Pages switched on for this repository, it runs at the repository's Pages address.
 
-- **Library:** 694 vector pieces in nine groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
+- **Library:** 707 vector pieces in nine groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
 - **Inspector:** set what a selected piece does and how it moves, recolour it, align, turn, flip, mirror, swap it for another piece, or save the selection as a stamp.
 - **Levels:** 30 backdrops, 9 tunes, weather, dark levels lit by lamps, camera zoom, time limit, gravity and auto-scroll. A level check lists problems such as a gate with no switch.
 - **Play:** runs the level in place. "Play at" forces 1080p, 1440p or 4K. The Test menu plays from the pointer and has no-damage, slow-motion and hit-box options.
@@ -18,6 +18,8 @@ Open `index.html` in a browser. With GitHub Pages switched on for this repositor
 ## What games can do
 
 Side view or top-down. Run, jump, double jump, wall jump, dash, glide, ground pound, swim, climb ladders, shoot, swing a sword, or run by itself. Ground can be ice, mud, bouncy, a moving belt, crumbling or breakable. Machines include switches and gates on four channels, levers, timers, coin gates, one-way valves, teleporters, fans, push crates, pits that crates fill, lasers, falling icicles, crushers, mines, cannons and enemy nests. Ten power-ups: shield, speed, magnet, power star, high jump, blaster, jet pack, freeze, double points and extra time. Enemies patrol, fly, hop, charge, chase, swoop or stay and shoot.
+
+**209 mechanics in all, each with its own automatic test** (`test/mech.py` and `test/mech_b*.js`). Since version 2.5 that includes 33 more hero abilities (air jumps, hover, flight, jet pack, wall climb, blink, eleven weapon options, armour, healing and others), 13 more enemy moves and 12 enemy traits (bosses, shields, mortars, helpers), 20 more power-ups, 12 kinds of field (gravity, speed, healing, poison, currents, quicksand, camera zoom), wiring that makes any piece appear, vanish or run from a switch channel, coloured keys, chests, shops, barrel cannons, TNT, hidden blocks, warp doors, and 24 level rules (win conditions, bonuses, limits, wind, rising lava, wrap-round, mirror controls).
 
 A controller works throughout: in the editor it drives a pointer (A places or grabs, B cancels, X changes tool, Y undoes, LB and RB step through the Library, Start plays), and in games it moves, jumps, fires, dashes, pauses and works the menus, with rumble when you are hurt.
 

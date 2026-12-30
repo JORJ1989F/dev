@@ -56,3 +56,28 @@ FIELDS.enemy.push(
 FIELDS.powerup[0].o.push(['heal', 'Full hearts'], ['ghost', 'Ghost cloak: enemies pass through'], ['spread', 'Spread shot'], ['rapid', 'Rapid fire'], ['pierce', 'Piercing shots'], ['homing', 'Seeking shots'], ['bounce', 'Bouncing shots'], ['bomb', 'Bombs'], ['wings', 'Wings: jump in the air'],
   ['slow', 'Slow motion'], ['invis', 'Unseen by enemies'], ['nuke', 'Clears the screen of enemies'], ['coins', 'Coin shower'], ['jump', 'One more air jump for the level'], ['save', 'Saves this spot'], ['dizzy', 'Dizzy: left and right swap'], ['heavy', 'Heavy: short jumps'],
   ['bubble', 'Bubble: floats up'], ['wallClimb', 'Climbing gloves'], ['mystery', 'Mystery: one at random']);
+
+/* ---------- new pieces, wiring and more options on old ones ---------- */
+const LOCKS = [['any', 'Any key'], ['A', 'Red'], ['B', 'Blue'], ['C', 'Green'], ['D', 'Yellow']], GIVES = [['none', 'Nothing more'], ['heart', 'A heart'], ['key', 'A key'], ['coins', '50 points'], ['shield', 'A shield'], ['star', 'A power star']];
+SURF.push(['boostR', 'Speed strip to the right'], ['boostL', 'Speed strip to the left'], ['hot', 'Hot: burns if you stand still']);
+FIELDS.field = [{ k: 'kind', l: 'Inside it', t: 'sel', rer: 1, o: [['lowgrav', 'Low gravity'], ['heavy', 'Heavy gravity'], ['antigrav', 'Things float up'], ['slow', 'Slow'], ['fast', 'Fast'], ['sand', 'Quicksand'], ['nojump', 'No jumping'], ['silence', 'No shooting'], ['heal', 'Heals over time'], ['poison', 'Hurts over time'], ['current', 'A current pushes'], ['zoom', 'The camera zooms']] },
+  { k: 'zoom', l: 'Zoom', min: 0.5, max: 2, step: 0.1, u: '×', when: P => P.kind === 'zoom' }];
+FIELDS.chest = [{ k: 'coins', l: 'Coins inside', min: 0, max: 99, u: '× 10 points' }, { k: 'gives', l: 'Also holds', t: 'sel', o: GIVES }, { k: 'locked', l: 'Locked: needs a key', t: 'check', rer: 1 }, { k: 'lock', l: 'Key colour', t: 'sel', o: LOCKS, when: P => !!P.locked }];
+FIELDS.shop = [{ k: 'cost', l: 'Price', min: 0, max: 100000, step: 10, u: 'points' }, { k: 'gives', l: 'Sells', t: 'sel', o: GIVES.slice(1) }];
+FIELDS.cannon = [{ k: 'power', l: 'Power', min: 0.5, max: 6, step: 0.1 }, { k: 'delay', l: 'Fires after', min: 0.1, max: 5, step: 0.1, u: 's, or press jump' }];
+FIELDS.key = [{ k: 'lock', l: 'Colour', t: 'sel', o: LOCKS }];
+FIELDS.door = [{ k: 'lock', l: 'Opens for', t: 'sel', o: LOCKS }];
+FIELDS.crate = [{ k: 'tnt', l: 'TNT: blows up when shot or bombed', t: 'check' }, { k: 'slide', l: 'Slides on after one push', t: 'check' }];
+FIELDS.checkpoint = [{ k: 'heal', l: 'Also refills hearts', t: 'check' }];
+FIELDS.sign = (FIELDS.sign || []).concat([{ k: 'gift', l: 'Gives once', t: 'sel', o: GIVES }]);
+FIELDS['switch'][1].o.push(['shot', 'Target: a shot flips it'], ['pound', 'Needs a ground pound'], ['near', 'On while the player is near'], ['heavy', 'Only a crate holds it down']);
+FIELDS['switch'].push({ k: 'radius', l: 'Reach', t: 'tiles', min: 0.5, max: 30, step: 0.5, u: 'tiles', when: P => P.mode === 'near' }, { k: 'foes', l: 'Enemies can press it too', t: 'check' });
+FIELDS.gate.push({ k: 'needFoes', l: 'Opens when every enemy is beaten', t: 'check' }, { k: 'needScore', l: 'Or opens at score', min: 0, max: 1000000, step: 50 }, { k: 'on', l: 'Shut for', min: 0, max: 60, step: 0.1, u: 's, 0 = no timer' }, { k: 'off', l: 'Open for', min: 0, max: 60, step: 0.1, u: 'seconds' }, { k: 'latch', l: 'Stays open once opened', t: 'check' });
+FIELDS.teleport.push({ k: 'enter', l: 'A door: press Up to go in', t: 'check' }, { k: 'exit', l: 'Way out only', t: 'check' });
+FIELDS.goal.push({ k: 'needKeys', l: 'Needs keys', min: 0, max: 9 });
+FIELDS.powerup.push({ k: 'respawn', l: 'Comes back', min: 0, max: 600, step: 0.5, u: 's, 0 = never' });
+FIELDS.breakable.push({ k: 'tough', l: 'Tough: only bombs break it', t: 'check' }, { k: 'back', l: 'Grows back', min: 0, max: 600, step: 0.5, u: 's, 0 = never' }, { k: 'hidden', l: 'Hidden until bumped from below', t: 'check' });
+FIELDS.solid.push({ k: 'hidden', l: 'Hidden until bumped from below', t: 'check' });
+FIELDS.platform.push({ k: 'fall', l: 'Falls when stood on', t: 'check' }, { k: 'sinks', l: 'Sinks while stood on', t: 'check' });
+const WIRE = [{ t: 'head', l: 'Wiring' }, { k: 'wire', l: 'Wired to', t: 'sel', rer: 1, o: [['none', 'Nothing']].concat(CHS) }, { k: 'wireMode', l: 'While on', t: 'sel', o: [['', 'It runs (fans, belts, movers, nests, teleporters)'], ['show', 'It is there'], ['hide', 'It is gone']], when: P => P.wire && P.wire !== 'none' }, { k: 'wireInv', l: 'The other way round', t: 'check', when: P => P.wire && P.wire !== 'none' }];
+for (const r of ['solid', 'platform', 'hazard', 'fan', 'spawner', 'teleport', 'field', 'ladder', 'spring', 'coin']) FIELDS[r] = (FIELDS[r] || []).concat(WIRE);
