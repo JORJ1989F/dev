@@ -30,6 +30,7 @@ const FIELDS = {
 };
 function fieldRow(f, P, setP) {
   const id = 'p-' + f.k;
+  if (f.t === 'head') return [h('b', { class: 'fhead', text: f.l, style: 'grid-column:1/-1;margin-top:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)' })];
   if (f.t === 'check') return [h('span'), checkIn(id, f.l, f.inv ? P[f.k] !== false : !!P[f.k], function (v) { setP(f.k, v, f.rer); })];
   if (f.t === 'sel') return field(id, f.l, selIn(id, String(P[f.k] == null ? f.o[0][0] : P[f.k]), f.o, function (v) { setP(f.k, v, f.rer); }));
   const sc = f.t === 'tiles' ? T : 1, input = numIn(id, +((+P[f.k] || 0) / sc).toFixed(2), function (v) { setP(f.k, f.t === 'tiles' ? Math.round(v * T) : v); }, { min: f.min, max: f.max, step: f.step || 1 });

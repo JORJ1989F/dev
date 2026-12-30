@@ -48,6 +48,9 @@ function createGame(host, projectIn, opts) {
   let camX = 0, camY = 0, lead = 0, shake = 0, freeze = 0, parts = [], shots = [], ebul = [], pops = [], hint = '', hintT = 0, banner = 0, ending = 0, endKind = '', respawn = { x: 0, y: 0 };
   let iris = 0, frozenT = 0, doubleT = 0, scrollX = 0, side = true, zoom = 1, vw = VW, vh = VH, gmul = 1, coinPop = 0;
   let raf = 0, last = 0, acc = 0, autoScale = 1, slow = 0, fpsN = 0, fpsT = 0, fps = 60;
+  let RU = {}, ruleLives = null, levelLives = 3, jumpsLeft = -1, ammo = 0, backX = 0, riseY = 1e9, hungerT = 0, kills = 0, foes0 = 0, bombs = [], slowT = 0;
+  const WEAP = ['spread', 'rapid', 'pierce', 'homing', 'bounce'];
+  const has = k => !!player && (!!player.p[k] || (player.buff && player.buff[k] > 0));
   const held = new Set(), touch = { x: 0, y: 0, jump: false, id: -1, ox: 0, oy: 0 }, pad = { x: 0, y: 0, jump: false, was: {} };
   const input = { x: 0, y: 0, jumpHeld: false };
   const cheat = { god: !!opts.god, slow: !!opts.slow, boxes: !!opts.boxes };
@@ -86,7 +89,7 @@ function createGame(host, projectIn, opts) {
   function loadLevel(ix) {
     sceneIx = clamp(ix | 0, 0, project.scenes.length - 1);
     scene = project.scenes[sceneIx];
-    side = scene.gravity !== false; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1;
+    side = scene.gravity !== false; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1; RU = scene.rules || {};
     ents = scene.objects.map(o => makeEnt(JSON.parse(JSON.stringify(o))));   // copies: play never edits the project
     player = ents.find(e => e.role === 'player') || null;
     noPlayer = !player;
@@ -95,16 +98,20 @@ function createGame(host, projectIn, opts) {
     if (opts.spawn && sceneIx === (opts.startScene || 0)) { player.x = player.bx = opts.spawn.x; player.y = player.by = opts.spawn.y; }
     index();
     coinsTotal = ents.filter(e => e.role === 'coin').length; coinsGot = 0; keys = 0; hits = 0;
+    if (ruleLives != null) { lives = ruleLives; ruleLives = null; }
+    if (RU.oneHit || RU.hearts > 0) { ruleLives = lives; lives = RU.oneHit ? 1 : clamp(Math.round(RU.hearts), 1, 9); }
+    levelLives = lives; jumpsLeft = RU.jumpLimit > 0 ? Math.round(RU.jumpLimit) : -1; ammo = RU.ammo > 0 ? Math.round(RU.ammo) : 0; backX = 0; riseY = scene.h + 260; hungerT = 0; kills = 0; bombs = []; slowT = 0;
+    foes0 = ents.filter(e => e.role === 'enemy').length;
     Object.assign(player, { facing: player.o.flip ? -1 : 1, sinceGround: 9, sincePress: 9, jumping: false, airJumps: 0, airDash: true, inv: 0, kb: 0, cool: 0, walk: 0, aimA: player.o.flip ? Math.PI : 0, gone: false,
       climb: false, dashT: 0, dashCd: 0, dashDir: 1, wantDash: false, wallT: 0, wallSide: 0, wjLock: 0, sliding: false, pounding: false, inWater: false, swimCd: 0, tpCool: 0, combo: 0, trail: [],
-      shield: false, speedT: 0, magnetT: 0, starT: 0, featherT: 0, blasterT: 0, jetT: 0, swordT: 0, dust: 0 });
+      shield: false, speedT: 0, magnetT: 0, starT: 0, featherT: 0, blasterT: 0, jetT: 0, swordT: 0, dust: 0, buff: {}, airDashN: 1, hoverLeft: 0, chargeT: 0, armorLeft: Math.max(0, Math.round(+player.p.armor || 0)), bonusJumps: 0, regenT: 0, dashV: false });
     respawn = { x: player.x, y: player.y };
     tLevel = 0; levelTime = 0; parts = []; shots = []; ebul = []; pops = []; spawnQ = []; hint = ''; hintT = 0; ending = 0; shake = 0; freeze = 0; lead = 0; acc = 0; chanOn = {}; frozenT = 0; doubleT = 0;
     timeLeft = scene.timeLimit || 0; scrollX = 0; iris = 1; score0 = score; banner = 2.6;
     if (noPlayer) say('This level has no Player. Add a hero from the Library.', 6);
     updateCamera(0, true);
-    $('.gds-tb[data-b="fire"]').hidden = !(player.p.shoot || player.p.sword);
-    $('.gds-tb[data-b="dash"]').hidden = !player.p.dash;
+    $('.gds-tb[data-b="fire"]').hidden = !(player.p.shoot || player.p.sword || player.p.bomb);
+    $('.gds-tb[data-b="dash"]').hidden = !(player.p.dash || player.p.blink || player.p.sprint);
     $('.gds-tb[data-b="jump"]').hidden = !side;
   }
   function say(text, secs) { hint = text; hintT = secs || 2.4; }
@@ -191,10 +198,11 @@ function createGame(host, projectIn, opts) {
       if (side) { if (Math.abs(dy) > 0.5) { e.vy += clamp(dy * 900 * pw - e.vy, -15000 * dt, 15000 * dt); e.jumping = false; e.grounded = false; } if (Math.abs(dx) > 0.5) moveX(e, dx * 560 * pw * dt, false); }
       else { moveX(e, dx * 520 * pw * dt, true); moveY(e, dy * 520 * pw * dt, true, true); }
     }
+    if (e === player && RU.wind) moveX(e, RU.wind * dt, false);
   }
   function ladderAt(p) { for (const l of zones.ladder) if (l.alive && Math.abs(p.x - l.x) < l.hw + 6 && p.y + p.hoy + p.hh + 6 > l.y - l.hh && p.y + p.hoy - p.hh < l.y + l.hh) return l; return null; }
-  function breakBlock(b) {
-    if (!b.alive) return;
+  function breakBlock(b, force) {
+    if (!b.alive || (b.p.tough && !force)) return;
     b.alive = false; sfx('break'); burst(b.x, b.y, b.o.color, 12, 620); addScore(10, b.x, b.y - b.hh);
     const d = b.p.drop, kind = d === 'coin' ? 'it-coin' : d === 'gem' ? 'it-gem' : d === 'heart' ? 'it-heart' : d === 'star' ? 'pu-power' : null;
     if (kind) { const e = makeEnt(makeObject(kind, b.x, b.y)); e.hop = 0.4; spawnQ.push(e); if (kind === 'it-coin' || kind === 'it-gem') coinsTotal++; }
@@ -203,18 +211,37 @@ function createGame(host, projectIn, opts) {
   /* ---------- the player ---------- */
   function jumpV() { const jh = clamp(+player.p.jump || 3.2, 0.5, 14) * TILE; return { g: 2 * jh / (FEEL.timeUp * FEEL.timeUp) * gmul, v0: 2 * jh / FEEL.timeUp * Math.sqrt(gmul) }; }
   function pressJump() { if (player) player.sincePress = 0; }
-  function canFire() { const p = player; return p && (p.p.shoot || p.blasterT > 0); }
+  function canFire() { const p = player; return p && (p.p.shoot || p.blasterT > 0 || WEAP.some(k => p.buff[k] > 0)); }
+  function explode(x, y, r, bad) {
+    sfx('boom'); burst(x, y, '#ffb13b', 26, 1100); if (settings.shake) shake = Math.max(shake, 0.25);
+    for (const e of ents) {
+      if (!e.alive || Math.hypot(e.x - x, e.y - y) > r + Math.max(e.hw, e.hh)) continue;
+      if (e.role === 'breakable') breakBlock(e, true);
+      else if (e.role === 'enemy' && !(e.dying > 0)) { if (hitEnemy(e, 2) && e.dying > 0) addScore(50, e.x, e.y); }
+      else if (e.role === 'crate' && e.p.tnt && !e.lit) { e.lit = true; bombs.push({ x: e.x, y: e.y, t: 0.15, e: e }); }
+    }
+    if (bad && !player.gone && Math.hypot(player.x - x, player.y - y) < r) hurt(false, x, y);
+  }
   function fire() {
     const p = player;
-    if (!p || p.cool > 0 || state !== 'play' || ending || p.gone) return;
+    if (!p || p.cool > 0 || state !== 'play' || ending || p.gone || p.mute) return;
+    const pw = Math.max(1, Math.round(+p.p.power || 1));
+    if (has('bomb')) { p.cool = 0.6; bombs.push({ x: p.x, y: p.y + p.hoy + p.hh - 30, t: 1 }); sfx('tick'); return; }
     if (canFire()) {
-      p.cool = 0.26;
-      const a = side ? (p.facing > 0 ? 0 : Math.PI) : p.aimA;
-      shots.push({ x: p.x + Math.cos(a) * p.hw, y: p.y + Math.sin(a) * p.hh * 0.6, vx: Math.cos(a) * 2500, vy: Math.sin(a) * 2500, life: 1.1 }); sfx('shoot');
+      if (RU.ammo > 0) { if (ammo <= 0) { sfx('tick'); p.cool = 0.2; return; } ammo--; }
+      p.cool = has('rapid') ? 0.1 : 0.26;
+      let a = side ? (p.facing > 0 ? 0 : Math.PI) : p.aimA;
+      if (side && has('aimUp') && input.y < -0.5) a = -Math.PI / 2;
+      const lob = has('lob'), v = lob ? 1500 : 2500;
+      for (const da of (has('spread') ? [-0.22, 0, 0.22] : [0])) shots.push({ x: p.x + Math.cos(a) * p.hw, y: p.y + Math.sin(a) * p.hh * 0.6, vx: Math.cos(a + da) * v, vy: Math.sin(a + da) * v - (lob ? 900 : 0), life: has('boomerang') ? 1.8 : 1.1, dmg: pw, pierce: has('pierce'), bounce: has('bounce') ? 3 : 0, home: has('homing'), lob: lob, boom: has('boomerang') ? 0.35 : 0, seen: [] });
+      sfx('shoot');
     } else if (p.p.sword) {                           // a short swing that hits what is right in front
       p.cool = 0.34; p.swordT = 0.16; sfx('dash');
-      const a = side ? (p.facing > 0 ? 0 : Math.PI) : p.aimA, cx = p.x + Math.cos(a) * 110, cy = p.y + Math.sin(a) * 110;
-      for (const e of ents) { if (!e.alive) continue; if (Math.abs(e.x - cx) < e.hw + 110 && Math.abs(e.y + e.hoy - cy) < e.hh + 90) { if (e.role === 'enemy' && !(e.dying > 0)) hitEnemy(e, 1); else if (e.role === 'breakable') breakBlock(e); } }
+      const a = side ? (p.facing > 0 ? 0 : Math.PI) : p.aimA;
+      for (const k of (has('spin') ? [1, -1] : [1])) {
+        const cx = p.x + Math.cos(a) * 110 * k, cy = p.y + Math.sin(a) * 110 * k;
+        for (const e of ents) { if (!e.alive) continue; if (Math.abs(e.x - cx) < e.hw + 110 && Math.abs(e.y + e.hoy - cy) < e.hh + 90) { if (e.role === 'enemy' && !(e.dying > 0)) hitEnemy(e, pw); else if (e.role === 'breakable') breakBlock(e); } }
+      }
     }
   }
   function stepPlayer(dt) {
@@ -222,23 +249,42 @@ function createGame(host, projectIn, opts) {
     p.px = p.x; p.py = p.y;
     if (p.gone) return;
     for (const k of ['inv', 'cool', 'kb', 'tpCool', 'dashCd', 'speedT', 'magnetT', 'starT', 'featherT', 'blasterT', 'jetT', 'swimCd', 'wjLock', 'swordT', 'pushing']) if (p[k] > 0) p[k] -= dt;
+    for (const k in p.buff) if (p.buff[k] > 0) p.buff[k] -= dt;
+    if (+P.regen > 0 && lives < levelLives) { p.regenT += dt; if (p.regenT >= +P.regen) { p.regenT = 0; lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); } }
     const gr = p.ground && p.ground.alive ? p.ground : null;
     if (gr) { if (gr.mdx || gr.mdy) { p.x += gr.mdx; p.y += gr.mdy; } const sf = gr.p.surface; if (sf === 'beltR' || sf === 'beltL') moveX(p, (sf === 'beltR' ? 1 : -1) * 320 * dt, true); }
     let ix = p.kb > 0 ? 0 : input.x, iy = p.kb > 0 ? 0 : input.y;
     if (P.autoRun && side && p.kb <= 0) ix = ix < 0 ? 0 : 1;
-    let speed = clamp(+P.speed || 840, 60, 4000) * (p.speedT > 0 ? 1.45 : 1);
-    const inWater = !!zoneAt(zones.water, p), fl = side ? null : zoneAt(zones.floor, p);
+    if (RU.mirror || p.buff.dizzy > 0) ix = -ix;
+    if (RU.restless && side && !ix && p.kb <= 0) ix = p.facing;
+    let speed = clamp(+P.speed || 840, 60, 4000) * (p.speedT > 0 ? 1.45 : 1) * (RU.speedMul > 0 ? RU.speedMul : 1) * (has('sprint') && input.dashHeld && !P.dash ? 1.5 : 1);
+    const inW0 = !!zoneAt(zones.water, p), inWater = inW0 && !has('sink'), fl = side ? null : zoneAt(zones.floor, p);
     const surf = side ? (gr && p.grounded ? gr.p.surface : '') : (fl ? fl.p.surface : '');
     if (inWater !== p.inWater) { p.inWater = inWater; sfx('splash'); burst(p.x, p.y, '#bfe9ff', 10, 520); if (inWater) p.vy *= 0.4; }
-    if (surf === 'sticky') speed *= 0.5;
-    if (inWater) speed *= 0.62;
+    if (surf === 'sticky' && !has('grip')) speed *= 0.5;
+    if (inWater) speed *= has('swimFast') ? 1 : 0.62; else if (inW0) speed *= 0.8;
     if (p.pushing > 0) speed = Math.min(speed, 380);
-    const slip = surf === 'ice' ? 0.07 : 1;
-    if (side && !p.ghost) {
+    const slip = (surf === 'ice' || RU.ice) && !has('grip') ? 0.07 : 1;
+    const jumpOK = jumpsLeft !== 0, useJump = () => { if (jumpsLeft > 0) jumpsLeft--; };
+    if (side && !p.ghost && has('fly')) {            // a hero that flies: no gravity, up and down steer
+      const rate = FEEL.accel * 0.6 * dt; p.vx += clamp(ix * speed - p.vx, -rate, rate); p.vy += clamp(iy * speed * 0.8 - p.vy, -rate, rate);
+      if (ix) p.facing = ix > 0 ? 1 : -1;
+      wind(p, dt); if (moveX(p, p.vx * dt, false)) p.vx = 0; moveY(p, p.vy * dt, false, false);
+      p.sincePress += dt; p.sinceGround = 0; p.jumping = false;
+    } else if (side && !p.ghost) {
       const j = jumpV(), lad = ladderAt(p);
       if (lad && !p.climb && Math.abs(iy) > 0.3 && p.dashT <= 0 && !(iy > 0 && p.grounded && p.y + p.hoy + p.hh >= lad.y + lad.hh - 4)) { p.climb = true; p.vx = 0; p.vy = 0; p.jumping = false; p.pounding = false; }
       if (p.climb && !lad) p.climb = false;
-      if (p.wantDash) { p.wantDash = false; if (P.dash && p.dashCd <= 0 && (p.grounded || p.airDash) && !p.climb) { p.dashT = 0.16; p.dashCd = 0.5; p.airDash = false; p.dashDir = ix ? Math.sign(ix) : p.facing; p.vy = 0; p.pounding = false; sfx('dash'); } }
+      if (p.wantDash) {
+        p.wantDash = false;
+        if (P.dash && p.dashCd <= 0 && (p.grounded || p.airDash) && !p.climb) { p.dashT = 0.16; p.dashCd = 0.5; if (!p.grounded && --p.airDashN > 0) { p.airDash = true; p.dashCd = 0.2; } else p.airDash = false; p.dashDir = ix ? Math.sign(ix) : p.facing; p.dashV = !!P.dashUp && iy < -0.5; p.vy = 0; p.pounding = false; sfx('dash'); }
+        else if (has('blink') && p.dashCd <= 0) {      // step through thin walls and trouble
+          const dir = ix ? Math.sign(ix) : p.facing, ox = p.x; let d = 480;
+          while (d > 0) { p.x = ox + dir * d; if (p.x > p.hw && p.x < scene.w - p.hw && !solids.some(q => blocks(q) && q.role !== 'valve' && ovl(p, q))) break; d -= 40; }
+          if (d <= 0) p.x = ox; else { burst(ox, p.y, '#c8a8ff', 10, 500); burst(p.x, p.y, '#c8a8ff', 10, 500); sfx('tele'); p.px = p.x; }
+          p.dashCd = 0.6; p.inv = Math.max(p.inv, 0.25);
+        }
+      }
       if (p.climb) {
         p.vx = ix * speed * 0.45; p.vy = iy * 520; if (ix) p.facing = ix > 0 ? 1 : -1;
         if (p.sincePress <= FEEL.buffer) { p.climb = false; p.vy = -j.v0 * 0.8; p.jumping = true; p.sincePress = 9; sfx('jump'); }
@@ -248,29 +294,34 @@ function createGame(host, projectIn, opts) {
         p.walk += Math.abs(p.vy) * dt * 0.02;
       } else if (p.dashT > 0) {
         p.dashT -= dt; p.vx = p.dashDir * 2500; p.vy = 0; p.facing = p.dashDir; p.sinceGround += dt; p.sincePress += dt;
-        if (moveX(p, p.vx * dt, false)) { if (p.hitS && p.hitS.role === 'breakable') breakBlock(p.hitS); else { p.dashT = 0; p.vx = 0; } }
+        if (p.dashV) { p.vx = 0; moveY(p, -2300 * dt, false, false); if (p.bonk) { if (p.bonk.role === 'breakable') breakBlock(p.bonk); p.dashT = 0; } if (p.dashT <= 0) p.vy = -700; }
+        else if (moveX(p, p.vx * dt, false)) { if (p.hitS && p.hitS.role === 'breakable') breakBlock(p.hitS); else { p.dashT = 0; p.vx = 0; } }
         p.trail.push([p.x, p.y]); if (p.trail.length > 6) p.trail.shift();
-        if (p.dashT <= 0) p.vx = p.dashDir * speed;
+        if (p.dashT <= 0) p.vx = p.dashV ? 0 : p.dashDir * speed;
       } else {
         if (p.trail.length) p.trail.shift();
         const rate = (ix ? FEEL.accel : FEEL.stop) * (p.grounded ? 1 : FEEL.airControl) * slip * dt;
         if (p.kb <= 0 && p.wjLock <= 0) p.vx += clamp(ix * speed - p.vx, -rate, rate);
         if (ix && p.wjLock <= 0) p.facing = ix > 0 ? 1 : -1;
         p.sinceGround = p.grounded ? 0 : p.sinceGround + dt;
-        if (p.grounded) { p.airJumps = P.doubleJump ? 1 : 0; p.airDash = true; p.combo = 0; }
-        const jv = j.v0 * (p.featherT > 0 ? 1.22 : 1) * (surf === 'sticky' ? 0.75 : 1);
+        if (p.grounded) { p.airJumps = Math.max(P.doubleJump ? 1 : 0, Math.round(+P.airJumps || 0)) + p.bonusJumps; p.airDash = true; p.airDashN = Math.max(1, Math.round(+P.airDashes || 1)); p.combo = 0; p.hoverLeft = +P.hover || 0; }
+        if (P.chargeJump) p.chargeT = p.grounded ? (iy > 0.6 ? p.chargeT + dt : (p.chargeT >= 0.5 ? p.chargeT : 0)) : p.chargeT;
+        const jv = j.v0 * (p.featherT > 0 ? 1.22 : 1) * (surf === 'sticky' && !has('grip') ? 0.75 : 1) * (P.chargeJump && p.chargeT >= 0.5 ? 1.45 : 1) * (p.buff.heavy > 0 ? 0.6 : 1);
         if (p.sincePress <= FEEL.buffer) {
           if (inWater) { if (p.swimCd <= 0) { const atTop = !zoneAt(zones.water, { x: p.x, y: p.y - p.hh * 1.5, hoy: p.hoy }); p.vy = -j.v0 * (atTop ? 0.86 : 0.5); p.swimCd = 0.22; p.sincePress = 9; p.jumping = false; sfx('swim'); burst(p.x, p.y + p.hh, '#dff4ff', 3, 160, -300); } }
-          else if (p.sinceGround <= FEEL.coyote && !p.jumping) { p.vy = -jv; p.jumping = true; p.grounded = false; p.sincePress = 9; p.sinceGround = 9; sfx('jump'); burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 3, 200); }
-          else if (P.wallJump && p.wallT > 0 && !p.grounded) { p.vy = -j.v0 * 0.92; p.vx = -p.wallSide * speed * 1.05; p.facing = -p.wallSide; p.wjLock = 0.16; p.jumping = true; p.sincePress = 9; p.wallT = 0; sfx('jump'); burst(p.x + p.wallSide * p.hw, p.y, '#ffffff', 5, 260); }
-          else if (p.airJumps > 0 && !p.grounded) { p.airJumps--; p.vy = -jv * 0.9; p.jumping = true; p.sincePress = 9; sfx('jump'); burst(p.x, p.y + p.hh, '#ffffff', 6, 260); p.s.ring = 0.3; }
+          else if (p.sinceGround <= FEEL.coyote && !p.jumping && jumpOK) { useJump(); p.chargeT = 0; p.vy = -jv; p.jumping = true; p.grounded = false; p.sincePress = 9; p.sinceGround = 9; sfx('jump'); burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 3, 200); }
+          else if (P.wallJump && p.wallT > 0 && !p.grounded && jumpOK) { useJump(); p.vy = -j.v0 * 0.92; p.vx = -p.wallSide * speed * 1.05; p.facing = -p.wallSide; p.wjLock = 0.16; p.jumping = true; p.sincePress = 9; p.wallT = 0; sfx('jump'); burst(p.x + p.wallSide * p.hw, p.y, '#ffffff', 5, 260); }
+          else if (!p.grounded && jumpOK && (p.airJumps > 0 || p.buff.wings > 0 || has('flap'))) { useJump(); const weak = p.airJumps <= 0 && !(p.buff.wings > 0); if (p.airJumps > 0 && !(p.buff.wings > 0)) p.airJumps--; p.vy = -jv * (weak ? 0.55 : 0.9); p.jumping = !weak; p.sincePress = 9; sfx('jump'); burst(p.x, p.y + p.hh, '#ffffff', 6, 260); p.s.ring = 0.3; }
         }
         p.sincePress += dt;
         if (P.pound && !p.grounded && !p.pounding && iy > 0.6 && p.sinceGround > 0.14 && !inWater) { p.pounding = true; p.vx = 0; p.vy = 1800; }
-        let pull = j.g * (p.vy > 0 ? FEEL.fallBoost : (p.jumping && !input.jumpHeld ? FEEL.cutBoost : 1)), maxFall = FEEL.maxFall * Math.sqrt(gmul);
+        let pull = j.g * (p.vy > 0 ? FEEL.fallBoost : (p.jumping && !input.jumpHeld && !has('pogo') ? FEEL.cutBoost : 1)), maxFall = FEEL.maxFall * Math.sqrt(gmul);
         if (inWater) { pull = j.g * 0.22; maxFall = 420; p.vy -= p.vy * 2.2 * dt; }
-        else if (p.jetT > 0 && input.jumpHeld) { p.vy += clamp(-760 - p.vy, -9000 * dt, 9000 * dt); pull = 0; p.jumping = false; if (Math.random() < 0.5) parts.push({ x: p.x - p.facing * 20, y: p.y + p.hh, vx: 0, vy: 700, life: 0.3, max: 0.3, col: '#ffb13b', size: 16, g: 0 }); }
+        else if ((p.jetT > 0 || has('jet')) && input.jumpHeld) { p.vy += clamp(-760 - p.vy, -9000 * dt, 9000 * dt); pull = 0; p.jumping = false; if (Math.random() < 0.5) parts.push({ x: p.x - p.facing * 20, y: p.y + p.hh, vx: 0, vy: 700, life: 0.3, max: 0.3, col: '#ffb13b', size: 16, g: 0 }); }
         else if (P.glide && input.jumpHeld && p.vy > 0 && !p.grounded) maxFall = 330;
+        if (+P.fallMax > 0) maxFall = Math.min(maxFall, +P.fallMax);
+        if (+P.hover > 0 && input.jumpHeld && !p.grounded && p.vy >= 0 && p.hoverLeft > 0 && !inWater) { p.hoverLeft -= dt; p.vy = 0; pull = 0; }
+        if (p.buff.bubble > 0) { p.vy += clamp(-260 - p.vy, -6000 * dt, 6000 * dt); pull = 0; }
         if (p.pounding) { pull = j.g * 3; maxFall = 4200; }
         p.vy = Math.min(maxFall, p.vy + pull * dt);
         wind(p, dt);
@@ -280,6 +331,7 @@ function createGame(host, projectIn, opts) {
         else if (p.wallT > 0) p.wallT -= dt;
         p.sliding = !!(P.wallJump && hit && fall > 0 && ix === hit && !inWater && wasAir);
         if (p.sliding && p.vy > 340) p.vy = 340;
+        if (hit && has('wallClimb') && ix === hit && iy < -0.3 && !inWater) { p.vy = -380; p.jumping = false; }
         moveY(p, p.vy * dt, false, false);
         if (p.bonk && p.bonk.role === 'breakable') breakBlock(p.bonk);
         if (p.grounded) {
@@ -288,6 +340,7 @@ function createGame(host, projectIn, opts) {
           if (p.pounding) { p.pounding = false; if (settings.shake) shake = 0.14; rumble(90, 0.5); burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 10, 520); sfx('stomp'); if (g2.role === 'breakable') { breakBlock(g2); p.vy = 500; } for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(e.x - p.x) < 330 && Math.abs(e.y - p.y) < 200) hitEnemy(e, 1); }
           else if (g2.p.surface === 'bouncy' && fall > 420) { p.vy = -Math.min(fall * 0.95 + 300, j.v0 * 1.5); p.grounded = false; p.sinceGround = 9; g2.s.squash = 1; sfx('spring'); }
           else if (wasAir && fall > 1500) burst(p.x, p.y + p.hoy + p.hh, '#ffffff', 5, 240);
+          if (has('pogo') && !p.pounding) p.sincePress = 0;
           if (g2.role === 'crumble' && !(g2.crT > 0)) { g2.crT = clamp(+g2.p.delay || 0.5, 0.05, 10); sfx('crumble'); }
           p.dust -= Math.abs(p.vx) * dt; if (p.dust < 0 && Math.abs(p.vx) > 300 && settings.effects) { p.dust = 150; parts.push({ x: p.x - p.facing * p.hw, y: p.y + p.hoy + p.hh - 6, vx: -p.facing * 80, vy: -120, life: 0.35, max: 0.35, col: surf === 'ice' ? '#dff4ff' : '#e8dcc8', size: 16, g: 200 }); }
         }
@@ -310,25 +363,31 @@ function createGame(host, projectIn, opts) {
       }
       p.y = clamp(p.y, p.hh, scene.h - p.hh); p.grounded = true;
     }
-    p.x = clamp(p.x, p.hw, scene.w - p.hw);
+    if (RU.wrap) { if (p.x < 0) { p.x += scene.w; p.px = p.x; iris = 0.5; } else if (p.x > scene.w) { p.x -= scene.w; p.px = p.x; iris = 0.5; } } else p.x = clamp(p.x, p.hw, scene.w - p.hw);
+    if (RU.noBack && side) { backX = Math.max(backX, camX); if (p.x < backX + p.hw) { p.x = backX + p.hw; if (p.vx < 0) p.vx = 0; } }
     if (scene.scroll > 0 && side) { if (p.x < scrollX + p.hw) { p.x = scrollX + p.hw; for (const s of solids) if (blocks(s) && s.role !== 'valve' && ovl(p, s)) { hurt(true, p.x); break; } } p.x = Math.min(p.x, scrollX + vw - p.hw); }
     unstick(p);
     p.walk += Math.abs(p.vx) * dt * 0.022 + (side ? 0 : Math.abs(p.vy) * dt * 0.022);
     if (side && !p.ghost && p.y - p.hh > scene.h + 240) hurt(true, p.x);
-    if (p.magnetT > 0) for (const e of ents) if (e.alive && e.role === 'coin') { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d < 620 && d > 4) { e.x += dx / d * 1500 * dt; e.y += dy / d * 1500 * dt; e.px = e.x; e.py = e.y; } }
+    if (p.magnetT > 0 || has('magnet')) for (const e of ents) if (e.alive && e.role === 'coin') { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d < 620 && d > 4) { e.x += dx / d * 1500 * dt; e.y += dy / d * 1500 * dt; e.px = e.x; e.py = e.y; } }
   }
-  function hurt(pit, srcX, srcY) {
+  function hurt(pit, srcX, srcY, foe) {
     const p = player;
     if (state !== 'play' || ending || p.gone || p.ghost) return;
     if (!pit && (p.inv > 0 || p.starT > 0 || p.dashT > 0 || cheat.god)) return;
     if (!pit && p.shield) { p.shield = false; p.inv = 1; sfx('shieldpop'); burst(p.x, p.y, '#3f9bff', 14, 700); return; }
-    if (!(cheat.god || settings.difficulty === 'relaxed')) lives--;
-    hits++; sfx('hurt'); freeze = 0.08;
-    if (settings.shake) shake = 0.22;
-    rumble(180, 0.8);
-    burst(p.x, clamp(p.y, 0, scene.h), '#ffffff', 12);
+    if (!pit && foe && p.buff.ghost > 0) return;
+    if (!pit && p.armorLeft > 0) { p.armorLeft--; p.inv = 1; sfx('shieldpop'); burst(p.x, p.y, '#c9d1d9', 12, 600); pop(p.x, p.y - 120, 'Armour', '#c9d1d9'); return; }
+    const soft = !pit && foe && RU.peaceful;
+    if (!soft) {
+      if (!(cheat.god || settings.difficulty === 'relaxed')) lives--;
+      hits++; sfx('hurt'); freeze = 0.08;
+      if (settings.shake) shake = 0.22;
+      rumble(180, 0.8);
+      burst(p.x, clamp(p.y, 0, scene.h), '#ffffff', 12);
+    }
     if (lives <= 0) { p.gone = true; ending = 0.9; endKind = 'over'; audio.stopMusic(); sfx('over'); return; }
-    p.inv = 1.4; p.climb = false; p.dashT = 0; p.pounding = false;
+    p.inv = soft ? 0.5 : 1.4; p.climb = false; p.dashT = 0; p.pounding = false;
     if (pit) { p.x = respawn.x; p.y = respawn.y; p.vx = p.vy = 0; p.px = p.x; p.py = p.y; p.jumping = false; if (scene.scroll > 0) scrollX = clamp(p.x - vw * 0.3, 0, Math.max(0, scene.w - vw)); iris = 0.7; updateCamera(0, true); return; }
     p.kb = 0.2; p.jumping = false;
     if (side) { p.vx = (p.x < srcX ? -1 : 1) * 640; p.vy = -jumpV().v0 * 0.55; p.grounded = false; }
@@ -347,12 +406,12 @@ function createGame(host, projectIn, opts) {
     ebul.push({ x: e.x + Math.cos(a) * e.hw, y: e.y - e.h * 0.08 + Math.sin(a) * e.hh, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: 4.5 }); sfx('zap');
   }
   function stepEnemy(e, dt) {
-    if (e.dying > 0) { e.dying -= dt; e.s.sy = Math.max(0.08, e.dying / 0.25); if (e.dying <= 0) e.alive = false; return; }
+    if (e.dying > 0) { e.dying -= dt; e.s.sy = Math.max(0.08, e.dying / 0.25); if (e.dying <= 0) { e.alive = false; if (RU.respawnFoes > 0 && !e.kid) e.backT = RU.respawnFoes; } return; }
     if (e.hurtT > 0) e.hurtT -= dt;
     e.s.blink = e.hurtT > 0 && Math.floor(e.hurtT * 20) % 2 === 0;
     e.s.frozen = frozenT > 0;
     if (frozenT > 0) { e.px = e.x; e.py = e.y; return; }
-    const P = e.p, sp = clamp(+P.speed || 0, 0, 3000), mv = P.move || 'patrol';
+    const P = e.p, sp = clamp(+P.speed || 0, 0, 3000) * (RU.enemySpeed > 0 ? RU.enemySpeed : 1) * (e.s.rage ? 1.5 : 1), mv = P.move || 'patrol';
     if (mv === 'turret') {
       const near = Math.hypot(player.x - e.x, player.y - e.y) < 2600 && !player.gone && !player.ghost;
       if (P.aim !== false && near) { e.s.aimA = Math.atan2(player.y - e.y, (player.x - e.x)) ; e.s.facing = 1; } else { e.s.aimA = e.dir > 0 ? 0 : Math.PI; e.s.facing = 1; }
@@ -404,6 +463,7 @@ function createGame(host, projectIn, opts) {
   }
   function killEnemy(e) {
     e.dying = 0.25; e.hp = 0; sfx('stomp'); freeze = Math.max(freeze, 0.04);
+    kills++; if (+player.p.vampire > 0 && kills % Math.round(player.p.vampire) === 0 && lives < 9) { lives++; pop(player.x, player.y - 120, '+1 heart', '#ff8da3'); }
     burst(e.x, e.y, e.o.color, 10, 600);
     if (e.p.split && !e.kid && e.w > 60) for (const d of [-1, 1]) { const o = JSON.parse(JSON.stringify(e.o)); o.id = uid(); o.w = Math.round(e.w * 0.66); o.h = Math.round(e.h * 0.66); o.x = e.x + d * e.hw * 0.6; o.y = e.y; o.flip = d < 0; const k = makeEnt(o); k.kid = true; k.vy = -900; k.hp = 1; spawnQ.push(k); }
   }
@@ -428,7 +488,22 @@ function createGame(host, projectIn, opts) {
   }
 
   /* ---------- what happens when the player touches things ---------- */
-  function finishLevel(x, y) { ending = 1.1; endKind = sceneIx >= project.scenes.length - 1 ? 'won' : 'done'; audio.stopMusic(); sfx('win'); burst(x, y, project.accent, 26, 900); burst(player.x, player.y, '#ffffff', 12, 700); addScore(100, x, y); }
+  function finishLevel(x, y) {
+    ending = 1.1; endKind = sceneIx >= project.scenes.length - 1 ? 'won' : 'done'; audio.stopMusic(); sfx('win'); burst(x, y, project.accent, 26, 900); burst(player.x, player.y, '#ffffff', 12, 700); addScore(100, x, y);
+    if (RU.par > 0 && levelTime <= RU.par) { addScore(500); pop(player.x, player.y - 200, 'Under par +500', '#ffd23f'); }
+    if (RU.bonusAll && coinsTotal > 0 && coinsGot >= coinsTotal) { addScore(300); pop(player.x, player.y - 270, 'Perfect +300', '#7be3ff'); }
+    if (RU.bonusNoHit && hits === 0) { addScore(300); pop(player.x, player.y - 340, 'No hits +300', '#57c27a'); }
+  }
+  function rulesStep(dt) {
+    const p = player;
+    for (let i = bombs.length - 1; i >= 0; i--) { const b = bombs[i]; b.t -= dt; if (b.t <= 0) { bombs.splice(i, 1); if (b.e) b.e.alive = false; explode(b.x, b.y, 340, !!b.e); } }
+    if (RU.survive > 0 && levelTime >= RU.survive) return finishLevel(p.x, p.y);
+    if (RU.goalScore > 0 && score - score0 >= RU.goalScore) return finishLevel(p.x, p.y);
+    if (RU.goalCoins > 0 && coinsGot >= RU.goalCoins) return finishLevel(p.x, p.y);
+    if (RU.clearFoes && foes0 > 0 && !ents.some(e => e.alive && e.role === 'enemy')) return finishLevel(p.x, p.y);
+    if (RU.hunger > 0) { hungerT += dt; if (hungerT >= RU.hunger) { hungerT = 0; say('Hungry! Collect something'); hurt(false, p.x - p.facing * 50, p.y); } }
+    if (RU.rise > 0 && side) { if (tLevel > 2) riseY -= RU.rise * dt; if (p.y + p.hoy + p.hh > riseY + 20) { hurt(true, p.x); riseY = Math.max(riseY, respawn.y + 1000); } }
+  }
   function touches(dt) {
     const p = player;
     /* switches and gates work even when nobody is near */
@@ -467,7 +542,7 @@ function createGame(host, projectIn, opts) {
         if (!hazardOn(e)) continue;
       }
       if (!ovl(p, e)) continue;
-      if (r === 'coin') { e.alive = false; coinsGot++; coinPop = 0.25; addScore(Math.round(+e.p.points || 0), e.x, e.y - 30); sfx('coin'); burst(e.x, e.y, e.o.color, 6, 420); }
+      if (r === 'coin') { e.alive = false; coinsGot++; coinPop = 0.25; hungerT = 0; if (RU.heartEvery > 0 && coinsGot % Math.round(RU.heartEvery) === 0 && lives < 9) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); } addScore(Math.round(+e.p.points || 0), e.x, e.y - 30); sfx('coin'); burst(e.x, e.y, e.o.color, 6, 420); }
       else if (r === 'life') { e.alive = false; lives = Math.min(9, lives + 1); sfx('life'); burst(e.x, e.y, e.o.color, 8, 420); pop(e.x, e.y - 30, '+1 heart', '#ff8da3'); }
       else if (r === 'key') { e.alive = false; keys++; sfx('key'); burst(e.x, e.y, e.o.color, 8, 420); }
       else if (r === 'powerup') {
@@ -481,10 +556,10 @@ function createGame(host, projectIn, opts) {
       else if (r === 'enemy') {
         if (p.starT > 0) { killEnemy(e); addScore(50, e.x, e.y); continue; }
         if (p.dashT > 0) { if (hitEnemy(e, 1) && e.dying > 0) addScore(50, e.x, e.y); continue; }
-        const stomp = side && e.p.stomp !== false && p.vy > 100 && p.py + p.hoy + p.hh <= e.y + e.hoy - e.hh + e.hh * 0.9;
-        if (stomp) { if (hitEnemy(e, p.pounding ? 2 : 1) && e.dying > 0) { p.combo++; addScore(50 * Math.min(8, p.combo), e.x, e.y - e.hh); if (p.combo > 1) pop(p.x, p.y - 120, 'Combo ×' + p.combo, '#7be3ff'); } p.vy = -jumpV().v0 * (input.jumpHeld ? 0.85 : 0.6); p.jumping = false; p.grounded = false; p.pounding = false; p.airDash = true; }
+        const stomp = side && (e.p.stomp !== false || has('heavyBoots')) && p.vy > 100 && p.py + p.hoy + p.hh <= e.y + e.hoy - e.hh + e.hh * 0.9;
+        if (stomp) { if (hitEnemy(e, (p.pounding ? 2 : 1) * Math.max(1, Math.round(+p.p.power || 1))) && e.dying > 0) { p.combo++; addScore(50 * Math.min(8, p.combo), e.x, e.y - e.hh); if (p.combo > 1) pop(p.x, p.y - 120, 'Combo ×' + p.combo, '#7be3ff'); } p.vy = -jumpV().v0 * (input.jumpHeld ? 0.85 : 0.6); p.jumping = false; p.grounded = false; p.pounding = false; p.airDash = true; }
         else if (frozenT > 0) continue;
-        else hurt(false, e.x, e.y);
+        else { if (has('thorns')) hitEnemy(e, 1); hurt(false, e.x, e.y, 1); }
       } else if (r === 'spring') {
         if (!side || p.vy >= 0 || e.p.radial || (e.o.rot || 0) % 360 !== 0) {
           if (e.cd > 0) continue;
@@ -513,18 +588,36 @@ function createGame(host, projectIn, opts) {
   }
   function stepShots(dt) {
     for (let i = shots.length - 1; i >= 0; i--) {
-      const s = shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      const s = shots[i], p = player;
+      if (s.lob) s.vy += 2600 * dt;
+      if (s.home) { let best = null, bd = 1000; for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0)) { const d = Math.hypot(e.x - s.x, e.y - s.y); if (d < bd) { bd = d; best = e; } } if (best) { const k = Math.min(1, 9 * dt); s.vx += ((best.x - s.x) / bd * 2500 - s.vx) * k; s.vy += ((best.y - s.y) / bd * 2500 - s.vy) * k; } }
+      if (s.boom > 0) { s.boom -= dt; if (s.boom <= 0) s.back = true; }
+      if (s.back) { const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1; s.vx = dx / d * 2500; s.vy = dy / d * 2500; if (d < 90) s.life = 0; }
+      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
       let dead = s.life <= 0;
-      if (!dead) for (const b of solids) if (blocks(b) && b.role !== 'valve' && s.x > b.x - b.hw && s.x < b.x + b.hw && s.y > b.y - b.hh && s.y < b.y + b.hh) { if (b.role === 'breakable') breakBlock(b); dead = true; break; }
-      if (!dead) for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && Math.abs(s.x - e.x) < e.hw + 16 && Math.abs(s.y - e.y - e.hoy) < e.hh + 16) { if (hitEnemy(e, 1) && e.dying > 0) addScore(50, e.x, e.y); dead = true; break; }
+      if (!dead && !s.back) for (const b of solids) if (blocks(b) && b.role !== 'valve' && s.x > b.x - b.hw && s.x < b.x + b.hw && s.y > b.y - b.hh && s.y < b.y + b.hh) {
+        if (b.role === 'breakable' && !b.p.tough) { breakBlock(b); dead = true; }
+        else if (b.role === 'crate' && b.p.tnt && !b.lit) { b.lit = true; bombs.push({ x: b.x, y: b.y, t: 0.05, e: b }); dead = true; }
+        else if (s.bounce > 0) { s.bounce--; const ox = s.x - s.vx * dt; if (ox <= b.x - b.hw || ox >= b.x + b.hw) s.vx = -s.vx; else s.vy = -s.vy; s.x += s.vx * dt; s.y += s.vy * dt; }
+        else dead = true;
+        break;
+      }
+      if (!dead) for (const e of ents) if (e.alive && (e.role === 'enemy' || (e.role === 'switch' && e.p.mode === 'shot')) && !(e.dying > 0) && Math.abs(s.x - e.x) < e.hw + 16 && Math.abs(s.y - e.y - e.hoy) < e.hh + 16) {
+        if (s.seen.indexOf(e) >= 0) continue;
+        if (e.role === 'switch') { e.shotOn = !e.shotOn; sfx('switch'); dead = true; break; }
+        const front = e.p.shieldFront && Math.sign(s.vx) === -e.dir;
+        if (e.p.armored || front) { sfx('tick'); burst(s.x, s.y, '#c9d1d9', 4, 300); dead = true; break; }
+        if (hitEnemy(e, s.dmg || 1) && e.dying > 0) addScore(50, e.x, e.y);
+        if (s.pierce) s.seen.push(e); else { dead = true; break; }
+      }
       if (dead) { burst(s.x, s.y, '#fff3b0', 3, 240); shots.splice(i, 1); }
     }
     for (let i = ebul.length - 1; i >= 0; i--) {
-      const s = ebul[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      const s = ebul[i], ts = slowT > 0 ? 0.4 : 1; if (s.g) s.vy += s.g * dt * ts; s.x += s.vx * dt * ts; s.y += s.vy * dt * ts; s.life -= dt * ts;
       let dead = s.life <= 0;
       if (!dead) for (const b of solids) if (blocks(b) && b.role !== 'valve' && s.x > b.x - b.hw && s.x < b.x + b.hw && s.y > b.y - b.hh && s.y < b.y + b.hh) { dead = true; break; }
       const p = player;
-      if (!dead && !p.gone && !p.ghost && Math.abs(s.x - p.x) < p.hw + 14 && Math.abs(s.y - p.y - p.hoy) < p.hh + 14) { hurt(false, s.x - s.vx, s.y - s.vy); dead = true; }
+      if (!dead && !p.gone && !p.ghost && Math.abs(s.x - p.x) < p.hw + 14 && Math.abs(s.y - p.y - p.hoy) < p.hh + 14) { hurt(false, s.x - s.vx, s.y - s.vy, 1); dead = true; }
       if (dead) { burst(s.x, s.y, '#ff7a7a', 4, 260); ebul.splice(i, 1); }
     }
   }
@@ -554,9 +647,10 @@ function createGame(host, projectIn, opts) {
     if (scene.scroll > 0 && side && !ending) scrollX = clamp(scrollX + scene.scroll * dt, 0, Math.max(0, scene.w - vw));
     if (!ending || endKind === 'over') stepPlayer(dt);
     else { player.px = player.x; player.py = player.y; }
+    if (slowT > 0) slowT -= dt;
     for (const e of ents) {
-      if (!e.alive) continue;
-      if (e.role === 'enemy') stepEnemy(e, dt);
+      if (!e.alive) { if (e.backT > 0 && (e.backT -= dt) <= 0) { e.alive = true; e.dying = 0; e.hp = Math.round(clamp(+e.p.hp || 1, 1, 50)); e.x = e.px = e.bx; e.y = e.py = e.by; e.vy = 0; e.s.sy = 1; burst(e.x, e.y, e.o.color, 8, 300); } continue; }
+      if (e.role === 'enemy') stepEnemy(e, dt * (slowT > 0 ? 0.4 : 1));
       else if (e.role === 'spawner') stepSpawner(e, dt);
       if (e.s.squash > 0) e.s.squash = Math.max(0, e.s.squash - dt * 5);
       if (e.cd > 0) e.cd -= dt;
@@ -564,6 +658,7 @@ function createGame(host, projectIn, opts) {
       if (e.kid && e.vy < 0 && e.role === 'enemy' && (e.p.move === 'still' || e.p.move === 'fly')) { e.y += e.vy * dt; e.vy += 3000 * dt; e.by = e.y; }
     }
     if (!ending) touches(dt);
+    if (!ending && !player.gone) rulesStep(dt);
     stepShots(dt);
     if (spawnQ.length) { for (const e of spawnQ) ents.push(e); spawnQ = []; index(); }
     for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
@@ -610,6 +705,7 @@ function createGame(host, projectIn, opts) {
     camY = snap ? ty : lerp(camY, ty, 1 - Math.exp(-dt * 6));
     if (scene.scroll > 0 && side) camX = scrollX;
     camX = scene.w > vw ? clamp(camX, 0, scene.w - vw) : (scene.w - vw) / 2;
+    if (RU.noBack && side) camX = Math.max(camX, Math.min(backX, Math.max(0, scene.w - vw)));
     camY = scene.h > vh ? clamp(camY, 0, scene.h - vh) : (scene.h - vh) / 2;
   }
 
@@ -707,6 +803,8 @@ function createGame(host, projectIn, opts) {
     if (player.ghost) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 6; c.strokeRect(lerp(player.px, player.x, a) - 30, lerp(player.py, player.y, a) - 30, 60, 60); }
     for (const s of shots) { c.fillStyle = '#fff3b0'; c.fillRect(s.x - 22, s.y - 9, 44, 18); c.fillStyle = '#ffb13b'; c.fillRect(s.x - 22 - Math.sign(s.vx || 1) * 16, s.y - 5, 16, 10); }
     for (const s of ebul) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(s.x, s.y, 18, 0, TAU); c.fill(); c.fillStyle = '#ffd0d0'; c.beginPath(); c.arc(s.x - 4, s.y - 4, 8, 0, TAU); c.fill(); }
+    for (const b of bombs) { if (b.e) continue; c.fillStyle = '#17181a'; c.beginPath(); c.arc(b.x, b.y, 30, 0, TAU); c.fill(); c.fillStyle = Math.floor(b.t * 10) % 2 ? '#ffb13b' : '#ff4d4d'; c.beginPath(); c.arc(b.x + 18, b.y - 30, 9, 0, TAU); c.fill(); }
+    if (RU.rise > 0 && side) { c.fillStyle = '#e5471f'; c.fillRect(camX - 50, riseY, vw + 100, scene.h - riseY + 900); c.fillStyle = '#ffb13b'; for (let x = Math.floor(camX / 160) * 160; x < camX + vw + 160; x += 160) { c.beginPath(); c.arc(x + 80, riseY + Math.sin(tGame * 3 + x) * 8, 60, Math.PI, 0); c.fill(); } }
     for (const q of parts) { c.globalAlpha = clamp(q.life / q.max * 1.4, 0, 1); c.fillStyle = q.col; c.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     c.globalAlpha = 1;
     for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d <= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), 0); drawEnt(e, a); c.restore(); }
@@ -764,6 +862,8 @@ function createGame(host, projectIn, opts) {
     const p = player, chips = [[p.shield ? 1 : 0, 'Shield', '#3f9bff', 1], [p.starT, 'Star', '#ffd23f', 8], [p.speedT, 'Speed', '#ff8a3c', 8], [p.magnetT, 'Magnet', '#e5372b', 10], [p.featherT, 'High jump', '#7be3ff', 10], [p.blasterT, 'Blaster', '#57c27a', 12], [p.jetT, 'Jet', '#c9d1d9', 6], [frozenT, 'Freeze', '#35c3e8', 6], [doubleT, '×2', '#e85fd0', 15]];
     for (const ch of chips) { if (!(ch[0] > 0)) continue; c.fillStyle = 'rgba(12,13,16,.8)'; c.fillRect(74, y - 30, 330, 60); c.fillStyle = ch[2]; c.fillRect(74, y - 30, 10, 60); c.fillRect(84, y + 22, 320 * clamp(ch[0] / ch[3], 0, 1), 8); c.font = '700 40px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText(ch[1], 102, y - 4); y += 74; }
     text(String(score).padStart(5, '0'), VW - 190, 110, 76, 'right');
+    { let hy = 290; if (jumpsLeft >= 0) { text('Jumps ' + jumpsLeft, VW - 190, hy, 50, 'right', '#7be3ff', 700); hy += 70; } if (RU.ammo > 0) { text('Shots ' + ammo, VW - 190, hy, 50, 'right', '#ffd27a', 700); hy += 70; } if (RU.goalCoins > 0) { text('Collect ' + RU.goalCoins, VW - 190, hy, 50, 'right', '#ffc93c', 700); hy += 70; } if (RU.goalScore > 0) { text('Reach ' + RU.goalScore, VW - 190, hy, 50, 'right', '#ffc93c', 700); hy += 70; }
+      if (RU.survive > 0) text('Hold on ' + fmtTime(Math.max(0, RU.survive - levelTime)), VW / 2, 200, 60, 'center', '#ffe08a', 800); }
     if (scene.timeLimit > 0) { const low = timeLeft < 10; text(fmtTime(Math.max(0, timeLeft)), VW - 190, 200, low ? 70 + Math.sin(tGame * 12) * 6 : 58, 'right', low ? '#ff6a5c' : '#ffe08a', 800); }
     else text(fmtTime(levelTime), VW - 190, 196, 50, 'right', '#d2cfc8', 600);
     if (banner > 0 && !ending) {
@@ -913,6 +1013,7 @@ function createGame(host, projectIn, opts) {
     input.x = Math.abs(x) < 0.3 ? 0 : clamp(x, -1, 1); input.y = Math.abs(y) < 0.3 ? 0 : clamp(y, -1, 1);
     if (side) input.x = input.x ? Math.sign(input.x) : 0;
     const onLad = side && player && player.climb;
+    input.dashHeld = held.has('ShiftLeft') || held.has('ShiftRight') || !!pad.dash;
     input.jumpHeld = (onLad ? held.has('Space') || held.has('KeyZ') : JUMP.some(k => held.has(k))) || touch.jump || pad.jump;
   }
   /* Controller. Every connected pad is read together, so an idle second device never blocks the one in your hands.
@@ -1044,7 +1145,7 @@ function createGame(host, projectIn, opts) {
       if (withEnts) return { ents: ents.map(e => ({ role: e.role, a: e.o.a, id: e.o.id, x: e.x, y: e.y, hw: e.hw, hh: e.hh, hoy: e.hoy, alive: e.alive && !(e.dying > 0) && !e.open && !(e.gone > 0), moving: !!e.m || e.role === 'crate', open: !!e.open, on: !!e.on, off: !!e.s.off, timed: e.role === 'hazard' && +e.p.on > 0 && +e.p.off > 0, hp: e.hp, surface: e.p.surface, ch: e.p.channel })) };
       const p = player || {};
       return { state: state, screen: screen, level: sceneIx, score: score, lives: lives, coins: coinsGot, coinsTotal: coinsTotal, keys: keys, x: p.x || 0, y: p.y || 0, vx: p.vx || 0, vy: p.vy || 0, grounded: !!p.grounded, w: cv.width, h: cv.height, fps: fps, ending: ending, camX: camX, camY: camY,
-        climb: !!p.climb, inWater: !!p.inWater, dashT: p.dashT || 0, sliding: !!p.sliding, shield: !!p.shield, starT: p.starT || 0, speedT: p.speedT || 0, timeLeft: timeLeft, chan: Object.keys(chanOn).join(''), bullets: ebul.length, frozen: frozenT > 0, parts: parts.length, vw: vw, zoom: zoom };
+        climb: !!p.climb, inWater: !!p.inWater, dashT: p.dashT || 0, sliding: !!p.sliding, shield: !!p.shield, starT: p.starT || 0, speedT: p.speedT || 0, timeLeft: timeLeft, chan: Object.keys(chanOn).join(''), shots: shots.length, shot: shots[0] ? { x: shots[0].x, y: shots[0].y, vx: shots[0].vx, vy: shots[0].vy } : null, facing: p.facing, jumpsLeft: jumpsLeft, ammo: ammo, armor: p.armorLeft, air: p.airJumps, buff: Object.assign({}, p.buff), riseY: riseY, kills: kills, hits: hits, bombs: bombs.length, eb: ebul.slice(0, 8).map(b => ({ vx: b.vx, vy: b.vy })), bullets: ebul.length, frozen: frozenT > 0, parts: parts.length, vw: vw, zoom: zoom };
     },
     advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); while (n-- > 0 && state === 'play') step(STEP); updateCamera(0, true); if (!quiet) render(1); },
     press: function (what) { if (what === 'jump') pressJump(); else if (what === 'fire') fire(); else if (what === 'dash') { if (player) player.wantDash = true; } else if (what === 'pause') pause(); else act(what); },

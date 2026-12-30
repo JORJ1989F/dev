@@ -82,7 +82,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: SONGS[s.music] ? s.music : 'none',
       weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.5, 2),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 4000) : []).map(o => normObject(o, out.assets))
     });
   }

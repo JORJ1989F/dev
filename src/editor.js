@@ -635,6 +635,7 @@ function refreshLevels() {
     s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),
     s.gravity === false ? [] : field('lv-scroll', 'Auto-scroll', h('span', { class: 'two' }, numIn('lv-scroll', s.scroll || 0, function (v) { set('scroll', Math.round(v)); }, { min: 0, max: 2000, step: 20 }), h('span', { class: 'note', text: 'px/s, 0 = off' })))),
     h('p', { class: 'note', text: 'One screen is 3840 × 2160 stage pixels. This level is ' + s.w + ' × ' + s.h + '. The dashed amber frame shows what the player sees first.' })));
+  if (typeof rulesSection === 'function') p.appendChild(rulesSection(s));
 }
 function addLevel() { const s = scene('Level ' + (project.scenes.length + 1), 32, 18, S().bg, S().gravity, 'none', [blk(S().gravity === false ? 't-metal' : 't-grass', 0, 16, 32, 2), sit('lv-flag', 29, 15), sit('hero-bot', 2, 15)]); project.scenes.splice(sceneIx + 1, 0, G.normProject({ scenes: [s] }).scenes[0]); sceneIx++; sel.clear(); commit(); refreshAll(); frameStart(); }
 function copyLevel() { const c = JSON.parse(JSON.stringify(S())); c.id = G.uid(); c.name = c.name + ' copy'; c.objects.forEach(o => { o.id = G.uid(); }); project.scenes.splice(sceneIx + 1, 0, c); sceneIx++; sel.clear(); commit(); refreshAll(); }
