@@ -77,7 +77,7 @@ function genTrack(o) {
   objs.push(G.makeObject('lv-sign', (s[0] - 1.4) * T, (s[1] - 1.4) * T, { w: 90, h: 100, p: { text: o.sign || 'Up drives, Left and Right steer, Down brakes. Take the numbers in order.' } }));
   objs.push(G.makeObject('lv-portal', e[0] * T, e[1] * T, { p: { needAll: true } }));
   const d = [way[1][0] - s[0], way[1][1] - s[1]];
-  objs.push(G.makeObject(o.hero || 'hero-car', s[0] * T, s[1] * T, tdHero(false, o.speed || 900, Object.assign({ car: true, startAngle: Math.round(Math.atan2(d[1], d[0]) * 180 / Math.PI) }, o.heroX))));
+  objs.push(G.makeObject(o.hero || 'hero-racekart', s[0] * T, s[1] * T, tdHero(false, o.speed || 900, Object.assign({ car: true, startAngle: Math.round(Math.atan2(d[1], d[0]) * 180 / Math.PI) }, o.heroX))));
   const sc = tdScene(o.name || th.name + ' circuit', Math.max(W, 32) * 1, Math.max(H, 18) * 1, th, objs, Object.assign({ timeLimit: o.time == null ? 30 + best.length * 5 : o.time, zoom: o.zoom || 1 }, o.rules));
   return { scene: sc, bot: { car: true, way: way.slice(1), max: 60 + way.length * 5 } };
 }
@@ -97,9 +97,9 @@ const DEMOS3 = [
     L: [trick('playroom', 'Under the Bed', 'tiny springy tiny'), trick('playroom', 'Toy Shelf', 'giant tiny bouncer'), trick('breakfast', 'Table Top', 'tiny giant springy brambles tiny')] },
 
   { id: 'grandprix', name: 'Toy Grand Prix', kind: 'Drive', lives: 5, accent: '#e5372b', blurb: 'Steer a real little car round a taped-out track. Take the numbers in order.',
-    L: [track('toytrack', 5, 3, 'Practice Lap', { hero: 'hero-kart', slick: 0 }), track('toytrack', 7, 3, 'Carpet Circuit', { hero: 'hero-kart', slick: 0.3 }), track('party', 7, 4, 'Night Race', { hero: 'hero-kart', slick: 0.4 })] },
+    L: [track('toytrack', 5, 3, 'Practice Lap', { hero: 'hero-racekart', slick: 0 }), track('toytrack', 7, 3, 'Carpet Circuit', { hero: 'hero-racekart', slick: 0.3 }), track('party', 7, 4, 'Night Race', { hero: 'hero-racekart', slick: 0.4 })] },
   { id: 'buggy', name: 'Moon Buggy Rally', kind: 'Drive', lives: 5, accent: '#a39dac', blurb: 'A slower, heavier ride between the craters.', sign: 'Up drives, Left and Right steer. The clock pays 10 points a second.',
-    L: [track('moontrack', 5, 3, 'Crater Loop', { hero: 'hero-tank', speed: 700, slick: 0, rules: { rules: { timeBonus: 10 } } }), track('moontrack', 7, 4, 'Dark Side', { hero: 'hero-tank', speed: 720, slick: 0, foes: 1, rules: { dark: true, rules: { timeBonus: 10 } } }), track('moontrack', 8, 4, 'Long Haul', { hero: 'hero-tank', speed: 760, slick: 0.2, foes: 1, rules: { rules: { timeBonus: 10 } } })] },
+    L: [track('moontrack', 5, 3, 'Crater Loop', { hero: 'hero-rover', speed: 700, slick: 0, rules: { rules: { timeBonus: 10 } } }), track('moontrack', 7, 4, 'Dark Side', { hero: 'hero-rover', speed: 720, slick: 0, foes: 1, rules: { dark: true, rules: { timeBonus: 10 } }, heroX: { lamp: 2.4 } }), track('moontrack', 8, 4, 'Long Haul', { hero: 'hero-rover', speed: 760, slick: 0.2, foes: 1, rules: { rules: { timeBonus: 10 } } })] },
   { id: 'icedrift', name: 'Ice Drift', kind: 'Drive', lives: 5, accent: '#5aa9d6', blurb: 'The whole track is slippery. Turn early and let it slide.', sign: 'Ice everywhere: ease off before the corners.',
     L: [track('icetrack', 5, 3, 'Frozen Pond', { hero: 'hero-car', speed: 620, slick: 1 }), track('icetrack', 6, 4, 'Black Ice', { hero: 'hero-car', speed: 640, slick: 1 }), track('icetrack', 8, 4, 'Spring Thaw', { hero: 'hero-car', speed: 700, slick: 0.6 })] },
 

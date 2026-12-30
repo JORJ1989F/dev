@@ -32,6 +32,25 @@ const HERO5 = [
 ];
 for (const a of HERO5) { ART[a[0]] = hero3(a[4], a[5], a[6]); add(a[0], a[1], 'Heroes', 92, 124, 'player', a[2], a[3]); }
 
+/* two vehicles drawn from above, for the race tracks: they point to the right and turn with the wheel */
+const topWheel = (c, x, y, w, h) => Rf(c, x - w / 2, y - h / 2, w, h, h * 0.3, '#22242c', '#0c0d10', 3);
+ART['hero-racekart'] = function (c, w, h, o) {
+  for (const x of [-0.28, 0.27]) for (const y of [-0.42, 0.42]) topWheel(c, x * w, y * h, w * 0.2, h * 0.22);
+  Pf(c, [-w * 0.46, -h * 0.26, -w * 0.12, -h * 0.34, w * 0.2, -h * 0.2, w * 0.48, -h * 0.14, w * 0.48, h * 0.14, w * 0.2, h * 0.2, -w * 0.12, h * 0.34, -w * 0.46, h * 0.26], o.color, dk(o.color), 5);
+  Rf(c, w * 0.38, -h * 0.4, w * 0.1, h * 0.8, 5, o.color2, dk(o.color2), 4); Rf(c, -w * 0.5, -h * 0.36, w * 0.08, h * 0.72, 4, o.color2, dk(o.color2), 4);
+  Rf(c, -w * 0.26, -h * 0.2, w * 0.3, h * 0.4, 8, '#2b2f38', '#0c0d10', 4); line(c, w * 0.08, -h * 0.13, w * 0.08, h * 0.13, '#c9d1d9', 6);
+  Ef(c, -w * 0.1, 0, h * 0.2, h * 0.2, '#fdfbf2', '#8a8d93', 4); Rf(c, -w * 0.05, -h * 0.14, w * 0.06, h * 0.28, 4, '#35c3e8', '#1f5a78', 3); Rf(c, -w * 0.2, -h * 0.035, w * 0.13, h * 0.07, 2, o.color);
+  Rf(c, w * 0.18, -h * 0.05, w * 0.18, h * 0.1, 2, '#ffffff');
+};
+add('hero-racekart', 'Race kart', 'Heroes', 170, 110, 'player', '#e5372b', '#ffd23f', { steer: 1 });
+ART['hero-rover'] = function (c, w, h, o) {
+  for (const x of [-0.34, 0, 0.34]) for (const y of [-0.42, 0.42]) { topWheel(c, x * w, y * h, w * 0.2, h * 0.22); for (let i = -1; i <= 1; i++) line(c, x * w + i * w * 0.05, y * h - h * 0.08, x * w + i * w * 0.05, y * h + h * 0.08, '#6f7c8f', 3); }
+  Rf(c, -w * 0.46, -h * 0.27, w * 0.92, h * 0.54, 10, o.color, dk(o.color), 5); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) Rf(c, -w * 0.42 + i * w * 0.1, -h * 0.2 + j * h * 0.21, w * 0.085, h * 0.18, 1, '#2f4a9a', '#8f98a3', 2);
+  Rf(c, -w * 0.06, -h * 0.2, w * 0.2, h * 0.4, 8, o.color2, dk(o.color2), 4); Ef(c, w * 0.05, 0, h * 0.16, h * 0.16, '#ffffff', '#6f7c8f', 4); Ef(c, w * 0.08, 0, h * 0.1, h * 0.11, '#ffb13b', '#8a5a10', 3);
+  Ef(c, w * 0.3, -h * 0.02, h * 0.17, h * 0.17, '#c9d1d9', '#6f7c8f', 4); Ef(c, w * 0.3, -h * 0.02, h * 0.05, h * 0.05, '#e5372b'); for (const y of [-0.2, 0.2]) Ef(c, w * 0.45, y * h, 6, 7, '#ffe08a', '#8a6a10', 2);
+};
+add('hero-rover', 'Moon rover', 'Heroes', 180, 120, 'player', '#dfe6ee', '#e8a84a', { steer: 1 });
+
 const MOBS3 = [
   ['en-gecko', 'Wall gecko', 120, 80, '#7bd66a', '#ffd23f', { legs: 4, bw: 0.8, bh: 0.52, tail: 2, eyes: 'slit', spikes: 4 }, { move: 'crawl', speed: 240, stomp: true, hp: 1 }], ['en-tick', 'Ceiling tick', 90, 80, '#8a3a4a', '#ff8a9a', { legs: 6, bw: 0.76, bh: 0.6, angry: 1, mouth: 'fang' }, { move: 'crawl', speed: 160, stomp: true, hp: 2 }],
   ['en-flea', 'Leaper', 90, 90, '#6b5a9a', '#c8a8ff', { legs: 4, bw: 0.66, bh: 0.6, ant: 1, angry: 1 }, { move: 'leap', speed: 420, stomp: true, hp: 1 }], ['en-panther', 'Pouncing cat', 160, 110, '#3a3f5a', '#ffd23f', { legs: 4, bw: 0.8, bh: 0.52, ears: 2, tail: 2, eyes: 'slit', mouth: 'fang' }, { move: 'leap', speed: 560, stomp: true, hp: 2, range: 1300 }],
@@ -64,7 +83,7 @@ Object.assign(GND, {
   zigzag(c, w, h, S, l, d, c2) { for (let j = 0; j * S * 0.5 < h + S; j++) { c.beginPath(); for (let i = 0; i * S * 0.5 < w + S; i++) c[i ? 'lineTo' : 'moveTo'](i * S * 0.5, j * S * 0.5 + (i % 2 ? S * 0.3 : 0)); fs(c, null, [l, c2, d][j % 3], S * 0.2); } },
   polka(c, w, h, S, l, d, c2) { for (let j = 0; j * S * 0.7 < h + S; j++) for (let i = 0; i * S < w + S; i++) Ef(c, i * S + (j % 2 ? S / 2 : 0), j * S * 0.7 + S * 0.3, S * 0.2, S * 0.2, c2); },
   tartan(c, w, h, S, l, d, c2) { for (let i = 0; i * S < w; i++) { c.fillStyle = 'rgba(12,13,16,.28)'; c.fillRect(i * S, 0, S * 0.4, h); c.fillStyle = c2; c.fillRect(i * S + S * 0.66, 0, 6, h); } for (let j = 0; j * S < h; j++) { c.fillStyle = 'rgba(12,13,16,.28)'; c.fillRect(0, j * S, w, S * 0.4); c.fillStyle = c2; c.fillRect(0, j * S + S * 0.66, w, 6); } },
-  stripes(c, w, h, S, l, d, c2) { for (let i = 0; i * S < w + S; i++) { c.fillStyle = i % 2 ? c2 : l; c.fillRect(i * S * 0.6, 0, S * 0.6, h); } c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, 0, w, 8); },
+  stripes(c, w, h, S, l, d, c2) { for (let i = 0; i * S * 0.6 < w + S; i++) { c.fillStyle = i % 2 ? c2 : l; c.fillRect(i * S * 0.6, 0, S * 0.6, h); } c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(0, 0, w, 8); },
   waffle(c, w, h, S, l, d) { for (let j = 0; j * S * 0.6 < h; j++) for (let i = 0; i * S * 0.6 < w; i++) { Rf(c, i * S * 0.6 + 5, j * S * 0.6 + 5, S * 0.6 - 10, S * 0.6 - 10, 5, d); Rf(c, i * S * 0.6 + 5, j * S * 0.6 + 5, S * 0.6 - 10, 6, 3, SHD); } },
   pancakes(c, w, h, S, l, d, c2) { for (let j = 0; j * 30 < h; j++) { Rf(c, -8, j * 30 + 8, w + 16, 26, 12, j % 2 ? l : d, SHD, 4); } Rf(c, 0, 0, w, 14, 6, c2); for (let i = 0; i * S < w; i++) Rf(c, i * S + S * 0.3, 0, 18, 26 + hash(i, 2) * 26, 9, c2); },
   sprinkles(c, w, h, S, l, d, c2) { c.fillStyle = l; c.fillRect(0, 0, w, 30); for (let i = 0; i * S < w; i++) Ef(c, i * S + S / 2, 30, S * 0.5, 14 + hash(i, 1) * 10, l); for (let i = 0; i < w * h / 900; i++) { c.save(); c.translate(hash(i, 3) * w, hash(3, i) * h); c.rotate(hash(i, 5) * 6); Rf(c, -8, -3, 16, 6, 3, RAINBOW[i % 6]); c.restore(); } },
