@@ -235,7 +235,7 @@ function genLevel(o) {
   const th = THEMES[o.theme] || THEMES.meadow, R = rngOf(o.seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = l => l[Math.floor(R() * l.length)];
   const cols = Math.round(clamp(o.screens, 2, 12) * 32), hard = o.diff === 'hard' ? 1 : o.diff === 'easy' ? -1 : 0, objs = [], deco = [], top = [];
   const hero = o.hero || 'hero-bot', COIN = th.coin || 'it-coin', GEM = th.gem || 'it-gem';
-  const grounded = id => SIT.has(id) || (NEWIDS.has(id) && (G.CAT_BY_ID[id].role === 'enemy' ? !/fly|swoop|chase|dive|circle|sine|rise|rain|updown|blink|shy|bounce|bomber/.test(G.CAT_BY_ID[id].p.move) : !!G.CAT_BY_ID[id].sit));
+  const grounded = id => SIT.has(id) || (NEWIDS.has(id) && (G.CAT_BY_ID[id].role === 'enemy' ? !/fly|swoop|chase|dive|circle|sine|rise|rain|updown|blink|shy|bounce|bomber|stalk/.test(G.CAT_BY_ID[id].p.move) : !!G.CAT_BY_ID[id].sit));
   let x = 0, row = 16, lastCheck = 0, n = 0, decoEnd = -9;
   const flat = function (len, safe) {
     objs.push(blk(th.ground, x, row, len, 18 - row + 1));

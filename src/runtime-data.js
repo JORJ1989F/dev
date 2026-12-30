@@ -23,7 +23,7 @@ function plain(src, max) {              // keep only simple values from loaded d
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
     else if (typeof v === 'string') out[k] = v.slice(0, 300);
-    if (++n >= (max || 16)) break;
+    if (++n >= (max || 240)) break;
   }
   return out;
 }

@@ -108,3 +108,41 @@ FIELDS.hazard.splice(2, 0, { k: 'follow', l: 'Follows', min: 0, max: 1500, step:
 FIELDS.goal.push({ k: 'toLevel', l: 'Leads to level', min: 0, max: 60, u: '0 = the next one' });
 FIELDS.gate.push({ k: 'all', l: 'Needs every switch on its channel', t: 'check' });
 FIELDS.teleport.splice(1, 0, { k: 'random', l: 'Goes to a random partner', t: 'check' });
+
+/* ---------- version 3.4: another seventy options ---------- */
+FIELDS.player.push({ t: 'head', l: 'New moves' },
+  { k: 'ledgeGrab', l: 'Grabs ledges (jump climbs, Down lets go)', t: 'check' }, { k: 'wallStick', l: 'Sticks to walls', t: 'check' }, { k: 'grapple', l: 'Grapple (Shift): zips to the nearest ledge above', t: 'check', when: P => !P.dash }, { k: 'recall', l: 'Recall (Shift): back to 2 seconds ago', t: 'check', when: P => !P.dash },
+  { k: 'clouds', l: 'Cloud steps', min: 0, max: 5, u: 'per jump: jump in the air to stand on one' }, { k: 'fastFall', l: 'Drops fast (hold Down in the air)', t: 'check' }, { k: 'weight', l: 'Weight', min: 0, max: 3, step: 0.1, u: '×, 0 = normal, less floats' }, { k: 'dig', l: 'Digs down through breakable blocks (hold Down)', t: 'check' },
+  { k: 'landShock', l: 'Hard landings stun enemies', t: 'check' }, { k: 'car', l: 'Top-down: drives like a car', t: 'check' }, { k: 'lamp', l: 'Lamp', min: 0, max: 4, step: 0.1, u: '× light in dark levels, 0 = normal' },
+  { t: 'head', l: 'New shots' },
+  { k: 'autoAim', l: 'Aims at the nearest enemy', t: 'check' }, { k: 'backShot', l: 'Also fires backwards', t: 'check' }, { k: 'ringShot', l: 'Fires in eight directions', t: 'check' }, { k: 'echoShot', l: 'Every shot repeats', t: 'check' }, { k: 'explosive', l: 'Shots explode', t: 'check' }, { k: 'freezeShot', l: 'Shots freeze enemies first', t: 'check' },
+  { k: 'knock', l: 'Shots push enemies back', t: 'check' }, { k: 'ghostShot', l: 'Shots go through walls', t: 'check' }, { k: 'stepShot', l: 'Shots leave a step on walls', t: 'check' },
+  { t: 'head', l: 'Rewards for beating enemies' },
+  { k: 'rush', l: 'Speed for 3 seconds', t: 'check' }, { k: 'killJump', l: 'One more jump and dash in the air', t: 'check' }, { k: 'shieldBack', l: 'New shield', min: 0, max: 120, step: 0.5, u: 's after losing one, 0 = never' });
+FIELDS.enemy[0].o.push(['stalk', 'Circles the player'], ['crawl', 'Crawls round walls and ceilings'], ['leap', 'Leaps at the player'], ['roll', 'Rolls, faster and faster'], ['guard', 'Guards its post']);
+{ const w = FIELDS.enemy[2].when; FIELDS.enemy[2].when = P => ['stalk', 'leap', 'guard'].indexOf(P.move) >= 0 || w(P); }
+FIELDS.enemy.push({ k: 'grow', l: 'Grows with every hit', t: 'check' }, { k: 'phase', l: 'Ghostly', min: 0, max: 60, step: 0.1, u: 's on, s off, 0 = never' }, { k: 'aura', l: 'Protects the enemies near it', t: 'check' }, { k: 'grab', l: 'Holds the player instead of hurting', t: 'check' }, { k: 'seek', l: 'Its shots follow the player', t: 'check' },
+  { k: 'syncJump', l: 'Jumps when the player jumps', t: 'check' }, { k: 'bounty', l: 'Bounty', min: 0, max: 100000, step: 50, u: 'extra points' }, { k: 'wakes', l: 'Sleeps until', t: 'sel', o: [['none', 'Never sleeps']].concat(CHS.map(c => [c[0], 'Channel ' + c[1] + ' is on'])) });
+SURF.push(['springy', 'Springy: jumps go higher']);
+FIELDS.platform.push({ k: 'dropThru', l: 'Down drops through it', t: 'check' });
+FIELDS.coin.push({ k: 'seq', l: 'Number', min: 0, max: 99, u: 'collected in order, 0 = any time' }, { k: 'trigger', l: 'When all are collected', t: 'sel', o: [['none', 'Nothing']].concat(CHS.map(c => [c[0], 'Channel ' + c[1] + ' turns on'])) });
+FIELDS.door.push({ k: 'toll', l: 'Opens for', min: 0, max: 100000, step: 10, u: 'points, 0 = needs a key' });
+FIELDS.goal.push({ k: 'needChan', l: 'Works', t: 'sel', o: [['none', 'Always']].concat(CHS.map(c => [c[0], 'While channel ' + c[1] + ' is on'])) });
+FIELDS.hazard.push({ k: 'brittle', l: 'A shot breaks it', t: 'check' }, { k: 'swell', l: 'Swells to', min: 0, max: 5, step: 0.1, u: '× its size and back, 0 = no' });
+FIELDS.crate.push({ k: 'returns', l: 'Comes back when it falls out', t: 'check' });
+FIELDS.fan.splice(1, 0, { k: 'on', l: 'Blows for', min: 0, max: 60, step: 0.1, u: 's, 0 = always' }, { k: 'off', l: 'Rests for', min: 0, max: 60, step: 0.1, u: 'seconds' });
+FIELDS.teleport.splice(1, 0, { k: 'keep', l: 'Comes out at the same speed', t: 'check' });
+FIELDS.spawner.push({ k: 'hp', l: 'Shots to destroy', min: 0, max: 99, u: '0 = cannot be destroyed' });
+FIELDS['switch'][1].o.push(['charge', 'Stand on it until it is full'], ['use', 'Press Up to flip it']);
+{ const w = FIELDS['switch'][2]; w.l = 'Seconds'; w.when = P => P.mode === 'timer' || P.mode === 'charge'; }
+FIELDS.water = (FIELDS.water || []).concat([{ k: 'flow', l: 'Flows', min: -2000, max: 2000, step: 20, u: 'px/s, minus = left' }]);
+FIELDS.field[0].o.push(['mirror', 'Left and right are swapped'], ['calm', 'Enemies fall asleep']);
+FIELDS.breakable.push({ k: 'blast', l: 'Blows up when broken', t: 'check' });
+FIELDS.powerup[0].o.push(['tiny', 'Tiny: fits through small gaps'], ['giant', 'Giant: smashes blocks and enemies'], ['forward', 'Carries you to the next checkpoint'], ['midas', 'Turns enemies on screen into coins']);
+{
+  const at = l => RULES.findIndex(f => f.t === 'head' && f.l === l), into = function (head, list) { let i = at(head) + 1; while (i < RULES.length && RULES[i].t !== 'head') i++; RULES.splice.apply(RULES, [i, 0].concat(list)); };
+  into('How the level is won', [{ k: 'goalFar', l: 'Reach tile', min: 0, max: 1280, u: 'from the left, 0 = off' }, { k: 'goalSwitches', l: 'Finish when every switch is on', t: 'check' }, { k: 'goalBreak', l: 'Finish when every breakable block is gone', t: 'check' }]);
+  into('Bonuses at the finish', [{ k: 'timeBonus', l: 'Time left', min: 0, max: 1000, u: 'points per second on the clock' }]);
+  into('Limits', [{ k: 'coinShield', l: 'A hit costs your collectibles first, then hearts', t: 'check' }, { k: 'hotFloor', l: 'Hot floor', min: 0, max: 60, step: 0.1, u: 's of standing or running, 0 = off' }, { k: 'everPower', l: 'Power-ups never run out', t: 'check' }]);
+  into('The world', [{ k: 'timeStill', l: 'Time almost stops while the hero stands still', t: 'check' }, { k: 'dayNight', l: 'Day and night', min: 0, max: 600, u: 's each, 0 = off' }, { k: 'flood', l: 'Flood', min: 0, max: 1000, step: 10, u: 'px/s of rising water, 0 = off' }, { k: 'arrivals', l: 'Enemies arrive', min: 0, max: 120, step: 0.5, u: 's between, 0 = never' }, { k: 'gifts', l: 'Power-ups drop in', min: 0, max: 120, step: 0.5, u: 's between, 0 = never' }]);
+}
