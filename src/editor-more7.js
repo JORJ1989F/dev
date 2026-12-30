@@ -59,6 +59,7 @@ function refreshSound() {
   if (!ids.length && !files.length) list.appendChild(h('p', { class: 'note', text: 'No songs yet. Import one, write one, or start from a built-in tune.' }));
   const from = h('select', { id: 'snd-from', 'aria-label': 'Copy a built-in tune', onchange: function () { const k = this.value; if (!k) return; const g = JSON.parse(JSON.stringify(G.builtinSong(k))), id = newSongId(); g.id = id; A.songs[id] = g; queueSave(); refreshSound(); openMidi(id); } }, h('option', { value: '', text: 'Edit a copy of a built-in tune' })); for (const k in G.SONGS) if (k !== 'none') from.appendChild(h('option', { value: k, text: G.SONGS[k].name }));
   p.appendChild(sec('Songs', list, h('div', { class: 'row' }, h('button', { class: 'wide primary', type: 'button', id: 'snd-import', text: 'Import', title: IMPORT_NOTE, onclick: function () { $('fileSong').click(); } }), h('button', { class: 'wide', type: 'button', id: 'snd-new', text: 'New song', onclick: newSong })), from,
+    h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: '3D songs', onclick: tunes2 }), h('button', { class: 'wide', type: 'button', text: '3D sounds', onclick: noises2 })),
     h('p', { class: 'note', text: 'Opens ' + IMPORT_NOTE + '.' })));
 
   const setS = function (k, v) { s[k] = v; commit(); refreshLists(); }, setM = function (k, v) { s.mus = Object.assign({}, s.mus); if (v) s.mus[k] = v; else delete s.mus[k]; commit(); };

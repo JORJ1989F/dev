@@ -12,7 +12,10 @@ Version 5 joins the 2D studio and the 3D studio into one.
 - **The 2D side:** 1,132 pieces, 334 tested mechanics, 30 backdrops, 97 demos with 250 levels, eight level builders.
 - **The 3D side:** 3,663 models, 55 abilities, 157 actions, 62 skies, 40 kinds of ground, land shaping and roads, 500 fighting moves, 50 kart tracks, twelve sample games, eight maps, a level maker with 15 methods, 78 songs and 214 sounds.
 - **One gallery.** File, New game shows 2D demos, 3D games, 3D maps and your own saved games. Each can start a new game or add its levels to the open one.
-- **One export.** The web app and the single page hold both kinds of level. The 3D engine is only packed in when the game has a 3D level.
+- **Shared pieces.** The 2D Library has a 3D models chip: any of the 3,663 models can be placed in a 2D level as a see-through picture, with a job such as enemy, coin or platform. The 3D Library has a 2D pieces group: a 2D piece stands in the world as a solid cut-out.
+- **Shared sound.** On the Sound tab, take a song or sound from the other side. Songs come over note for note and stay editable.
+- **One export.** The web app, the single page and the Godot project hold both kinds of level. The 3D engine is only packed in when the game has a 3D level.
+- **One Godot project.** The 2D game is at the top, the 3D levels in `world3d/`, and `scripts/run.gd` passes score, hearts and items between them. A game with 3D levels needs Godot 4.3 or newer.
 - Games made in the separate 3D studio open here with File, Open project file.
 
 The 3D engine is in `engine3d` and loads the first time a 3D level is opened. `tools/merge3d.py` is the script that joined it and lists every change made to it.

@@ -10,7 +10,7 @@ const gdVec = (x, y) => 'Vector2(' + gdNum(x) + ', ' + gdNum(y) + ')';
 function lightOf(o) { const big = Math.max(o.w, o.h), r = ['coin', 'key', 'life'].indexOf(o.role) >= 0 ? big * 1.3 : o.role === 'powerup' ? big * 1.8 : o.role === 'goal' ? big * 1.1 : G.LIGHTS[o.a] ? (G.LIGHTS[o.a] === 2 ? 620 : big * 0.9) : 0; return r ? Math.max(r * 1.5, 220) : 0; }
 function songFor(p, s, k) { const A = p.audio, own = s.mus && s.mus[k]; if (own) return own; if (A.events[k] != null) return A.events[k]; const d = G.EVENTS.find(q => q[0] === k), any = k === 'won' || k === 'over' ? p.scenes.some(q => q.music !== 'none') : s.music !== 'none'; return d && any ? d[2] : ''; }
 function canvasBytes(cv, type, q) { return new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error('a picture could not be drawn')), type || 'image/png', q)); }
-async function godotEntries(src, step) {
+async function godotEntries(src, step, three) {
   const p = G.pruneAudio(G.normProject(JSON.parse(JSON.stringify(src)))), enc = new TextEncoder(), out = [], add = (name, data) => out.push({ name: name, data: typeof data === 'string' ? enc.encode(data) : data }), say = step || function () {}; await G.preload(p);
   /* pictures: one file for each different look */
   const looks = new Map(), PART = 2048;
@@ -47,7 +47,7 @@ async function godotEntries(src, step) {
   /* levels: ordinary Godot scenes */
   const levels = [], skies = new Map();
   for (let si = 0; si < p.scenes.length; si++) {
-    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si], cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam]); let sky = skies.get(bk);
+    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si]; if (s.kind === '3d') { const c = three && await three.cover(si, add), f = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + f); add(f, '[gd_scene load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/level.gd" id="1"]\n' + (c ? '[ext_resource type="Texture2D" path="res://' + c + '" id="2"]\n' : '') + '\n[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\n' + (c ? 'backdrop = ExtResource("2")\n' : '') + 'options = {"music": "none"}\n'); continue; } const cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam]); let sky = skies.get(bk);
 if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } skies.set(bk, sky); }
     const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky.file]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; }, songs = {}; for (const e of G.EVENTS) { const v = songFor(p, s, e[0]); if (v) songs[e[0]] = v; }
     const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { side: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, dark: !!s.dark, weather: s.weather || 'none', start_y: cam[1], rules: rules, music: s.music, songs: songs, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol };
@@ -61,7 +61,7 @@ if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 
   }
   /* sounds: songs are played by the synths into .wav files that loop; imported audio files go in as they are where Godot can read them */
   const A = p.audio, files = {}, used = new Set(), songRefs = new Set(), fxRefs = new Set(), ambRefs = new Set(), nameFor = (ref, ext) => { let b = refIn(p, ref).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'sound', n = b, i = 2; while (used.has(n)) n = b + '-' + i++; used.add(n); return n + '.' + ext; };
-  for (const s of p.scenes) { songRefs.add(s.music); for (const e of G.EVENTS) songRefs.add(songFor(p, s, e[0])); if (s.amb && s.amb !== 'none') ambRefs.add(s.amb); for (const o of s.objects) { const P = o.p || {}; if (P.song) songRefs.add(P.song); if (P.theme) songRefs.add(P.theme); if (P.call) fxRefs.add(P.call); if (P.snd) (G.AMB[P.snd] ? ambRefs : fxRefs).add(P.snd); } }
+  for (const s of p.scenes) { if (s.kind === '3d') { for (const e of G.EVENTS) songRefs.add(songFor(p, s, e[0])); continue; } songRefs.add(s.music); for (const e of G.EVENTS) songRefs.add(songFor(p, s, e[0])); if (s.amb && s.amb !== 'none') ambRefs.add(s.amb); for (const o of s.objects) { const P = o.p || {}; if (P.song) songRefs.add(P.song); if (P.theme) songRefs.add(P.theme); if (P.call) fxRefs.add(P.call); if (P.snd) (G.AMB[P.snd] ? ambRefs : fxRefs).add(P.snd); } }
   const sounds = {}; for (const k in G.SFXD) { const r = A.sounds[k] || k; if (r !== k) sounds[k] = r; fxRefs.add(r); }
   let done = 0; const list = Array.from(songRefs).filter(r => r && r !== 'none');
   for (const r of list) {
@@ -76,7 +76,7 @@ if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 
     const d = G.sfxLayers(A, r); if (!d) continue; const q = await G.renderSfx(d[1], 32000), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, false, false)); files[r] = { file: f, vol: 1, vary: d[2] || 0 };
   }
   for (const r of ambRefs) { const q = G.ambSamples(r), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, true, false)); files['amb:' + r] = { file: f, vol: 1 }; }
-  add('game.json', JSON.stringify({ name: p.name, credits: p.credits, lives: p.lives, levels: levels, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay, sounds: sounds, files: files } }, null, 1));
+  add('game.json', JSON.stringify({ worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, lives: p.lives, levels: levels, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay, sounds: sounds, files: files } }, null, 1));
   for (const k of ['game', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'touch']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
   const col = 'Color(' + [1, 3, 5].map(i => gdNum(parseInt(p.accent.slice(i, i + 2), 16) / 255)).join(', ') + ', 1)';
   const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
@@ -91,6 +91,6 @@ if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 
 function refIn(p, ref) { const m = /^(song|clip|sfx):(.+)$/.exec(ref); if (m) { const x = p.audio[m[1] === 'song' ? 'songs' : m[1] === 'clip' ? 'clips' : 'sfx'][m[2]]; return x ? x.name : 'sound'; } return refName(ref); }
 async function exportGodot() {
   const note = h('p', { text: 'Starting' }); dialog('Making the Godot project', [note], [['Hide']]);
-  try { const e = await godotEntries(project, t => { note.textContent = t; }); note.textContent = 'Packing'; closeDialog(); if (await saveFile(slug() + '-godot.zip', zipStore(e), 'application/zip')) toast('Godot project made: ' + e.length + ' files. Unzip it, then import project.godot in Godot 4.2 or newer.', 7000); }
+  try { const say = t => { note.textContent = t; }, e = await (project.scenes.some(is3d) ? godotBoth(say) : godotEntries(project, say)); note.textContent = 'Packing'; closeDialog(); if (await saveFile(slug() + '-godot.zip', zipStore(e), 'application/zip')) toast('Godot project made: ' + e.length + ' files. Unzip it, then import project.godot in Godot ' + (project.scenes.some(is3d) ? '4.3' : '4.2') + ' or newer.', 7000); }
   catch (e) { closeDialog(); toast('The Godot export failed: ' + (e && e.message ? e.message : 'unknown error'), 6000); }
 }

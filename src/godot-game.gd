@@ -59,6 +59,8 @@ var think := 0.0
 var warn := 0.0
 var step_left := 0.0
 var god := false
+var run: Node = null                                    # joins 2D and 3D levels, when the game has both
+var next_ix := -1
 ## the hero
 var press := 9.0
 var since_ground := 9.0
@@ -101,6 +103,9 @@ var drop_time := 0.0
 func _ready() -> void:
 	randomize()
 	data = (load("res://game.json") as JSON).data
+	run = get_node_or_null("/root/Run")
+	if run:
+		run.suit(false)
 	for a in [["left", [KEY_LEFT, KEY_A], JOY_BUTTON_DPAD_LEFT], ["right", [KEY_RIGHT, KEY_D], JOY_BUTTON_DPAD_RIGHT], ["up", [KEY_UP, KEY_W], JOY_BUTTON_DPAD_UP], ["down", [KEY_DOWN, KEY_S], JOY_BUTTON_DPAD_DOWN], ["jump", [KEY_SPACE, KEY_Z, KEY_K], JOY_BUTTON_A], ["fire", [KEY_X, KEY_J, KEY_CTRL], JOY_BUTTON_X], ["dash", [KEY_SHIFT, KEY_C, KEY_L], JOY_BUTTON_B], ["pause", [KEY_ESCAPE, KEY_P], JOY_BUTTON_START]]:
 		if not InputMap.has_action(a[0]):
 			InputMap.add_action(a[0], 0.3)
@@ -119,6 +124,8 @@ func _ready() -> void:
 	snd.setup(data.audio)
 	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Touch/Buttons]:
 		n.game = self
+	if run and run.come_back(self):
+		return
 	load_level(0)
 	show_menu("title")
 
@@ -143,7 +150,7 @@ func show_menu(kind: String) -> void:
 		"done":
 			menu_title.text = "Level complete"
 			menu_text.text = "Score %d   Time %s   Collected %d of %d" % [score, clock_text(level_time), coins, coins_total]
-			list = [["Next level", func(): start(level_ix + 1, false)]]
+			list = [["Next level", func(): start(next_ix if next_ix >= 0 else level_ix + 1, false)]]
 		"won":
 			menu_title.text = "You win"
 			menu_text.text = "Score %d\n\n%s" % [score, data.credits]
@@ -187,6 +194,9 @@ func start(ix: int, fresh: bool) -> void:
 	if fresh:
 		score = 0
 		lives = int(data.lives)
+	next_ix = -1
+	if run and run.go(ix, self):
+		return
 	load_level(ix)
 	menu.get_parent().visible = false
 	state = "play"

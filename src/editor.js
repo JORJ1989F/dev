@@ -59,7 +59,7 @@ function defOf(a) {
   if (G.CAT_BY_ID[a]) return G.CAT_BY_ID[a];
   if (a && a.indexOf('img:') === 0) {
     const im = project.assets[a.slice(4)];
-    if (im) { const k = Math.min(1, 480 / Math.max(im.w, im.h)); return { id: a, name: im.name, cat: 'My pictures', w: Math.round(im.w * k), h: Math.round(im.h * k), role: 'none', color: '#ffffff', color2: '#ffffff', img: true }; }
+    if (im) { const k = Math.min(1, 480 / Math.max(im.w, im.h)); return { id: a, name: im.name, cat: 'My pictures', w: Math.round(im.dw || im.w * k), h: Math.round(im.dh || im.h * k), role: im.role || 'none', color: '#ffffff', color2: '#ffffff', img: true }; }
   }
   if (a && a.indexOf('stamp:') === 0) { const st = project.stamps.find(x => x.id === a.slice(6)); if (st) { const b = stampBounds(st); return { id: a, name: st.name, cat: 'My stamps', w: b.w, h: b.h, role: 'none', color: '#ffffff', color2: '#ffffff', stamp: st }; } }
   return G.CAT_BY_ID['sh-rect'];
@@ -67,7 +67,7 @@ function defOf(a) {
 function newObject(a, x, y, extra) {
   const d = defOf(a);
   if (!d.img) { const o = G.makeObject(a, x, y, extra); if (brush.on && !extra) { o.color = brush.color; o.color2 = brush.color2; } return o; }
-  return Object.assign({ id: G.uid(), a: a, x: x, y: y, w: d.w, h: d.h, rot: 0, flip: false, op: 1, color: '#ffffff', color2: '#ffffff', role: 'none' }, extra || null);
+  return Object.assign({ id: G.uid(), a: a, x: x, y: y, w: d.w, h: d.h, rot: 0, flip: false, op: 1, color: '#ffffff', color2: '#ffffff', role: d.role || 'none' }, extra || null);
 }
 function nameOf(o) { return o.name || defOf(o.a).name || 'Piece'; }
 
@@ -572,8 +572,8 @@ function thumb(cv, a, wCss, hCss) {
 const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
 function renderLibrary() {
   const box = $('libCats'); box.textContent = '';
-  for (const cName of ['All'].concat(CAT_ORDER)) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
-  const q = $('libSearch').value.trim().toLowerCase(), gridEl = $('libGrid'); gridEl.textContent = '';
+  for (const cName of ['All'].concat(CAT_ORDER, '3D models')) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
+  const q = $('libSearch').value.trim().toLowerCase(), gridEl = $('libGrid'); gridEl.textContent = ''; if (libCat === '3D models') return models3(gridEl, q);
   $('libSearch').placeholder = 'Search ' + G.CATALOG.length + ' pieces';
   let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
   items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (!q || (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase().indexOf(q) >= 0); });
@@ -588,6 +588,7 @@ function renderLibrary() {
     else if (d.img) { const im = new Image(); im.onload = function () { thumb(cv, a, 64, 48); }; im.src = project.assets[a.slice(4)].src; }
     else thumb(cv, a, 64, 48);
   }
+  if (q && libCat === 'All') gridEl.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: 'Look in the 3D models too', onclick: function () { libCat = '3D models'; renderLibrary(); } }));
   if (!items.length) gridEl.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: libCat === 'My pictures' ? 'No pictures yet. Import a PNG, JPEG, WebP or GIF below.' : libCat === 'My stamps' ? 'No stamps yet. Select some pieces and press Save as stamp in the inspector.' : 'Nothing matches that search.' }));
 }
 function field(id, label, node) { return [h('label', { for: id, text: label }), node]; }

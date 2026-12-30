@@ -47,6 +47,7 @@ function pull3() {                                   // what is on the 3D stage 
 }
 function same3(p) {                                  // songs, sounds and own models of another 3D game join this one's
   const a = shared3(p), b = project.d3 || (project.d3 = {}); if (!b.game) b.game = a.game; const ids = new Set((b.skins || []).map(v => v.id)); if (a.skins) b.skins = (b.skins || []).concat(a.skins.filter(v => !ids.has(v.id)));
+  const cid = new Set((b.cuts || []).map(c => c.id)); if (a.cuts) b.cuts = (b.cuts || []).concat(a.cuts.filter(c => !cid.has(c.id)));
   if (a.audio) { b.audio = b.audio || {}; for (const k in a.audio) if (a.audio[k] && typeof a.audio[k] === 'object' && !Array.isArray(a.audio[k])) b.audio[k] = Object.assign({}, a.audio[k], b.audio[k]); else if (b.audio[k] === undefined) b.audio[k] = a.audio[k]; }
   for (const k in a) if (b[k] === undefined) b[k] = a[k];
 }
@@ -70,6 +71,7 @@ const SHELL3 = {
   changed: () => { queueSave(); syncButtons(); }, sync: () => syncButtons(), state: s => { $('saveState').textContent = s; }, title: v => { project.name = v; $('projName').value = v; commit(); },
   game: p => { setProject(game3(p)); }, go: i => { sceneIx = clamp(i, 0, project.scenes.length - 1); sel.clear(); refreshAll(); if (!in3d()) { showTab('levels'); frameStart(); } else tab3 = 'levels'; },
   levels: () => project.scenes.map(s => ({ name: s.name, d3: is3d(s) })), at: () => sceneIx, rename: v => { S().name = v || 'Level'; commit(); }, move: d => { moveLevel(d); ed3.drawLeft(); }, drop: () => deleteLevel(),
+  tunes: tunes3, noises: noises3, pieces: pieces3, pieceCount: () => G.CATALOG.length.toLocaleString('en-US'),
   add: copy => { tab3 = 'levels'; if (copy) return copyLevel(); add3(); }, add2: () => add2(), addFrom: p => { tab3 = 'levels'; return put3(levelsOf3(p), p); }, gallery: () => newGameDialog(),
   extra: (el, btn, note, H) => [H('The whole game'), el('div', { class: 'btns' }, btn('Name, hearts and colour', gameDialog), btn('Start a new game', () => newGameDialog()))]
 };
@@ -94,7 +96,7 @@ const GAMES = {
 const ACCOUNT = {
   async init() { try { if (!window.claude || !claude.use) return; const r = await Promise.all([claude.use('db'), claude.use('user')]), id = r[1] && await r[1].id(); if (r[0] && id) { this.c = r[0].collection('data/users/' + id); this.ready = true; } } catch (e) {} },
   async list() { if (!this.ready) return []; const s = await this.c.where('type', '==', 'p').get(); return s.docs.map(d => d.data()); },
-  async put(x) { if (!this.ready) return false; const s = JSON.stringify(x.data), n = Math.ceil(s.length / 180000), rev = String(x.t); if (n > 60) return false; for (let i = 0; i < n; i++) await this.c.doc('d-' + x.id + '-' + i).set({ type: 'd', rev: rev, s: s.slice(i * 180000, (i + 1) * 180000) }); await this.c.doc('p-' + x.id).set({ type: 'p', id: x.id, name: x.name, t: x.t, thumb: x.thumb || '', n: n, rev: rev }); return true; },
+  async put(x) { if (!this.ready) return false; const s = JSON.stringify(x.data), n = Math.ceil(s.length / 180000), rev = String(x.t); if (n > 22) return false; for (let i = 0; i < n; i++) await this.c.doc('d-' + x.id + '-' + i).set({ type: 'd', rev: rev, s: s.slice(i * 180000, (i + 1) * 180000) }); await this.c.doc('p-' + x.id).set({ type: 'p', id: x.id, name: x.name, t: x.t, thumb: x.thumb || '', n: n, rev: rev }); return true; },
   async get(x) { const p = []; for (let i = 0; i < x.n; i++) { const d = (await this.c.doc('d-' + x.id + '-' + i).get()).data(); if (!d) throw new Error('This saved game is incomplete'); p.push(d.s); } return JSON.parse(p.join('')); },
   async del(x) { if (!this.ready) return; for (let i = 0; i < (x.n || 0); i++) await this.c.doc('d-' + x.id + '-' + i).delete(); await this.c.doc('p-' + x.id).delete(); }
 };
@@ -178,7 +180,7 @@ function all3(p) {                                   // the 3D levels of a game,
 }
 async function final3() {                            // the game as it leaves the studio: 3D levels with only the songs and sounds they use
   const has = project.scenes.some(is3d); if (!has) return { project: project, has: false }; await engine3(); const p = copyOf(fullProject()), all = all3(p); for (const s of p.scenes) if (s.d3) { delete s.d3.pic; delete s.d3.view; }
-  all.audio = GDS3.bakeAudio(all); p.d3 = Object.assign({}, p.d3, { audio: GDS3.withMedia({ audio: all.audio }).audio }); p.d3.game = Object.assign({}, p.d3.game, { res: ed3.world.screen.res, tex: 2048 }); return { project: p, has: true, all: all };
+  const used = new Set(all.levels.flatMap((l, i) => (i ? l : all).objects.map(o => o.asset))); if (p.d3.cuts) p.d3.cuts = p.d3.cuts.filter(c => used.has(c.id)); all.audio = GDS3.bakeAudio(all); p.d3 = Object.assign({}, p.d3, { audio: GDS3.withMedia({ audio: all.audio }).audio }); p.d3.game = Object.assign({}, p.d3.game, { res: ed3.world.screen.res, tex: 2048 }); return { project: p, has: true, all: all };
 }
 const code3 = async all => { const out = []; for (const f of GDS3.srcs(all)) out.push(await GDS3.codeOf(f)); return out; };
 async function files3(all, p, say) {                 // engine, models and textures as separate files
@@ -194,3 +196,58 @@ async function zipBest(entries) { if (!window.GDS3 || !GDS3.Zip) return zipStore
 async function picture3(s) {                         // a 3D level's opening view at 4K
   const e = await engine3(), was = cur3; pull3(); cur3 = ''; if (was !== s.id) e.show(compose3(s)); let b = null; try { e.viewTo('player'); await new Promise(r => setTimeout(r, 120)); b = await e.photo(3840, 2160, true); } catch (x) { console.error(x); } const now = S(); if (is3d(now)) { cur3 = now.id; e.show(compose3(now)); } return b;
 }
+
+/* ---------- 3D models in 2D levels: a model becomes a see-through picture that can do any 2D job ---------- */
+const JOB2 = a => { const t = (a.beh || []).map(b => b.t); if (a.enemy) return 'enemy'; const c = (a.beh || []).find(b => b.t === 'collect'); if (c) return c.item === 'heart' ? 'life' : c.item === 'key' ? 'key' : 'coin'; for (const k of [['hazard', 'hazard'], ['goal', 'goal'], ['bounce', 'spring'], ['checkpoint', 'checkpoint'], ['ladder', 'ladder'], ['breakable', 'breakable'], ['crumble', 'crumble'], ['powerup', 'powerup'], ['teleport', 'teleport']]) if (t.indexOf(k[0]) >= 0) return k[1]; return ['Shapes', 'Platforms', 'Building parts', 'Land pieces'].indexOf(a.group) >= 0 ? 'solid' : 'none'; };
+let see3 = null, grow3 = null, group3 = 'All'; const thumbs3 = new Map();
+function models3(box, q) {
+  if (see3) see3.disconnect(); if (grow3) grow3.disconnect(); $('libSearch').placeholder = 'Search 3,663 models';
+  if (!ed3) { box.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: 'Loading the 3D models' })); engine3().then(function () { if (libCat === '3D models') renderLibrary(); }, function (e) { box.textContent = ''; box.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: e.message })); }); return; }
+  const A3 = Object.values(GDS3.ASSETS).filter(a => !a.cut && !a.zone && (!a.variant || a.variant.saved)), w = q.split(/\s+/).filter(Boolean), L = A3.filter(a => (group3 === 'All' || a.group === group3) && w.every(x => (a.name + ' ' + a.group).toLowerCase().indexOf(x) >= 0));
+  const sl = h('select', { 'aria-label': 'Kind of model', style: 'grid-column:1/-1', onchange: function () { group3 = this.value; renderLibrary(); } }); for (const g of ['All'].concat(GDS3.GROUPS.slice().sort())) sl.appendChild(h('option', { value: g, text: g === 'All' ? 'All models' : g })); sl.value = group3; box.appendChild(sl);
+  box.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: L.length + (L.length === 1 ? ' model' : ' models') + '. A model you pick becomes a picture for this 2D level. Set what it does in the Inspector.' }));
+  const end = h('div', { style: 'grid-column:1/-1;height:1px' }); let n = 0; const queue = []; let busy = false;
+  const work = async function () { if (busy) return; busy = true; while (queue.length && box.isConnected && libCat === '3D models') { const b = queue.shift(); try { if (!thumbs3.has(b.dataset.m)) thumbs3.set(b.dataset.m, (await ed3.picture(b.dataset.m, 72)).url); b.firstChild.src = thumbs3.get(b.dataset.m); } catch (e) {} await new Promise(r => setTimeout(r, 4)); } busy = false; };
+  see3 = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { see3.unobserve(e.target); queue.push(e.target); } work(); }, { root: null, rootMargin: '200px' });
+  const more = function () { for (const a of L.slice(n, n + 45)) { const b = h('button', { class: 'tile', type: 'button', 'data-m': a.id, title: a.name, onclick: function () { take2(a.id); } }, h('img', { class: 'm3', alt: '' }), h('span', { text: a.name })); box.insertBefore(b, end); see3.observe(b); } n += 45; if (n >= L.length) { grow3.disconnect(); end.remove(); } };
+  grow3 = new IntersectionObserver(function (E) { if (E.some(e => e.isIntersecting)) more(); }, { rootMargin: '500px' }); box.appendChild(end); if (L.length) { more(); if (end.isConnected) grow3.observe(end); } else box.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: 'No model has that name.' }));
+}
+async function take2(id) {
+  let k = Object.keys(project.assets).find(x => project.assets[x].of3 === id); const a = GDS3.ASSETS[id];
+  if (!k) { let r; try { r = await ed3.picture(id, 512); } catch (e) { return toast('That model could not be drawn'); } k = G.uid(); const m = Math.max(r.meters[0], r.meters[1]), px = clamp(m * 120, 72, 960); project.assets[k] = { id: k, name: a.name, src: r.url, w: r.w, h: r.h, role: JOB2(a), dw: Math.round(px * r.meters[0] / m), dh: Math.round(px * r.meters[1] / m), of3: id }; await G.preload(project); commit(); }
+  arm('img:' + k); toast(a.name + ' is on the pointer. Click the stage to place it.');
+}
+
+/* ---------- 2D pieces in 3D levels: a piece becomes a solid cut-out ---------- */
+const JOB3 = { enemy: [{ t: 'enemy' }], coin: [{ t: 'collect', item: 'coin', value: 1 }, { t: 'spin' }], life: [{ t: 'collect', item: 'heart', value: 1 }], key: [{ t: 'collect', item: 'key', value: 1 }], hazard: [{ t: 'hazard' }], goal: [{ t: 'goal' }], spring: [{ t: 'bounce' }], checkpoint: [{ t: 'checkpoint' }], ladder: [{ t: 'ladder' }], breakable: [{ t: 'breakable' }], crumble: [{ t: 'crumble' }], powerup: [{ t: 'powerup' }, { t: 'spin' }], teleport: [{ t: 'teleport' }], crate: [{ t: 'physics' }], sign: [{ t: 'talk' }], door: [{ t: 'door' }] };
+let seeP = null, growP = null;
+function pieces3(q, go, el, note, brief) {
+  const w = q.toLowerCase().split(/\s+/).filter(Boolean), L = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).filter(k => !project.assets[k].of3).map(k => 'img:' + k)).filter(a => { const d = defOf(a); return !['music', 'sound', 'field'].includes(d.role) && w.every(x => (d.name + ' ' + d.cat).toLowerCase().indexOf(x) >= 0); });
+  if (!L.length) return brief ? [] : [note('No 2D piece has that name.')]; if (seeP) seeP.disconnect(); if (growP) growP.disconnect();
+  const box = el('div', { class: 'lib' }), end = el('div', { class: 'libend' }); let n = 0; seeP = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { seeP.unobserve(e.target); const cv = e.target.firstElementChild; thumb(cv, e.target.dataset.p, 80, 60); } }, { rootMargin: '240px' });
+  const more = function () { for (const a of L.slice(n, n + 60)) { const b = el('button', { 'data-p': a, title: defOf(a).name, on: { click: function () { cutOut(a).then(function (c) { if (c) go(c.id); }); } } }, el('canvas'), el('span', { textContent: defOf(a).name })); box.append(b); seeP.observe(b); } n += 60; if (n >= L.length) { growP.disconnect(); end.remove(); } };
+  growP = new IntersectionObserver(function (E) { if (E.some(e => e.isIntersecting)) more(); }, { rootMargin: '600px' }); more(); if (n < L.length) growP.observe(end); return [brief ? el('h2', { textContent: '2D pieces' }) : note('2D pieces stand up in 3D as solid cut-outs, and keep their job where 3D has the same one.'), box, n < L.length ? end : null].filter(Boolean);
+}
+async function cutOut(a) {
+  const P = ed3.P, d = defOf(a), id = 'cut-' + a.replace(/[^a-z0-9]+/gi, '-'), old = (P.cuts || []).find(c => c.id === id); if (old) { GDS3.cut(old); return old; }
+  await G.preload(project); const o = d.img ? { a: a, w: d.w, h: d.h, x: 0, y: 0, rot: 0, op: 1, color: '#ffffff', color2: '#ffffff', role: 'none' } : G.makeObject(a, 0, 0), N = 88, k = N / Math.max(o.w, o.h), W = Math.max(4, Math.round(o.w * k)), H = Math.max(4, Math.round(o.h * k)), z = 4, big = document.createElement('canvas'), c = big.getContext('2d', { willReadFrequently: true });
+  big.width = W * z; big.height = H * z; c.scale(z * k, z * k); c.translate(o.w / 2, o.h / 2); G.drawObject(c, o, 0, null, project); const px = c.getImageData(0, 0, W * z, H * z).data, cell = [], pal = [], runs = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let r = 0, g = 0, b = 0, al = 0; for (let v = 0; v < z; v++) for (let u = 0; u < z; u++) { const i = ((y * z + v) * W * z + x * z + u) * 4, t = px[i + 3]; r += px[i] * t; g += px[i + 1] * t; b += px[i + 2] * t; al += t; } cell.push(al / (z * z) < 118 ? null : [r / al, g / al, b / al]); }
+  const near = function (q) { let best = -1, bd = 1e9; for (let i = 0; i < pal.length; i++) { const e = pal[i], s = (e[0] - q[0]) ** 2 + (e[1] - q[1]) ** 2 + (e[2] - q[2]) ** 2; if (s < bd) { bd = s; best = i; } } return bd < 420 || pal.length >= 40 ? best : pal.push(q) - 1; };
+  let last = -1, n = 0; for (const q of cell) { const v = q ? near(q) + 1 : 0; if (v === last) n++; else { if (n) runs.push(n + 'x' + last); last = v; n = 1; } } runs.push(n + 'x' + last); if (!pal.length) { toast(d.name + ' has nothing to cut out'); return null; }
+  const m = clamp(Math.max(o.w, o.h) / 120, 0.6, 12), role = d.role, b = copyOf(JOB3[role] || []); if (role === 'player' && !P.objects.some(x => (x.b || []).some(y => y.t === 'player'))) b.push({ t: 'player', kind: 'adventure' });
+  const rec = { id: id, name: d.name, w: W, h: H, m: m, d: clamp(m * 0.12, 0.12, 0.5), pal: pal.map(q => '#' + q.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')), px: runs.join(' ') }; rec.b = b; (P.cuts || (P.cuts = [])).push(rec); GDS3.cut(rec); return rec;
+}
+
+/* ---------- songs and sounds cross over: songs as notes, so they stay editable; sounds as recordings ---------- */
+function takeDialog(title, about, items, more) {     // items: [name, kind, play button or null, take()]
+  const list = h('div', { class: 'list', style: 'max-height:46vh;overflow:auto' }), q = h('input', { type: 'search', placeholder: 'Search ' + items.length, 'aria-label': 'Search', style: 'padding:6px 8px;margin-bottom:8px', oninput: draw });
+  function draw() { const w = q.value.trim().toLowerCase(); list.textContent = ''; for (const it of items) if (!w || (it[0] + ' ' + it[1]).toLowerCase().indexOf(w) >= 0) list.appendChild(h('div', { class: 'srow' }, it[2] ? it[2]() : [], h('span', { class: 'item', style: 'cursor:default' }, h('span', { class: 't', text: it[0] }), h('span', { class: 'm', text: it[1] })), h('button', { class: 'mini', style: 'width:56px', type: 'button', text: 'Take', onclick: function () { const b = this; b.disabled = true; Promise.resolve(it[3]()).then(function () { b.textContent = 'Taken'; }, function (e) { b.disabled = false; toast(e && e.message || 'That one could not be taken'); }); } }))); }
+  draw(); dialog(title, [h('p', { text: about }), q, list], [['Done', function () { if (ed3) ed3.quiet(); if (more) more(); }, 'primary']]);
+}
+const rec3 = id => (GDS3.soundOf && GDS3.soundOf(id)) || GDS3.STOCK[id] || { L: GDS3.SFX[id][1] };
+const play3 = f => () => h('button', { class: 'mini', type: 'button', 'aria-label': 'Listen', text: '▶', onclick: f });
+function tunes2() { with3(function (e) { const own = Object.entries((project.d3 && project.d3.audio && project.d3.audio.songs) || {}).filter(x => !x[1].file).map(x => [x[0], x[1].n, 'this game']); takeDialog('Songs of the 3D half', 'A song you take joins this game\'s songs, with a channel for each instrument. You can pick it for any 2D level and open it in the MIDI editor.', own.concat(GDS3.STOCKSONGS).map(s => [s[1], s[2], play3(() => e.hearSong(s[0])), async function () { const g = ((project.d3 && project.d3.audio && project.d3.audio.songs) || {})[s[0]] || GDS3.stockSong(s[0]), r = await importOne(s[1] + '.mid', GDS3.writeMidi(g)); r.song.name = s[1]; queueSave(); toast(s[1] + ' is in your songs'); }]), refreshSound); }); }
+function noises2() { with3(function (e) { const all = []; for (const c in GDS3.SOUNDCATS) for (const s of GDS3.SOUNDCATS[c]) all.push([s[0], s[1], c]); takeDialog('Sounds of the 3D half', 'A sound you take becomes a recording in this game. Pick it for any piece, or in place of any game sound.', all.map(s => [s[1], s[2], play3(() => e.hearSound(s[0])), async function () { const pcm = GDS3.renderSound(rec3(s[0]), 32000), r = await importOne(s[1] + '.wav', new Uint8Array(G.wavBytes([pcm], 32000))); project.audio.clips[r.id].name = s[1]; queueSave(); toast(s[1] + ' is in your sounds'); }]), refreshSound); }); }
+function tunes3() { const L = Object.keys(project.audio.songs).map(id => ['song:' + id, project.audio.songs[id].name, 'this game']).concat(Object.keys(G.SONGS).filter(k => k !== 'none').map(k => [k, G.SONGS[k].name, 'built in'])); takeDialog('Tunes of the 2D half', 'A tune you take joins the songs of the 3D levels, note for note. Pick it as a level\'s music or open it in the song editor.', L.map(s => [s[1], s[2], () => goBtn(s[0], s[1]), async function () { const g = s[0].indexOf('song:') === 0 ? project.audio.songs[s[0].slice(5)] : G.builtinSong(s[0]); await ed3.importSong(new File([midiBytes(g)], s[1] + '.mid')); }]), () => ed3.drawLeft()); }
+function noises3() { const L = Object.keys(G.SFXD).map(k => [k, G.SFXD[k]]).concat(Object.keys(G.SFXX).map(k => [k, G.SFXX[k]])); takeDialog('Sounds of the 2D half', 'A sound you take becomes a recording for the 3D levels.', L.map(x => [x[1][0], 'effect', () => goBtn(x[0], x[1][0]), async function () { const b = await G.renderSfx(x[1][1], 32000); await ed3.importSound(new File([G.wavBytes(b.chans, b.rate)], x[1][0] + '.wav', { type: 'audio/wav' })); }]), () => ed3.drawLeft()); }
