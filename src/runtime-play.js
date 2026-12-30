@@ -70,6 +70,36 @@ function createGame(host, projectIn, opts) {
   setT('levels', project.scenes.length === 1 ? '1 level' : project.scenes.length + ' levels');
   $$('[data-act="quit"]').forEach(b => { b.textContent = opts.standalone ? 'Quit to title' : 'Back to editor'; });
 
+  /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
+  let is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
+  const share3 = () => { const P = g3 && g3.pl; return P && P.maxHp > 0 && P.hp != null ? clamp(P.hp / P.maxHp, 0, 1) : 1; };
+  function load3() {                                 // the first 3D level waits for the engine; later ones start at once
+    is3 = true; ents = []; index(); player = null; side = true; RU = {}; zoom = 1; coinsTotal = coinsGot = keys = hits = 0; keyBag = {}; parts = []; pops = []; shots = []; ebul = []; bombs = []; ending = 0; shake = freeze = 0; tLevel = levelTime = timeLeft = 0; jumpTo = -1; score0 = score; acc = 0; msg3 = '';
+    root.classList.add('gds-is3'); if (!box3) { box3 = document.createElement('div'); box3.className = 'gds-3d'; root.insertBefore(box3, cv.nextSibling); }
+    const ix = sceneIx, ok = function (s) { if (destroyed) { s.done(); return; } st3 = s; if (is3 && sceneIx === ix) begin3(); }, no = function (e) { console.error(e); const m = document.createElement('p'); m.textContent = 'This level needs 3D graphics (WebGL 2), and this browser did not start them.'; box3.replaceChildren(m); };
+    if (st3) return begin3(); let s; try { s = (opts.stage3 || stage3)(project); } catch (e) { return no(e); } if (s && s.then) s.then(ok, no); else ok(s);
+  }
+  function begin3() {
+    if (g3) { g3.dispose(); g3 = null; } if (st3.cv.parentNode !== box3) box3.replaceChildren(st3.cv); size3();
+    const p = level3(project, scene), w = st3.world, n = project.scenes.length, same = scene.d3 && scene.d3.from && from3 === scene.d3.from, pl = opts.spawn3 && p.objects.find(o => (o.b || []).some(b => b.t === 'player')); if (pl) { pl.p = opts.spawn3; opts.spawn3 = null; }
+    from3 = scene.d3 && scene.d3.from; had3 = same ? Object.assign({}, bag3) : {}; w.editor = false; st3.sfx.on = !!settings.sound; w.load(p);
+    g3 = new GDS3.Game(w, w.proj, box3, { sfx: st3.sfx, carry: { items: had3, score: score, hp: 0, ammo: null }, restart: function () { act('restart'); }, goto: function (i) { over3(true, '', i); }, next: sceneIx + 1 < n ? function () { over3(true, ''); } : null, shell: { pause: function () { audio.quiet(); show('pause'); }, end: function (win, text) { over3(win, text); } } });
+    const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
+    if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
+  }
+  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); }
+  function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
+  function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
+  function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
+    if (!g3 || state !== 'play') return; const full = startMax(), it = g3.items || {}, m = g3.mainItem; let got = 0; for (const k in it) got += Math.max(0, it[k] - (had3[k] || 0));
+    score = Math.round(g3.score || 0) + got * 10; coinsGot = m ? it[m] || 0 : 0; coinsTotal = m && g3.mainTotal > 0 ? g3.mainTotal : 0; levelTime = g3.time || 0; totalTime += levelTime; const h = share3(); hits = h < 1 ? 1 : 0; lives = win ? clamp(Math.ceil(h * full), 1, 9) : 0; bag3 = it;
+    jumpTo = to >= 0 && to < project.scenes.length && to !== sceneIx ? to : -1; endKind = !win ? 'over' : jumpTo < 0 && sceneIx >= project.scenes.length - 1 ? 'won' : 'done'; msg3 = text || ''; st3.sfx.stop(); finish(); msg3 = '';
+  }
+  function frame3(dt) {
+    if (!g3) return; if (state === 'play') { if (cheat.slow) dt *= 0.35; g3.tick(dt); if (cheat.god && g3 && g3.pl && g3.pl.maxHp) g3.pl.hp = g3.pl.maxHp; } else st3.world.tick(dt, g3.pl ? g3.pl.p : { x: 0, y: 0, z: 0 });
+    if (g3) { st3.screen.render(dt); st3.screen.pace(dt * 1000); }
+  }
+
   /* ---------- entities ---------- */
   function makeEnt(o) {
     const def = CAT_BY_ID[o.a] || {}, role = o.role || 'none';
@@ -99,6 +129,7 @@ function createGame(host, projectIn, opts) {
   function loadLevel(ix) {
     sceneIx = clamp(ix | 0, 0, project.scenes.length - 1);
     scene = project.scenes[sceneIx];
+    if (is3) leave3(); if (scene.kind === '3d') return load3();
     side = scene.gravity !== false; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1; RU = scene.rules || {};
     ents = scene.objects.map(o => makeEnt(JSON.parse(JSON.stringify(o))));   // copies: play never edits the project
     player = ents.find(e => e.role === 'player') || null;
@@ -1042,7 +1073,7 @@ function createGame(host, projectIn, opts) {
   }
   function startMax() { return settings.difficulty === 'hard' ? 1 : project.lives; }
   function soundStep(dt) {
-    muT -= dt; if (muT > 0 || state !== 'play') return; muT = 0.1; if (ending || player.gone) return;
+    if (is3) return; muT -= dt; if (muT > 0 || state !== 'play') return; muT = 0.1; if (ending || player.gone) return;
     if (lives === 1 && startMax() > 1) { if (!lowSaid) { lowSaid = true; sfx('low'); } } else lowSaid = false;
     const m = pickMusic(); audio.music(m[0], m[1] == null ? null : { fade: m[1] });
     audio.ambience(scene.amb, scene.ambVol);
@@ -1064,7 +1095,7 @@ function createGame(host, projectIn, opts) {
       if (opts.standalone) { progress.done = Math.max(progress.done, sceneIx + 1, jumpTo); if (!(progress.best[id] < levelTime)) progress.best[id] = +levelTime.toFixed(1); progress.stars[id] = Math.max(progress.stars[id] || 0, st); saveProgress(); }
     }
     const stats = 'Score ' + score + ' · Time ' + fmtTime(endKind === 'won' ? totalTime : levelTime) + (coinsTotal ? ' · Collected ' + coinsGot + ' of ' + coinsTotal : '');
-    setT('stats', endKind === 'over' ? 'You reached ' + scene.name + ' with ' + score0 + ' points.' : stats);
+    setT('stats', (msg3 ? msg3 + ' · ' : '') + (endKind === 'over' ? 'You reached ' + scene.name + ' with ' + score0 + ' points.' : stats));
     show(endKind);
     if (opts.onEvent) opts.onEvent(endKind, { level: sceneIx, score: score, time: levelTime });
   }
@@ -1274,7 +1305,7 @@ function createGame(host, projectIn, opts) {
   /* ---------- size and picture quality ---------- */
   function resize() {
     const r = root.getBoundingClientRect(), W = r.width, H = r.height;
-    if (!W || !H) return;
+    if (!W || !H) return; if (st3) size3();
     let cw = W, ch = W * 9 / 16;
     if (ch > H) { ch = H; cw = H * 16 / 9; }
     hudR = H - ch > 120 ? 190 : clamp(Math.round((72 - (W - cw) / 2) * VW / cw), 190, 1100);   // keep the score clear of the pause button in small windows
@@ -1311,7 +1342,7 @@ function createGame(host, projectIn, opts) {
     if (padSeen) padHints(true);
     if (name === 'title' || name === 'done' || name === 'won' || name === 'over') { audio.quiet(); screenMusic(name); }
     if (name !== 'settings' && name !== 'levels') prevScreen = name;
-    screen = name; state = name === 'settings' || name === 'levels' ? state : name;
+    screen = name; state = name === 'settings' || name === 'levels' ? state : name; root.classList.toggle('gds-live', state === 'play' && !screen);
     if (name === 'levels') fillLevels();
     $$('.gds-screen').forEach(s => { s.hidden = s.dataset.screen !== name; });
     $('.gds-pause').hidden = true;
@@ -1323,11 +1354,12 @@ function createGame(host, projectIn, opts) {
     if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; }
   }
   function keysHelp() {
+    if (project.scenes[0].kind === '3d') return 'Move: W A S D · Jump: Space · Look: mouse · Each level shows its own keys · Pause: Esc · Gamepad and touch work too';
     const top = project.scenes[0].gravity === false, pl = (project.scenes[0].objects.find(o => o.role === 'player') || {}).p || {};
     return (top ? 'Move: arrow keys or W A S D' : 'Move: arrow keys or A D · Jump: Space') + (pl.dash ? ' · Dash: Shift' : '') + (pl.shoot || pl.sword ? ' · Action: X' : '') + ' · Pause: Esc · Gamepad and touch work too';
   }
   function play() {
-    screen = null; state = 'play';
+    screen = null; state = 'play'; root.classList.add('gds-live'); if (g3) { if (g3.paused) g3.pause(false); g3.inp.held = true; }
     $$('.gds-screen').forEach(s => { s.hidden = true; });
     $('.gds-pause').hidden = false;
     held.clear(); last = 0;
@@ -1339,7 +1371,7 @@ function createGame(host, projectIn, opts) {
     if (fresh) { score = 0; score0 = 0; totalTime = 0; startHearts(); }
     loadLevel(ix); play(); soundReset(); soundStep(1);
   }
-  function pause() { if (state !== 'play' || ending) return; audio.stopMusic(); audio.quiet(); show('pause'); }
+  function pause() { if (state !== 'play' || ending) return; if (is3) { if (g3 && !g3.paused) g3.pause(true); return; } audio.stopMusic(); audio.quiet(); show('pause'); }
   function act(a) {
     audio.wake(); sfx('menu');
     if (a === 'play') { const at = progress.done > 0 && progress.done < project.scenes.length ? progress.done : 0; startLevel(at, true); }
@@ -1380,6 +1412,7 @@ function createGame(host, projectIn, opts) {
   function onKeyDown(e) {
     if (destroyed || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.code;
+    if (state === 'play' && is3) { if (k === 'Escape') pause(); return; }
     if (state === 'play') {
       if (!e.repeat) {
         const climbing = player && (player.climb || (side && ladderAt(player) && (k === 'ArrowUp' || k === 'KeyW')));
@@ -1398,7 +1431,7 @@ function createGame(host, projectIn, opts) {
     }
   }
   function onKeyUp(e) { held.delete(e.code); }
-  function onBlur() { held.clear(); if (state === 'play' && opts.standalone) pause(); }
+  function onBlur() { held.clear(); if (state === 'play' && opts.standalone && !(is3 && document.pointerLockElement)) pause(); }
   function readInput() {
     let x = 0, y = 0;
     if (held.has('ArrowLeft') || held.has('KeyA')) x -= 1;
@@ -1442,6 +1475,7 @@ function createGame(host, projectIn, opts) {
     const now2 = { a: !!down.a, b: !!down.b, x: !!down.x, start: !!down.start, up: !!down.du || ay < -0.5, down: !!down.dd || ay > 0.5, left: !!down.dl || ax < -0.5, right: !!down.dr || ax > 0.5 };
     if (!pad.primed) { pad.primed = true; pad.was = now2; return; }          // a button already held when the game starts is not a new press
     const hit = k => now2[k] && !pad.was[k];
+    if (is3 && state === 'play') { pad.x = pad.y = 0; pad.was = now2; return; }        // the 3D engine reads the controller itself
     if (state === 'play') {
       pad.x = down.dl ? -1 : down.dr ? 1 : Math.abs(ax) > 0.3 ? ax : 0;
       pad.y = down.du ? -1 : down.dd ? 1 : Math.abs(ay) > 0.3 ? ay : 0;
@@ -1502,22 +1536,23 @@ function createGame(host, projectIn, opts) {
     raf = requestAnimationFrame(frame);
     let dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
     pollPad(now);
-    if (state === 'play') {
+    if (is3) { frame3(dt); tGame += dt; }
+    else if (state === 'play') {
       if (cheat.slow) dt *= 0.35;
       if (freeze > 0) freeze -= dt;
       else { acc += dt; let n = 0; while (acc >= STEP && n++ < 14) { step(STEP); acc -= STEP; } if (acc > STEP) acc = 0; }
       if (state === 'play') updateCamera(dt, false, acc / STEP);
       tGame += dt;
     } else if (state === 'title' || state === 'won' || state === 'done') tGame += dt;
-    render(state === 'play' ? acc / STEP : 1);
+    if (!is3) render(state === 'play' ? acc / STEP : 1);
     fpsN++; fpsT += dt;
     if (fpsT >= 0.5) {
       fps = fpsN / fpsT; fpsN = 0; fpsT = 0;
-      if (settings.quality === 'auto' && state === 'play' && !cheat.slow) {          // drop the drawing size if this machine cannot keep up
+      if (settings.quality === 'auto' && state === 'play' && !cheat.slow && !is3) {          // drop the drawing size if this machine cannot keep up
         slow = fps < 40 ? slow + 1 : 0;
         if (slow >= 4 && autoScale > 0.5) { autoScale = Math.max(0.5, autoScale * 0.8); slow = 0; resize(); }
       }
-      if (opts.onStats) opts.onStats({ fps: fps, w: cv.width, h: cv.height, state: state });
+      if (opts.onStats) opts.onStats({ fps: fps, w: is3 && st3 ? st3.screen.w : cv.width, h: is3 && st3 ? st3.screen.h : cv.height, state: state });
     }
   }
 
@@ -1531,7 +1566,7 @@ function createGame(host, projectIn, opts) {
       return api;
     },
     destroy: function () {
-      destroyed = true; cancelAnimationFrame(raf); audio.close();
+      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (root.parentNode) root.parentNode.removeChild(root);
@@ -1544,9 +1579,9 @@ function createGame(host, projectIn, opts) {
       return { state: state, screen: screen, level: sceneIx, score: score, lives: lives, coins: coinsGot, coinsTotal: coinsTotal, keys: keys, x: p.x || 0, y: p.y || 0, vx: p.vx || 0, vy: p.vy || 0, grounded: !!p.grounded, w: cv.width, h: cv.height, fps: fps, ending: ending, camX: camX, camY: camY,
         climb: !!p.climb, inWater: !!p.inWater, dashT: p.dashT || 0, sliding: !!p.sliding, shield: !!p.shield, starT: p.starT || 0, speedT: p.speedT || 0, timeLeft: timeLeft, chan: Object.keys(chanOn).join(''), shots: shots.length, shot: shots[0] ? { x: shots[0].x, y: shots[0].y, vx: shots[0].vx, vy: shots[0].vy } : null, facing: p.facing, jumpsLeft: jumpsLeft, ammo: ammo, armor: p.armorLeft, air: p.airJumps, buff: Object.assign({}, p.buff), riseY: riseY, kills: kills, hits: hits, lastPower: lastPower, time: tLevel, low: !!p.low, inv: p.inv, combo: combo, jumpTo: jumpTo, gmul: gmul, dark: isDark(), purse: purse, hang: !!p.hang, zip: !!p.zip, held: p.grabT > 0, size: p.sz || 1, aim: p.aimA, clouds: p.cloudsLeft, flood: floodE ? floodE.top : 0, slow: slowT > 0, respawn: respawn.x, bombs: bombs.length, eb: ebul.slice(0, 8).map(b => ({ vx: b.vx, vy: b.vy })), bullets: ebul.length, frozen: frozenT > 0, parts: parts.length, vw: vw, zoom: zoom };
     },
-    advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); while (n-- > 0 && state === 'play') step(STEP); updateCamera(0, true); if (!quiet) render(1); },
+    advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); if (is3) { if (g3) for (let i = Math.round(secs * 60); i > 0 && g3 && state === 'play'; i--) g3.tick(1 / 60); return; } while (n-- > 0 && state === 'play') step(STEP); updateCamera(0, true); if (!quiet) render(1); },
     press: function (what) { if (what === 'jump') pressJump(); else if (what === 'fire') fire(); else if (what === 'dash') { if (player) player.wantDash = true; } else if (what === 'pause') pause(); else act(what); },
-    ui: { show: show, move: moveFocus }, audio: audio, music: () => ({ why: muWhy, ref: audio.state().ref || audio.held() || 'none' }),
+    ui: { show: show, move: moveFocus }, get three() { return g3; }, get stage() { return st3; }, get level() { return sceneIx; }, get is3() { return is3; }, audio: audio, music: () => ({ why: muWhy, ref: audio.state().ref || audio.held() || 'none' }),
     root: root, canvas: cv
   };
   return api;

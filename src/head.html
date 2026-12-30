@@ -64,6 +64,12 @@ body.playing #playBtn{background:var(--tally);color:#fff}
 @keyframes tally{50%{opacity:.25}}
 body.playing .tally{display:flex}
 body.playing .edit-only{display:none}
+body:not(.playing) .play-only{display:none}
+.b.rec{background:var(--tally);color:#fff}
+#pop3{position:fixed;inset:auto 0 0 0;height:0;z-index:60}
+.k3{display:inline-block;font:700 10px/1 var(--f-num);padding:2px 4px;border:1px solid var(--line);color:var(--dim)}.k3.on{color:#16130a;background:var(--amber);border-color:var(--amber)}
+.cpic{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#131416}.cpic.plus{display:grid;place-items:center;font-size:44px;color:var(--dim)}.cardbox{position:relative;display:grid}.cdel{position:absolute;right:6px;top:6px;height:26px;width:auto;padding:0 8px;background:rgba(19,20,22,.85)}
+.pic3{width:64px;height:36px;object-fit:cover;border:1px solid var(--line);flex:none;display:block}
 .narrow-only{display:none}
 
 /* ---- main ---- */
@@ -225,6 +231,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
   .hide-xs{display:none}
 }
 </style>
+<link rel="stylesheet" href="engine3d/studio3d.css">
 </head>
 <body>
 <div id="app">
@@ -257,10 +264,25 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
     <button class="b edit-only" id="zoom100" type="button" title="True 4K size: one stage pixel per screen pixel (1)">1:1</button>
     <button class="b edit-only" id="viewBtn" type="button" aria-haspopup="true" title="Rulers, minimap, live animation, hide panels">View</button>
     <span class="grow"></span>
+    <button class="b play-only" id="againBtn" type="button" title="Start this level again">Restart</button>
+    <button class="b play-only" id="muteBtn" type="button">Mute</button>
+    <button class="b play-only" id="filmBtn" type="button" title="Film the game">Record</button>
+    <button class="b play-only" id="fullBtn" type="button">Full screen</button>
     <button class="b" id="testBtn" type="button" aria-haspopup="true" title="Play from here, no damage, slow motion, hit boxes">Test</button>
     <span class="lbl hide-xs">Play at</span>
     <select id="playQ" aria-label="Play-test picture size" title="Picture size for play-testing"><option value="auto">Auto</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K 2160p</option></select>
     <button class="b narrow-only edit-only" id="rightBtn" type="button" title="Settings for the selected piece"><span class="hide-xs">Inspector</span><i data-ic="panelR"></i></button>
+  </div>
+
+  <div id="strip3" class="ed3">
+    <div class="grp seg" id="tools3" role="toolbar" aria-label="3D tools"></div>
+    <button id="bHere3" class="tx" type="button" title="Start playing where you are looking">Play from here</button>
+    <span class="sp"></span>
+    <button id="bMore3" class="tx" type="button" aria-haspopup="true" title="More 3D tools">More</button>
+    <button id="bRes3" class="tx res" type="button" aria-haspopup="menu" title="Picture size"></button>
+    <button id="bPhoto3" class="ic" type="button" title="Take a 4K picture" aria-label="Take a 4K picture"></button>
+    <button id="bHelp3" class="ic" type="button" title="3D shortcuts" aria-label="3D shortcuts"></button>
+    <span hidden><b id="pName3"></b><span id="pState3"></span><button id="bProj3"></button><button id="bUndo3"></button><button id="bRedo3"></button><button id="bPlay3"><span></span></button><span id="gPlay3"></span><button id="bRestart3"></button><button id="bMute3"></button><button id="bRec3"></button><button id="bFull3"></button><button id="bExport3"></button></span>
   </div>
 
   <div id="main">
@@ -294,6 +316,13 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
       <div class="pane" id="insp"></div>
     </aside>
   </div>
+
+  <div id="main3" class="ed3">
+    <section id="left3" class="panel" aria-label="3D library and settings"><nav id="tabs3" role="tablist"></nav><div id="lbody3" class="scr"></div></section>
+    <div id="view3"><canvas id="c3" tabindex="0" aria-label="3D view"></canvas><div id="load3"><b>Starting the 3D side</b><div class="pb"><i id="lp3"></i></div><span id="lt3">Loading the 3D engine</span></div><div id="hint3" role="status"></div></div>
+    <section id="right3" class="panel" aria-label="Selected 3D object"><div id="rbody3" class="scr"></div></section>
+  </div>
+  <div id="pop3" class="ed3"><div id="toast3" role="status" aria-live="polite"></div><input type="file" id="openFile3" accept=".json" hidden></div>
 
   <footer id="status">
     <span id="hint">Loading</span>

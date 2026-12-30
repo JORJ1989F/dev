@@ -1,0 +1,14 @@
+Code by other people that comes with 4K Game Dev Studio
+
+engine-libs.min.js, editor-libs.min.js
+  three.js (MIT, https://github.com/mrdoob/three.js) and cannon-es (MIT, https://github.com/pmndrs/cannon-es)
+
+tab-reader.min.js
+  alphaTab 1.10.0, (c) Daniel Kuschny and contributors, Mozilla Public License 2.0.
+  Source: https://github.com/CoderLine/alphaTab  License: https://www.mozilla.org/MPL/2.0/
+  Used unchanged, only to read Guitar Pro files in the studio. Exported games do not contain it.
+
+ogg-writer.min.js
+  wasm-media-encoders 0.7.0, (c) 2020-2024 arseneyr, MIT License. It contains the Vorbis encoder by the Xiph.Org Foundation (BSD).
+  Source: https://github.com/arseneyr/wasm-media-encoders
+  Used only by the studio, to write songs into Godot projects.

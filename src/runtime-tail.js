@@ -11,7 +11,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
 
 /* Build a self-contained playable web page: this runtime plus the project. */
 function esc(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
-function exportHTML(project, runtimeSource) {
+function exportHTML(project, runtimeSource, engine) {        // engine: the 3D engine's scripts, only when the game has 3D levels
   /* The tag names are split up so this file can itself sit inside a script element. */
   const p = pruneAudio(normProject(project)), lt = '<', open = lt + 'script', close = lt + '/script>';
   const json = JSON.stringify(p).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -19,6 +19,7 @@ function exportHTML(project, runtimeSource) {
     '<title>' + esc(p.name) + '</title>\n' + lt + '!-- Made with 4K Game Dev Studio. ' + esc(p.credits).replace(/--/g, '- -') + ' --' + '>\n' +
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">\n' +
     '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{position:fixed;inset:0}</style>\n</head>\n<body>\n<div id="game"></div>\n' +
+    (engine || []).map(t => open + '>' + t.replace(/<\/script/gi, '<\\/script') + close + '\n').join('') +
     open + ' id="gds-runtime">\n' + runtimeSource + '\n' + close + '\n' +
     open + ' id="gds-project" type="application/json">' + json + close + '\n' +
     open + '>GDS.boot(document.getElementById("game"), JSON.parse(document.getElementById("gds-project").textContent));' + close + '\n</body>\n</html>\n';
@@ -31,6 +32,7 @@ return {
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
   LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
+  has3: has3, level3: level3, stage3: stage3, norm3: norm3,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
 })();

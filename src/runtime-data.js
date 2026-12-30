@@ -54,10 +54,18 @@ function normObject(o, assets) {
   }
   return r;
 }
+/* A 3D level sits in the same list. Its world, land, roads, objects and rules are in d3, in the 3D engine's own form. */
+function norm3(s) {
+  const o = { id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(), kind: '3d', name: String(s.name || 'Level').slice(0, 60), w: VW, h: VH, bg: 'night', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', mus: {}, amb: 'none', ambVol: 0.5, weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, rules: {}, objects: [] };
+  if (typeof s.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.pic) && s.pic.length < 60000) o.pic = s.pic;
+  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3;
+  return o;
+}
 function normProject(p) {
   p = p && typeof p === 'object' ? p : {};
   const out = {
-    format: 1, app: '4K Game Dev Studio',
+    format: 2, app: '4K Game Dev Studio',
+    id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : 'g' + uid() + uid(),
     name: String(p.name || 'Untitled game').slice(0, 80),
     credits: String(p.credits == null ? CREDIT : p.credits).slice(0, 160),
     accent: HEX.test(p.accent) ? p.accent : '#f2b233',
@@ -73,6 +81,7 @@ function normProject(p) {
   const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 60) : [];
   for (const s of scenes) {
     if (!s || typeof s !== 'object') continue;
+    if (s.kind === '3d') { out.scenes.push(norm3(s)); continue; }
     out.scenes.push({
       id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(),
       name: String(s.name || 'Level').slice(0, 60),
@@ -86,6 +95,7 @@ function normProject(p) {
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 4000) : []).map(o => normObject(o, out.assets))
     });
   }
+  if (p.d3 && typeof p.d3 === 'object') out.d3 = p.d3;      // what the 3D levels share: their settings, models, songs
   if (Array.isArray(p.stamps)) for (const st of p.stamps.slice(0, 60)) if (st && Array.isArray(st.objects) && st.objects.length) out.stamps.push({ id: typeof st.id === 'string' ? st.id.slice(0, 24) : uid(), name: String(st.name || 'Stamp').slice(0, 40), objects: st.objects.slice(0, 400).map(o => normObject(o, out.assets)) });
   if (!out.scenes.length) out.scenes.push({ id: uid(), name: 'Level 1', w: VW, h: VH, bg: 'day', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, objects: [] });
   return out;
@@ -113,8 +123,9 @@ const SONGS = {
    ===================================================================== */
 const GAME_CSS = [
   '.gds-game{position:absolute;inset:0;overflow:hidden;background:#000;color:#f4f1ea;font-family:' + FONT + ';container-type:size;--acc:#f2b233;--u:clamp(11px,min(2.3cqh,1.6cqw),34px);user-select:none;-webkit-user-select:none;touch-action:none;outline:none}',
-  '.gds-game canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}',
+  '.gds-game>canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}',
   '.gds-game [hidden]{display:none!important}',
+  '.gds-3d{position:absolute;inset:0;display:none;background:#0e1114;touch-action:none;--game-font:' + FONT + '}.gds-is3 .gds-3d{display:block}.gds-is3>canvas,.gds-is3 .gds-touch{display:none!important}.gds-3d>canvas{position:absolute!important;inset:0;left:0!important;top:0!important;transform:none!important;width:100%!important;height:100%!important;display:block;touch-action:none;outline:none}.gds-3d>p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;margin:0;font-size:20px}.gds-game:not(.gds-live) .gx{visibility:hidden}.gds-is3 .gx .tr{top:66px}',
   '.gds-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.55);padding:calc(var(--u)*1.2);background:rgba(12,13,16,.82);text-align:center;overflow:auto}',
   '.gds-screen[data-screen=title]{background:linear-gradient(rgba(12,13,16,.68),rgba(12,13,16,.9))}',
   '.gds-screen{justify-content:safe center}',

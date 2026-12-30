@@ -277,13 +277,13 @@ function snapshotsDialog() {
   if (!list.length) box.appendChild(h('p', { class: 'note', text: 'No snapshots yet. A snapshot is a restore point kept in this browser, without imported pictures.' }));
   list.forEach(function (sn, i) {
     box.appendChild(h('div', { class: 'lrow' }, h('div', { class: 'item', style: 'cursor:default' }, h('span', { class: 't', text: sn.name }), h('span', { class: 'm', text: sn.when })),
-      h('button', { class: 'mini', style: 'width:64px', type: 'button', text: 'Restore', onclick: function () { try { const p = G.normProject(JSON.parse(sn.data)); p.assets = project.assets; Object.assign(p.audio.songs, project.audio.songs, p.audio.songs); Object.assign(p.audio.clips, project.audio.clips); closeDialog(); setProject(G.normProject(p)); toast('Restored ' + sn.name); } catch (e) { toast('That snapshot could not be read'); } } }),
+      h('button', { class: 'mini', style: 'width:64px', type: 'button', text: 'Restore', onclick: function () { if (sn.big) { GAMES.get(sn.big).then(function (x) { closeDialog(); setProject(G.normProject(x.data)); toast('Restored ' + sn.name); }).catch(function () { toast('That snapshot could not be read'); }); return; } try { const p = G.normProject(JSON.parse(sn.data)); p.assets = project.assets; Object.assign(p.audio.songs, project.audio.songs, p.audio.songs); Object.assign(p.audio.clips, project.audio.clips); closeDialog(); setProject(G.normProject(p)); toast('Restored ' + sn.name); } catch (e) { toast('That snapshot could not be read'); } } }),
       h('button', { class: 'mini', style: 'width:56px', type: 'button', text: 'Delete', onclick: function () { list.splice(i, 1); try { localStorage.setItem(SNAP_KEY, JSON.stringify(list)); } catch (e) {} snapshotsDialog(); } })));
   });
   dialog('Snapshots', [h('p', { text: 'Save a restore point before a big change. Up to six are kept in this browser; use File, Save project for a copy you can rely on.' }), box], [['Close'], ['Save a snapshot now', function () {
-    const d = new Date(), when = d.toLocaleDateString() + ' ' + d.toLocaleTimeString().slice(0, 5);
-    list.unshift({ name: project.name + ' · ' + project.scenes.length + ' levels', when: when, data: JSON.stringify(Object.assign({}, keepable(), { assets: {} })) });
-    while (list.length > 6) list.pop();
+    const d = new Date(), when = d.toLocaleDateString() + ' ' + d.toLocaleTimeString().slice(0, 5), big = project.scenes.some(is3d) ? 's:' + G.uid() : ''; if (big) GAMES.put({ id: big, name: project.name, t: Date.now(), data: copyOf(fullProject()) });
+    if (big) list.unshift({ name: project.name + ' · ' + project.scenes.length + ' levels', when: when, big: big }); else list.unshift({ name: project.name + ' · ' + project.scenes.length + ' levels', when: when, data: JSON.stringify(Object.assign({}, keepable(), { assets: {} })) });
+    while (list.length > 6) { const o = list.pop(); if (o.big) GAMES.del(o.big); }
     try { localStorage.setItem(SNAP_KEY, JSON.stringify(list)); toast('Snapshot saved'); } catch (e) { toast('This browser has no room for another snapshot'); }
   }, 'primary']]);
 }
@@ -292,7 +292,8 @@ $('fileMerge').addEventListener('change', function () {
   const r = new FileReader();
   r.onload = function () {
     try {
-      const j = G.normProject(JSON.parse(String(r.result)));
+      const raw = JSON.parse(String(r.result)); if (project.scenes.some(is3d) || raw.world || (raw.scenes || []).some(is3d)) { if (!raw.scenes && !raw.world) throw new Error('not a project'); openMedia3(raw).then(function () { openGame(raw, true); }); return; }
+      const j = G.normProject(raw);
       for (const k of Object.keys(j.assets)) if (!project.assets[k]) project.assets[k] = j.assets[k];
       for (const g of ['songs', 'clips', 'sfx']) for (const k of Object.keys(j.audio[g])) if (!project.audio[g][k]) project.audio[g][k] = j.audio[g][k];
       for (const sc of j.scenes) { sc.id = G.uid(); project.scenes.push(sc); }
@@ -306,6 +307,7 @@ async function exportAllPictures() {
   await G.preload(project);
   const entries = [], keep = sceneIx;
   for (let i = 0; i < project.scenes.length; i++) {
+    if (is3d(project.scenes[i])) { const b = await picture3(project.scenes[i]); if (b) entries.push({ name: String(i + 1).padStart(2, '0') + '-' + (project.scenes[i].name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'level') + '-4k.png', data: new Uint8Array(await b.arrayBuffer()) }); continue; }
     const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH;
     sceneIx = i; const cam = startCam(), zm = S().zoom || 1, c = cv.getContext('2d');
     c.save(); c.scale(zm, zm); G.renderStill(cv, project, S(), cam.x, cam.y, 0); c.restore();
@@ -315,6 +317,7 @@ async function exportAllPictures() {
   if (await saveFile(slug() + '-4k-pictures.zip', zipStore(entries), 'application/zip')) toast(entries.length + ' pictures at 3840 × 2160 saved in one zip', 5000);
 }
 async function exportPanorama() {
+  if (in3d()) { toast('Drawing the 3D view at 7680 × 4320', 6000); return ed3.photo(7680, 4320); }
   await G.preload(project);
   const s = S(), k = Math.min(1, 15000 / s.w, 8000 / s.h), cv = document.createElement('canvas');
   cv.width = Math.round(s.w * k); cv.height = Math.round(s.h * k);
@@ -432,7 +435,7 @@ function padEditor(now) {
   requestAnimationFrame(padEditor);
   let list = [];
   try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected !== false && gs[i].buttons) list.push(gs[i]); } catch (e) { return; }
-  const dt = Math.min(0.05, (now - (padEd.t || now)) / 1000); padEd.t = now;
+  const dt = Math.min(0.05, (now - (padEd.t || now)) / 1000); padEd.t = now; if (in3d() && $('veil').hidden && !menuEl) list = [];      // the 3D stage has its own controller handling
   if (!list.length) { if (padEd.on) { padEd.on = false; padCur.hidden = true; $('padHelp').hidden = true; } return; }
   let ax = 0, ay = 0, rx = 0, ry = 0; const d = {};
   for (const g of list) {

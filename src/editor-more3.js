@@ -167,10 +167,10 @@ function paintThumb(d, cv) {
   } catch (e) { /* a missing picture never blocks the list */ }
 }
 function newGameDialog() {
-  let kind = 'All', q = '', timer = 0;
-  const kinds = ['All', 'Run', 'Auto-run', 'Tricks', 'Tower', 'Swim', 'Maze', 'Arena', 'Drive', 'Puzzle'];
+  let kind = 'All', q = '', timer = 0, into = false, mine = [];
+  const kinds = ['All', 'Your games', '3D games', '3D maps', 'Run', 'Auto-run', 'Tricks', 'Tower', 'Swim', 'Maze', 'Arena', 'Drive', 'Puzzle'];
   const grid = h('div', { class: 'gal' }), count = h('span', { class: 'note' });
-  const pick = function (d) { return function () { clearTimeout(timer); closeDialog(); setProject(demoProject(d.id)); showCoach(d.msg || ('Sample game loaded: ' + d.name + ', ' + d.L.length + ' levels. ' + d.blurb + ' Press Play to try it, then change anything.')); }; };
+  const pick = function (d) { return function () { clearTimeout(timer); closeDialog(); if (d.three) return d.go(into); if (into) return addGame(demoProject(d.id)); setProject(demoProject(d.id)); showCoach(d.msg || ('Sample game loaded: ' + d.name + ', ' + d.L.length + ' levels. ' + d.blurb + ' Press Play to try it, then change anything.')); }; };
   const paintSome = function () {
     if (!grid.isConnected) return;
     let n = 0;
@@ -178,7 +178,9 @@ function newGameDialog() {
     if (n) timer = setTimeout(paintSome, 30);
   };
   const draw3 = function () {
-    grid.textContent = ''; let n = 0;
+    grid.textContent = ''; let n = 0, n3 = 0;
+    const see = d => (kind === 'All' || d.group === kind) && (!q || (d.name + ' ' + d.blurb + ' 3d ' + d.kind).toLowerCase().indexOf(q) >= 0);
+    for (const d of mine.concat(CARDS3)) if (see(d) && (d.group !== 'Your games' || kind === 'Your games' || q)) { grid.appendChild(card3(d, pick(d), function () { mine = mine.filter(x => x !== d); draw3(); })); n++; if (d.group !== 'Your games') n3++; }
     for (const d of DEMOS) {
       if (kind !== 'All' && d.kind !== kind) continue;
       if (q && (d.name + ' ' + d.blurb + ' ' + d.kind).toLowerCase().indexOf(q) < 0) continue;
@@ -186,19 +188,22 @@ function newGameDialog() {
       grid.appendChild(h('button', { class: 'card', type: 'button', 'data-id': d.id, onclick: pick(d) }, demoThumb(d), h('i', { text: d.kind + ' · ' + KIND_NOTE[d.kind] + ' · ' + nl + (nl === 1 ? ' level' : ' levels') }), h('b', { text: d.name }), h('span', { text: d.blurb })));
       n++;
     }
-    if (!n) grid.appendChild(h('p', { class: 'note', text: 'No demo matches. Clear the search or pick another group.' }));
+    if (!n) grid.appendChild(h('p', { class: 'note', text: kind === 'Your games' ? 'Games you change are kept here by themselves.' : 'Nothing matches. Clear the search or pick another group.' }));
     const nd = Array.prototype.filter.call(grid.children, b => b.dataset && b.dataset.id && DEMO_BY_ID[b.dataset.id].kind !== 'Blank').length;
-    count.textContent = nd + (nd === 1 ? ' demo' : ' demos');
+    count.textContent = [nd ? nd + (nd === 1 ? ' 2D demo' : ' 2D demos') : '', n3 ? n3 + ' in 3D' : ''].filter(Boolean).join(', ');
     clearTimeout(timer); timer = setTimeout(paintSome, 30);
   };
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Kind of game' });
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Kind of game', id: 'galKinds' });
   for (const k of kinds) chips.appendChild(h('button', { class: 'chip', type: 'button', text: k, 'aria-pressed': k === kind ? 'true' : 'false', onclick: function () { kind = k; for (const c of chips.querySelectorAll('.chip')) c.setAttribute('aria-pressed', c.textContent === k ? 'true' : 'false'); draw3(); } }));
   const find = h('input', { type: 'search', id: 'demoFind', placeholder: 'Search the demos', 'aria-label': 'Search the demos', oninput: function () { q = this.value.trim().toLowerCase(); draw3(); } });
   chips.appendChild(find); chips.appendChild(count);
-  dialog('Start a new game', [
-    h('p', { text: 'Pick a demo to start from. It replaces the game on the stage, so save first from the File menu if you want to keep what is there.' }),
-    chips, grid
-  ], [['Surprise me', function () { const l = DEMOS.filter(d => d.kind !== 'Blank'); pick(l[Math.floor(Math.random() * l.length)])(); }], ['Cancel']]);
+  const how = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to do with it' });
+  for (const k of [[false, 'Start a new game'], [true, 'Add its levels to this game']]) how.appendChild(h('button', { class: 'chip', type: 'button', text: k[1], 'aria-pressed': k[0] === into ? 'true' : 'false', onclick: function () { into = k[0]; for (const c of how.children) c.setAttribute('aria-pressed', c === this ? 'true' : 'false'); } }));
+  myGames().then(function (l) { mine = l; if (grid.isConnected && (kind === 'Your games' || q)) draw3(); });
+  dialog('Start something', [
+    h('p', { text: 'Pick a 2D or 3D game, map or course. Your games are kept under Your games, so starting a new one loses nothing.' }),
+    how, chips, grid
+  ], [['Surprise me', function () { const l = DEMOS.filter(d => d.kind !== 'Blank').concat(CARDS3.filter(d => d.make3)); pick(l[Math.floor(Math.random() * l.length)])(); }], ['Cancel']]);
   $('dlg').classList.add('big');
   draw3();
   const f = grid.querySelector('.card'); if (f) f.focus();

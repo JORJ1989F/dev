@@ -1,8 +1,21 @@
 # 4K Game Dev Studio
 
-A game-making tool that runs in the browser. Build levels on a stage that is 3840 x 2160 pixels per screen, give each piece a behaviour, play-test at up to 4K, and export the game.
+A game-making tool that runs in the browser, for 2D and 3D games. Build levels of both kinds in one game, play them on the spot at up to 4K, and export the game.
 
 Produced by Jack Orville Rose Jr.
+
+## One engine for 2D and 3D
+
+Version 5 joins the 2D studio and the 3D studio into one.
+
+- **One game, both kinds of level.** The Levels tab lists 2D and 3D levels together, in any order. Hearts, score and time carry from one to the next, with one title screen, pause menu, level select and settings.
+- **The 2D side:** 1,132 pieces, 334 tested mechanics, 30 backdrops, 97 demos with 250 levels, eight level builders.
+- **The 3D side:** 3,663 models, 55 abilities, 157 actions, 62 skies, 40 kinds of ground, land shaping and roads, 500 fighting moves, 50 kart tracks, twelve sample games, eight maps, a level maker with 15 methods, 78 songs and 214 sounds.
+- **One gallery.** File, New game shows 2D demos, 3D games, 3D maps and your own saved games. Each can start a new game or add its levels to the open one.
+- **One export.** The web app and the single page hold both kinds of level. The 3D engine is only packed in when the game has a 3D level.
+- Games made in the separate 3D studio open here with File, Open project file.
+
+The 3D engine is in `engine3d` and loads the first time a 3D level is opened. `tools/merge3d.py` is the script that joined it and lists every change made to it.
 
 ## Use it
 
@@ -47,6 +60,9 @@ Exported games have a title screen, level select with stars and best times, paus
 | `src/runtime-play.js` | The game engine: movement, collisions, mechanics, drawing |
 | `src/runtime-tail.js` | Still pictures and the single-file export |
 | `src/editor.js`, `src/editor-more.js` | The editor |
+| `engine3d/` | The 3D engine and its editor |
+| `src/editor-more9c.js`, `src/runtime-data3.js` | Where the two halves meet: levels, saving, playing and exporting |
+| `tools/merge3d.py` | Joins a newer 3D studio in the same way |
 | `build.sh` | Joins the `src` parts into `index.html` (no bundling or minifying) |
 
 To rebuild after changing anything in `src`, run `./build.sh`.

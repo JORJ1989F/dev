@@ -1,0 +1,142 @@
+"""Takes the 3D studio (its files, as they came) and makes the 3D half of the joined studio: python3 tools/merge3d.py <folder> engine3d
+Every change is listed here, and the script stops if one no longer fits, so a newer 3D studio can be joined the same way.
+Produced by Jack Orville Rose Jr."""
+import re, sys, pathlib, shutil
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); shutil.rmtree(out, True); out.mkdir(parents=True)
+IDS = 'bar bProj pName pState gEdit bUndo bRedo tools bPlay bHere gPlay bRestart bMute bRec bFull bRes bPhoto bExport bShare bHelp main left right tabs lbody rbody view c load lp lt hint grid2 toast openFile menu libSearch'.split()
+files = {}
+for f in sorted(src.glob('*.js')): files[f.name] = f.read_text()
+def sub(name, old, new, n=1):
+    s = files[name]; k = s.count(old)
+    if k != n: sys.exit('%s: expected %d of this, found %d:\n%s' % (name, n, k, old[:160]))
+    files[name] = s.replace(old, new)
+def cut(name, start, end, new):                      # from the start of one line to the start of another
+    s = files[name]; a = s.find(start); b = s.find(end, a + 1)
+    if a < 0 or b < 0 or s.count(start) != 1: sys.exit('%s: cannot find %s ... %s' % (name, start[:80], end[:80]))
+    files[name] = s[:a] + new + s[b:]
+for k in files: files[k] = re.sub(r'\bGDS\b', 'GDS3', files[k])
+
+# ---- the editor becomes one half of the joined editor
+E = 'editor.js'
+files[E] = re.sub(r"#(" + '|'.join(sorted(IDS, key=len, reverse=True)) + r")(?![\w-])", r'#\g<1>3', files[E])
+sub(E, "id: 'menu'", "id: 'menu3'"); sub(E, "id: 'libSearch'", "id: 'libSearch3'")
+sub(E, 'document.body.append(m)', 'G.pop.append(m)'); sub(E, 'document.body.append(d)', 'G.pop.append(d)')
+sub(E, "document.querySelectorAll('.lib button')", "document.querySelectorAll('#main3 .lib button')")
+sub(E, "let orb_", "let orb_", 0)
+cut(E, 'async function save() {', 'function thumb() {', '''async function save() { if (!P || game) return; P.view = viewOf(); G.shell.changed(); state('Kept in this browser'); }
+''')
+sub(E, "const state = s => { $('#pState3').textContent = s; }", "const state = s => { G.shell.state(s); }")
+sub(E, 'function open(p) { P = p; if (P.levels) { P.levels = P.levels.map((l, i) => ({ name: l.name || \'Level \' + (i + 1), ...l })); P.at = P.at || 0; }', '''/* a whole game goes to the shell, which cuts it into levels. show() puts one level on this stage. */
+const open = p => G.shell.game(p);
+function show(p) { P = p;''')
+cut(E, 'function play() {\n', 'const playIcon =', '''const play = () => G.shell.play(), begin = () => G.shell.again();
+let here = null;
+/* the shell borrows the view while a game runs, 3D levels included */
+function lend() { if (game) return LOAN; cancelPlace(); quiet(); sel.clear(); marks(); tc.detach(); roadHandles(); world.terrain.u.uCur.value.w = 0; hint(''); if (P) P.view = viewOf(); hand && hand.clear(); if (gridH) gridH.visible = false; world.editor = false; game = 1; return LOAN; }
+function giveBack() { if (!game) return; game = null; if (rec) record(); view.prepend(cv); if (gridH) gridH.visible = true; world.editor = true; if (P) { world.load(P); setView(P.view); marks(); gizmo(); roadHandles(); } size(); wake(80); }
+const LOAN = { get world() { return world; }, get screen() { return world.screen; }, get sfx() { return sfx; }, cv, done: giveBack };
+''')
+sub(E, "(game || document.body.classList.contains('playing') ? svg('stop') + 'Stop' : svg('play') + 'Play')", "svg('play') + 'Play'")
+sub(E, "function size() { const r = view.getBoundingClientRect(); if (r.width < 2) return;", "function size() { if (game) return; const r = view.getBoundingClientRect(); if (r.width < 2) return;")
+cut(E, 'const KEYS = G.LEVEL_KEYS, stash =', '/* ---------------- ready-made maps */', '''const stash = () => { P.view = viewOf(); G.shell.changed(); }, goLevel = i => G.shell.go(i), addLevel = copy => G.shell.add(copy);
+function levelList() { const L = G.shell.levels(), at = G.shell.at(); return [el('div', { class: 'list' }, L.map((l, i) => el('div', { class: 'row lv' + (i === at ? ' on' : '') }, el('button', { on: { click: () => goLevel(i) } }, el('span', { class: 'kd', textContent: l.d3 ? '3D' : '2D' }), `${i + 1}. ${l.name}`)))), text('Name of this level', L[at].name, v => { G.shell.rename(v); drawLeft(); }), el('div', { class: 'btns' }, btn('Add a 3D level', () => addLevel()), btn('Add a 2D level', () => G.shell.add2()), btn('Copy this level', () => addLevel(true)), btn('Generate a level', () => genDialog()), btn('Add a kart race', () => kartDialog()), L.length > 1 ? btn('Earlier', () => G.shell.move(-1)) : null, L.length > 1 ? btn('Later', () => G.shell.move(1)) : null, L.length > 1 ? btn('Delete this level', () => G.shell.drop(), 'del') : null), note('Levels play in this order, 2D and 3D alike. A goal, or the rule "Go to the next level", moves on. Hearts, score and items come along.')].filter(Boolean); }
+
+''')
+sub(E, "function addLevelFrom(p) { if (!P.levels)", "function addLevelFrom(p) { return G.shell.addFrom(p); }\nfunction addLevelFrom0(p) { if (!P.levels)")
+sub(E, "const TABS = [['add', 'Add'], ['objects', 'Objects'], ['world', 'World'], ['sound', 'Sound'], ['game', 'Game'], ['edit', 'Edit', 1]];", "const TABS = [['add', 'Library'], ['levels', 'Levels'], ['objects', 'Layers'], ['world', 'World'], ['sound', 'Sound'], ['game', 'Rules'], ['edit', 'Edit', 1]];")
+sub(E, "world: worldTab, sound: soundTab, game: gameTab,", "levels: () => [H('Levels'), ...levelList(), ...G.shell.extra(el, btn, note, H)], world: worldTab, sound: soundTab, game: gameTab,")
+sub(E, "H('Levels'), ...levelList(), H('Check')", "H('Check')")
+sub(E, "P.name = v || 'Untitled'; title(); commit(); })", "G.shell.title(v || 'Untitled'); title(); commit(); })")
+sub(E, "const p = JSON.parse(JSON.stringify(x.data)); open(p); later(); toast(x.name + ' is back');", "const p = JSON.parse(JSON.stringify(x.data)); show(p); later(); toast(x.name + ' is back');")
+sub(E, "dialog('Export', el('div', { class: 'ex' }, row('Web page', 'One HTML file that plays anywhere, even offline.', 'Get web page', () => G.exportWeb(clean())), row('Web app', 'A zip with separate models, textures, code and icons. Put it on any web host. Players can install it and play offline.', 'Get web app', s => G.exportApp(world, clean(), Math.min(2048, +o.tex), s)), row('Godot project', 'A zip for Godot 4.3 or newer, with a real scene, models and scripts you can edit.', 'Get Godot zip', s => G.exportGodot(world, clean(), +o.tex, s), opts('Textures', o.tex, texs, v => { o.tex = v; store.set('gtex', v); })),", "dialog('Export 3D models and pictures', el('div', { class: 'ex' }, row('This 3D level as a web app with its models', 'A zip with this one level, its models, textures, code and icons as separate files, so each can be swapped.', 'Get level zip', s => G.exportApp(world, clean(), Math.min(2048, +o.tex), s)), row('This 3D level as a Godot project', 'A zip with just this level: a real scene, models and scripts you can edit. File, Export Godot project gives the whole game.', 'Get Godot zip', s => G.exportGodot(world, clean(), +o.tex, s), opts('Textures', o.tex, texs, v => { o.tex = v; store.set('gtex', v); })),")
+sub(E, "row('Project file', 'Keep a backup, or open it on another computer.', 'Get project', () => {", "row('This 3D level as a project file', 'Open it here again as a game of its own, or add it to another game.', 'Get level', () => {")
+sub(E, "    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return play(); } if (game", "    if (!G.on) return; if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return play(); } if (game")
+sub(E, "document.body.classList.add('playing')", "", 0)
+sub(E, "const p = centre(); here = [p.x, p.y + .1, p.z]; play(); }", "const p = centre(); G.shell.play([p.x, p.y + .1, p.z]); }")
+sub(E, "open(p); later(); toast(p.name + ' opened'); } catch (_)", "open(p); toast(p.name + ' opened'); } catch (_)")
+sub(E, "addEventListener('visibilitychange', () => { if (document.hidden && P && !game && $('#pState3').textContent === 'Saving') { clearTimeout(saveT); save(); } });", "addEventListener('visibilitychange', () => { if (document.hidden && P && !game && G.on) { clearTimeout(saveT); save(); } });")
+sub(E, "  requestAnimationFrame(frame); const ms = Math.max(0, t - lt); if (document.hidden || G.busy) { lt = t; return; } if (!game) padEdit(Math.min(.05, (t - pdT) / 1000)); else pdB = null; pdT = t; if (game) { lt = t; const dt = Math.min(.1, ms / 1000); game.tick(dt); world.screen.render(dt); if (world.screen.pace(ms)) resText(); return; }", "  requestAnimationFrame(frame); const ms = Math.max(0, t - lt); if (document.hidden || G.busy || game || !G.on) { lt = pdT = t; pdB = null; return; } padEdit(Math.min(.05, (t - pdT) / 1000)); pdT = t;")
+s = files[E]; a = s.index("let p = null; const last = store.get('last');"); b = s.index("window.STUDIO = {", a); files[E] = s[:a] + "size(); $('#load3').remove(); requestAnimationFrame(frame); " + s[b:]
+sub(E, "group, ungroup, mirror,", "takeMedia, photo, show, lend, giveBack, stash, thumb, picture: id => picture(id), DB, Cloud, dialog, H, el, btn, note, toast, drawLeft, drawRight, setTab: t => { tab = t; drawLeft(); }, resetSize: size, get hist() { return [hi, hist.length]; }, cancelPlace, help, resMenu, record, exportDialog: exporter, checkDialog, versions, quiet, get busy() { return !!game; }, group, ungroup, mirror,")
+sub(E, "boot().catch(e => { console.error(e); const l = $('#load3'); if (l) l.replaceChildren(el('b', { textContent: 'The studio could not start' }), el('span', { textContent: String(e.message || e) })); });", '''/* one model as a see-through picture, for the 2D levels: seen from the side, the way 2D pieces are */
+async function picture(id, w = 512, turn) {
+  const a = G.ASSETS[id], r = world.r, g = new T.Group(), G0 = G.geo(id), nodes = {}, S = new T.Scene(); const l = new T.DirectionalLight('#fff4e0', 3.2); l.position.set(3, 5, 4); const l2 = new T.DirectionalLight('#cfe0ff', .8); l2.position.set(-4, 2, -2); S.add(l, l2, new T.HemisphereLight('#dfeaff', '#8a8478', 1.3));
+  for (const n of G0.nodes) { const m = n.geo.attributes.position.count ? new T.Mesh(n.geo, a.zone ? new T.MeshBasicMaterial({ color: a.zone, transparent: true, opacity: .45 }) : world.materials({}, n, a)) : new T.Group(); m.position.set(...n.pos); nodes[n.name] = m; (n.parent ? nodes[n.parent] : g).add(m); } if (a.rig === 'human' && nodes.ArmL) { nodes.ArmL.rotation.z = .2; nodes.ArmR.rotation.z = -.2; }
+  g.rotation.y = turn ?? (a.rig === 'car' || a.rig === 'fly' || a.group === 'Racing' ? 1.45 : a.rig ? .85 : .5); S.add(g); g.updateMatrixWorld(true); const b = new T.Box3().setFromObject(g), s = b.getSize(new V3()), c = b.getCenter(new V3()), k = w / Math.max(s.x, s.y, .01), W = Math.max(8, Math.round(s.x * k)), H2 = Math.max(8, Math.round(s.y * k)), cam = new T.OrthographicCamera(-s.x / 2, s.x / 2, s.y / 2, -s.y / 2, .01, s.z + 20); cam.position.set(c.x, c.y, b.max.z + 5); cam.lookAt(c.x, c.y, c.z);
+  const rt = new T.WebGLRenderTarget(W * 2, H2 * 2, { samples: 4 }), o = [r.getRenderTarget(), r.toneMapping], ca = r.getClearAlpha(); r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearAlpha(0); r.toneMapping = T.NoToneMapping; r.clear(); r.render(S, cam); const px = new Uint8Array(W * H2 * 16); r.readRenderTargetPixels(rt, 0, 0, W * 2, H2 * 2, px); r.setRenderTarget(o[0]); r.toneMapping = o[1]; r.setClearAlpha(ca); r.shadowMap.autoUpdate = true; rt.dispose();
+  const img = new ImageData(W, H2); for (let y = 0; y < H2; y++) for (let x = 0; x < W; x++) { let R = 0, Gg = 0, B = 0, A = 0; for (const v of [0, 1]) for (const u of [0, 1]) { const i = (((H2 - 1 - y) * 2 + v) * W * 2 + x * 2 + u) * 4; R += px[i]; Gg += px[i + 1]; B += px[i + 2]; A += px[i + 3]; } const j = (y * W + x) * 4, f = q => { const l = A ? q / A : 0; return 255 * Math.pow(l * 1.05 / (l * .28 + .86), .4545); }; img.data[j] = f(R); img.data[j + 1] = f(Gg); img.data[j + 2] = f(B); img.data[j + 3] = A / 4; }
+  const cvs = el('canvas', { width: W, height: H2 }); cvs.getContext('2d').putImageData(img, 0, 0); return { url: cvs.toDataURL('image/png'), w: W, h: H2, meters: [s.x, s.y], name: a.name };
+}
+G.ready = boot().catch(e => { console.error(e); const l = $('#load3'); if (l) l.replaceChildren(el('b', { textContent: 'The 3D side could not start' }), el('span', { textContent: String(e.message || e) })); throw e; });''')
+
+sub(E, "function soundTab() {", "const gset = () => P.cam ? new Proxy(P.game, { get: (t, k) => k in P.cam ? P.cam[k] : t[k], set: (t, k, v) => { if (k in P.cam) P.cam[k] = v; else t[k] = v; return true; } }) : P.game;\nfunction soundTab() {")
+sub(E, "X = Object.entries(a.sounds || {}), g = P.game,", "X = Object.entries(a.sounds || {}), g = gset(),")
+sub(E, "songPick(P.levels ? 'This level' : 'The level',", "songPick('This level',")
+sub(E, "['Games', projects]", "['Games', () => G.shell.gallery()]")
+sub(E, "$('#bRedo3').disabled = hi >= hist.length - 1; };", "$('#bRedo3').disabled = hi >= hist.length - 1; G.shell.sync(); };")
+sub(E, "async function photo(w = 3840, h = 2160) {", "async function photo(w = 3840, h = 2160, keep) {")
+sub(E, "await G.saveFile(slug(P.name) + (w > 3840 ? '-8K' : '-4K') + '.png', b);", "if (keep) return b; await G.saveFile(slug(P.name) + (w > 3840 ? '-8K' : '-4K') + '.png', b);")
+# ---- the song editor opens over the joined page
+sub('songed.js', 'document.body.append(d)', 'G.pop.append(d)')
+
+# ---- a 3D level tells the shell when it is paused, won or lost
+g = 'rt-game.js'
+sub(g, "  end(win, text, title) { if (this.state === 'end') return;", "  end(win, text, title) { if (this.state === 'end') return; if (this.o.shell) this.won = win;")
+sub(g, "this.after(win ? .9 : .3, () => this.hud.card(title ||", "if (this.o.shell) { this.after(win ? 1.4 : .9, () => this.o.shell.end(win, text, title)); return; } this.after(win ? .9 : .3, () => this.hud.card(title ||")
+sub(g, "  pause(v) { this.paused = v; if (v) {", "  pause(v) { if (this.o.shell && v && !this.paused) { this.paused = v; this.sfx.stop(); if (document.pointerLockElement) document.exitPointerLock(); this.o.shell.pause(); return; } this.paused = v; if (v) {")
+
+# ---- its files live in the engine3d folder, and the joined exports need a few of its helpers
+sub('tabs.js', "s.src = 'vendor/tab-reader.min.js'", "s.src = 'engine3d/vendor/tab-reader.min.js'")
+sub('godot.js', "s.src = 'vendor/ogg-writer.min.js'", "s.src = 'engine3d/vendor/ogg-writer.min.js'")
+sub('export.js', "const r = await fetch(f); if (!r.ok) throw new Error('the game engine", "const r = await fetch('engine3d/' + f); if (!r.ok) throw new Error('the game engine")
+sub('export.js', "const E = s => String(s)", "G.srcs = srcs; G.codeOf = get; const E = s => String(s)")
+sub('export.js', "G.webPage = async p =>", "G.withMedia = withMedia; G.webPage = async p =>")
+sub(g, "G.extTex = ext; } catch (_) { } G.boot(p);", "G.extTex = ext; } catch (_) { } (G.bootWith || G.boot)(p);")
+sub(g, "p = await (await fetch(file)).json(); const pic", "if (file) p = await (await fetch(file)).json(); const pic")
+
+sub('rt-audio.js', "this.mb.gain.value = (v.music ?? .7) * (this.duck ?? 1);", "this.mb.gain.value = this.musicOff ? 0 : (v.music ?? .7) * (this.duck ?? 1);")
+
+# ---- look: one theme for both halves
+css = (src / 'studio.css').read_text()
+css = re.sub(r"#(" + '|'.join(sorted(IDS, key=len, reverse=True)) + r")(?![\w-])", r'#\g<1>3', css)
+css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+def selectors(t):                                     # split at commas that are not inside brackets
+    o, d, c = [], 0, ''
+    for ch in t:
+        if ch in '([': d += 1
+        if ch in ')]': d -= 1
+        if ch == ',' and d == 0: o.append(c); c = ''
+        else: c += ch
+    return o + [c]
+def fix(sel):
+    s = sel.strip()
+    if s in ('html', 'body') or s.startswith(':root'): return None
+    if s.startswith('*'): return '.ed3 ' + s
+    if '.playing' in s: return None
+    if re.match(r'#(main3|bar3)(?![\w-])', s): return s
+    return '.ed3 ' + s
+def walk(t):
+    o, i = '', 0
+    while i < len(t):
+        j = t.find('{', i)
+        if j < 0: break
+        head = t[i:j].strip(); d, k = 1, j + 1
+        while d: d += (t[k] == '{') - (t[k] == '}'); k += 1
+        body = t[j + 1:k - 1]; i = k
+        if head.startswith('@media') or head.startswith('@container') or head.startswith('@supports'):
+            w = walk(body)
+            if w: o += head + '{' + w + '}\n'
+        elif head.startswith('@'): o += head + '{' + body + '}\n'
+        else:
+            L = [x for x in map(fix, selectors(head)) if x]
+            if L: o += ','.join(L) + '{' + body.strip() + '}\n'
+    return o
+cls = lambda t: set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'\{[^}]*\}', '{}', t)))
+shell = (pathlib.Path(__file__).parent.parent / 'src/head.html').read_text(); shell = shell[shell.index('<style>'):shell.index('</style>')]
+both = sorted(cls(shell) & cls(css)); print('classes both halves use:', ' '.join(both))
+theme = (pathlib.Path(__file__).parent / 'theme3d.css').read_text()
+(out / 'studio3d.css').write_text('/* 4K Game Dev Studio, the 3D half. Produced by Jack Orville Rose Jr. */\n' + ''.join(':where(.ed3) .%s{all:revert}' % c for c in both) + '\n' + walk(css) + theme)
+
+for k, v in files.items(): (out / k).write_text(v)
+for d in ('thumbs', 'vendor'): shutil.copytree(src / d, out / d)
+print(len(files), 'scripts,', sum(f.stat().st_size for f in out.rglob('*') if f.is_file()) // 1024, 'KB')

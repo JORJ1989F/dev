@@ -164,15 +164,15 @@ function restore(s) {
   sel = new Set(Array.from(sel).filter(id => byId(id)));
   queueSave(); refreshAll();
 }
-function undo() { if (hIx > 0) { hIx--; restore(history[hIx]); toast('Undone'); } }
-function redo() { if (hIx < history.length - 1) { hIx++; restore(history[hIx]); toast('Redone'); } }
+function undo() { if (in3d() && ed3 && cur3 && ed3.hist[0] > 0) return ed3.travel(-1); if (hIx > 0) { hIx--; restore(history[hIx]); toast('Undone'); } }
+function redo() { if (in3d() && ed3 && cur3 && ed3.hist[0] < ed3.hist[1] - 1) return ed3.travel(1); if (hIx < history.length - 1) { hIx++; restore(history[hIx]); toast('Redone'); } }
 function resetHistory() { history = [snapState()]; hIx = 0; }
 function queueSave() {
   clearTimeout(saveTimer);
   $('saveState').textContent = 'Saving';
   saveTimer = setTimeout(function () {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(keepable())); $('saveState').textContent = 'Kept in this browser'; }
-    catch (e) { $('saveState').textContent = 'Not kept: use File, Save'; }
+    let ok = false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(project.scenes.some(is3d) ? Object.assign({}, keepable(), { d3: undefined }) : keepable())); ok = true; } catch (e) {}
+    keepGame().then(function () { $('saveState').textContent = 'Kept in this browser'; }, function () { $('saveState').textContent = ok && !project.scenes.some(is3d) ? 'Kept in this browser' : 'Not kept: use File, Save'; });
   }, 500);
 }
 function loadSaved() {
@@ -180,7 +180,7 @@ function loadSaved() {
   return null;
 }
 function setProject(p, keepView) {
-  project = p; soundStop(); if (prev) prev.setProject(project); sceneIx = 0; sel.clear(); resetHistory(); keepClips(); queueSave();
+  D3.clear(); PIC3.clear(); cur3 = ''; take3(p); project = p; soundStop(); if (prev) prev.setProject(project); sceneIx = 0; sel.clear(); resetHistory(); keepClips(); queueSave();
   $('projName').value = project.name;
   refreshAll();
   if (!keepView) frameStart();
@@ -517,7 +517,7 @@ function setTool(t) {
 function arm(a) { armed = a; setTool('draw'); if (sel.size) renderInspector(); if (window.matchMedia('(max-width:980px)').matches) $('left').classList.remove('open'); }
 function hint() {
   const n = sel.size, d = defOf(armed);
-  $('hint').textContent = game ? 'Playing. Esc pauses. Press Stop to go back to editing.'
+  $('hint').textContent = in3d() && !game ? 'Drag to look around, right-drag to slide, scroll to zoom. Click an object to select it, or pick a model to place it.' : game ? 'Playing. Esc pauses. Press Stop to go back to editing.'
     : tool === 'draw' ? 'Click to place ' + d.name + (d.tile ? '. Drag to stretch it over the grid.' : '. Drag to lay out a row.') + ' Esc when done.'
     : tool === 'erase' ? 'Click or drag over pieces to erase them.'
     : tool === 'paint' ? 'Click or drag over pieces to give them the paint colours. Press I over a piece to pick its colours up.'
@@ -609,13 +609,13 @@ function refreshLevels() {
   const p = $('pane-levels'); p.textContent = '';
   const s = S(), list = h('div', { class: 'list' });
   project.scenes.forEach(function (sc, i) {
-    const tv = h('canvas', { class: 'lvthumb' });
-    list.appendChild(h('button', { class: 'item' + (i === sceneIx ? ' on' : ''), type: 'button', onclick: function () { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } },
-      h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }), tv, h('span', { class: 't', text: sc.name }), h('span', { class: 'm', text: sc.objects.length + ' pcs' })));
-    levelThumb(tv, sc);
+    const three = is3d(sc), pic = three && PIC3.get(sc.id), tv = pic ? h('img', { class: 'pic3', src: pic, alt: '' }) : h('canvas', { class: 'lvthumb' });
+    list.appendChild(h('button', { class: 'item' + (i === sceneIx ? ' on' : ''), type: 'button', onclick: function () { if (three) tab3 = 'levels'; sceneIx = i; sel.clear(); refreshAll(); frameStart(); } },
+      h('span', { class: 'n', text: String(i + 1).padStart(2, '0') }), tv, h('span', { class: 't', text: sc.name }), h('span', { class: 'k3' + (three ? ' on' : ''), text: three ? '3D' : '2D' }), h('span', { class: 'm', text: three ? '' : sc.objects.length + ' pcs' })));
+    if (!three) levelThumb(tv, sc);
   });
   p.appendChild(sec('Levels in play order', list,
-    h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Add', onclick: addLevel }), h('button', { class: 'wide', type: 'button', text: 'Copy', onclick: copyLevel })),
+    h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Add 2D', onclick: addLevel }), h('button', { class: 'wide', type: 'button', text: 'Add 3D', onclick: function () { tab3 = 'levels'; add3(); } }), h('button', { class: 'wide', type: 'button', text: 'Copy', onclick: copyLevel })),
     h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Earlier', onclick: function () { moveLevel(-1); } }), h('button', { class: 'wide', type: 'button', text: 'Later', onclick: function () { moveLevel(1); } }),
       h('button', { class: 'wide danger', type: 'button', text: 'Delete', onclick: deleteLevel }))));
   const set = function (k, v) { s[k] = v; commit(); refreshLevels(); };
@@ -640,12 +640,12 @@ function refreshLevels() {
   if (typeof rulesSection === 'function') p.appendChild(rulesSection(s));
 }
 function addLevel() { const s = scene('Level ' + (project.scenes.length + 1), 32, 18, S().bg, S().gravity, 'none', [blk(S().gravity === false ? 't-metal' : 't-grass', 0, 16, 32, 2), sit('lv-flag', 29, 15), sit('hero-bot', 2, 15)]); project.scenes.splice(sceneIx + 1, 0, G.normProject({ scenes: [s] }).scenes[0]); sceneIx++; sel.clear(); commit(); refreshAll(); frameStart(); }
-function copyLevel() { const c = JSON.parse(JSON.stringify(S())); c.id = G.uid(); c.name = c.name + ' copy'; c.objects.forEach(o => { o.id = G.uid(); }); project.scenes.splice(sceneIx + 1, 0, c); sceneIx++; sel.clear(); commit(); refreshAll(); }
-function moveLevel(d) { const j = sceneIx + d; if (j < 0 || j >= project.scenes.length) return; const a = project.scenes; const t = a[sceneIx]; a[sceneIx] = a[j]; a[j] = t; sceneIx = j; commit(); refreshLevels(); }
+function copyLevel() { pull3(); const c = JSON.parse(JSON.stringify(S())), was = c.id; c.id = G.uid(); if (is3d(c)) { D3.set(c.id, copyOf(D3.get(was) || {})); if (PIC3.has(was)) PIC3.set(c.id, PIC3.get(was)); cur3 = ''; } c.name = c.name + ' copy'; c.objects.forEach(o => { o.id = G.uid(); }); project.scenes.splice(sceneIx + 1, 0, c); sceneIx++; sel.clear(); commit(); refreshAll(); }
+function moveLevel(d) { const j = sceneIx + d; if (j < 0 || j >= project.scenes.length) return; const a = project.scenes; const t = a[sceneIx]; a[sceneIx] = a[j]; a[j] = t; sceneIx = j; commit(); if (!$('pane-levels').hidden) refreshLevels(); }
 function deleteLevel() {
   if (project.scenes.length < 2) { toast('A game needs at least one level'); return; }
   const s = S();
-  dialog('Delete ' + s.name + '?', [h('p', { text: 'This removes the level and its ' + s.objects.length + ' pieces. Undo brings it back.' })], [['Cancel'], ['Delete level', function () { project.scenes.splice(sceneIx, 1); sceneIx = clamp(sceneIx, 0, project.scenes.length - 1); sel.clear(); commit(); refreshAll(); frameStart(); }, 'primary']]);
+  dialog('Delete ' + s.name + '?', [h('p', { text: is3d(s) ? 'This removes the 3D level. Undo brings it back.' : 'This removes the level and its ' + s.objects.length + ' pieces. Undo brings it back.' })], [['Cancel'], ['Delete level', function () { project.scenes.splice(sceneIx, 1); sceneIx = clamp(sceneIx, 0, project.scenes.length - 1); sel.clear(); commit(); refreshAll(); frameStart(); }, 'primary']]);
 }
 function refreshLayers() {
   const p = $('pane-layers'); if (p.hidden) return;
@@ -803,13 +803,18 @@ async function saveFile(filename, data, mime) {
     toast('Saving ' + filename); return true;
   } catch (e) { toast('Saving files is not available in this view'); return false; }
 }
-function saveProject() { saveFile(slug() + '.gds.json', JSON.stringify(project), 'application/json'); }
+function saveProject() { saveFile(slug() + '.gds.json', JSON.stringify(withMedia3(fullProject())), 'application/json'); }
 function checkPlayers(go) {
-  const missing = project.scenes.filter(s => !s.objects.some(o => o.role === 'player')).map(s => s.name);
+  const missing = project.scenes.filter(s => !is3d(s) && !s.objects.some(o => o.role === 'player')).map(s => s.name);
   if (missing.length) dialog('Some levels have no player', [h('p', { text: missing.join(', ') + (missing.length === 1 ? ' has' : ' have') + ' no hero, so nobody can play there. Export anyway?' })], [['Cancel'], ['Export anyway', go, 'primary']]);
   else go();
 }
-function exportGame() { checkPlayers(function () { saveFile(slug() + '.html', G.exportHTML(project, $('gds-runtime').textContent), 'text/html'); }); }
+function exportGame() {
+  checkPlayers(async function () {
+    try { const f = await final3(); if (f.has) toast('Packing the 3D engine into the page', 8000); saveFile(slug() + '.html', G.exportHTML(f.project, $('gds-runtime').textContent, f.has ? await code3(f.all) : null), 'text/html'); }
+    catch (e) { toast('The export failed: ' + (e && e.message ? e.message : 'unknown error'), 6000); }
+  });
+}
 /* Web app export: a folder of files (page, engine, levels, pictures, icons, offline support) in one zip. */
 function iconBlob(size, p) {
   return new Promise(function (res) {
@@ -826,16 +831,16 @@ function iconBlob(size, p) {
     cv.toBlob(res, 'image/png');
   });
 }
-function webAppIndex(p) {
+function webAppIndex(p, src) {
   const lt = '<', open = lt + 'script', close = lt + '/script>', e = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   return lt + '!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
     '<title>' + e(p.name) + '</title>\n' + lt + '!-- Made with 4K Game Dev Studio. ' + e(p.credits).replace(/--/g, '- -') + ' --' + '>\n' +
     '<meta name="theme-color" content="' + e(p.accent) + '">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n' +
     '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n' +
     '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">\n' +
-    '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{position:fixed;inset:0}</style>\n</head>\n<body>\n<div id="game"></div>\n' +
-    open + ' src="game.js">' + close + '\n' + open + ' src="project.js">' + close + '\n' +
-    open + '>\nGDS.boot(document.getElementById("game"), window.GDS_PROJECT);\n' +
+    '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{position:fixed;inset:0}#load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 20px "Barlow Semi Condensed",Arial,sans-serif}</style>\n</head>\n<body>\n<div id="game"></div>\n' + (src && src.length ? '<div id="load">Loading</div>\n' : '') +
+    (src || []).map(f => open + ' src="' + f + '">' + close + '\n').join('') + open + ' src="game.js">' + close + '\n' + open + ' src="project.js">' + close + '\n' +
+    open + '>\n' + (src && src.length ? '/* The models and textures of the 3D levels come from assets3d, so they can be swapped. Opened from a folder, the built-in ones are used. */\nGDS3.bootWith = function () { document.getElementById("load").remove(); GDS.boot(document.getElementById("game"), window.GDS_PROJECT); };\nGDS3.bootApp("assets3d/", "", window.GDS_PROJECT);\n' : 'GDS.boot(document.getElementById("game"), window.GDS_PROJECT);\n') +
     'if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function () {});\n' + close + '\n</body>\n</html>\n';
 }
 /* A plain zip archive (files stored as they are), so the export needs no outside library and works with no connection. */
@@ -868,7 +873,7 @@ function zipStore(entries) {                        // entries: [{ name, data: U
 }
 async function exportWebApp() {
   try {
-    const p = G.normProject(JSON.parse(JSON.stringify(project))), enc = new TextEncoder(), entries = [], pics = [];
+    const f3 = await final3(), p = G.normProject(JSON.parse(JSON.stringify(f3.project))), enc = new TextEncoder(), entries = [], pics = [];
     const add = (name, data) => entries.push({ name: name, data: typeof data === 'string' ? enc.encode(data) : data });
     for (const k of Object.keys(p.assets)) {                    // each imported picture becomes a real file
       const a = p.assets[k], m = /^data:image\/(png|jpeg|webp|gif);base64,(.+)$/.exec(a.src);
@@ -883,12 +888,12 @@ async function exportWebApp() {
       const c = p.audio.clips[k], m = /^data:(?:audio|video)\/([a-z0-9.+-]+)/i.exec(c.src); if (!m) continue;
       const path = 'assets/' + (c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'sound') + '-' + k + '.' + (EXT[m[1].toLowerCase()] || 'mp3'); pics.push({ name: path, data: G.dataBytes(c.src) }); c.src = path; nA++;
     }
-    const stamp = Date.now().toString(36), id = slug(), n = pics.length - nA;
-    const files = ['index.html', 'game.js', 'project.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].concat(pics.map(f => f.name));
-    add('index.html', webAppIndex(p));
+    const stamp = Date.now().toString(36), id = slug(), n = pics.length - nA, more = f3.has ? await files3(f3.all, p, m => toast(m, 20000)) : [], SRC = more.filter(f => /^engine3d\//.test(f.name)).map(f => f.name);
+    const files = ['index.html', 'game.js', 'project.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].concat(pics.map(f => f.name), more.filter(f => !/_orm\.jpg$/.test(f.name)).map(f => f.name));
+    add('index.html', webAppIndex(p, SRC));
     add('game.js', $('gds-runtime').textContent.replace(/^\n/, ''));
     add('project.js', '/* ' + p.name.replace(/\*\//g, '') + '. Levels and settings, made with 4K Game Dev Studio. ' + p.credits.replace(/\*\//g, '') + ' */\nwindow.GDS_PROJECT = ' + JSON.stringify(p).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ';\n');
-    for (const f of pics) entries.push(f);
+    for (const f of pics) entries.push(f); for (const f of more) entries.push(f);
     add('manifest.webmanifest', JSON.stringify({ name: p.name, short_name: p.name.slice(0, 12), start_url: './index.html', scope: './', display: 'fullscreen', orientation: 'landscape', background_color: '#000000', theme_color: p.accent,
       icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] }, null, 2));
     await G.preload(project);
@@ -903,10 +908,11 @@ async function exportWebApp() {
       'INSTALL IT\r\nOnce it is online over https, open it in Chrome, Edge or Safari and choose Install or Add to Home Screen. After the first visit it also plays with no connection.\r\n\r\n' +
       'WHAT IS HERE\r\nindex.html            the page\r\ngame.js               the game engine\r\nproject.js            your levels, settings, songs and sound effects\r\nassets/               your imported pictures (' + n + ') and audio files (' + nA + ')\r\nmanifest.webmanifest  name, colours and icons for installing\r\nicon-192.png, icon-512.png\r\nsw.js                 offline support\r\n\r\n' +
       'The game draws at up to 3840 x 2160. Settings in the game has a Picture option to force 4K.\r\n');
-    if (await saveFile(id + '-web-app.zip', zipStore(entries), 'application/zip')) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') : '') + (nA ? ', ' + nA + (nA === 1 ? ' audio file' : ' audio files') : '') + '. Unzip it and open index.html.', 6000);
+    if (await saveFile(id + '-web-app.zip', await zipBest(entries), 'application/zip')) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') : '') + (nA ? ', ' + nA + (nA === 1 ? ' audio file' : ' audio files') : '') + '. Unzip it and open index.html.', 6000);
   } catch (e) { toast('The web app export failed: ' + (e && e.message ? e.message : 'unknown error')); }
 }
 function exportPicture() {
+  if (in3d()) return ed3.photo();
   const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH;
   const cam = startCam();
   G.preload(project).then(function () {
@@ -921,8 +927,9 @@ $('fileOpen').addEventListener('change', function () {
   r.onload = function () {
     try {
       const j = JSON.parse(String(r.result));
+      if (j && Array.isArray(j.objects) && j.world) { openMedia3(j).then(function () { setProject(game3(j)); toast('Opened ' + project.name); }); return; }      // a game from the 3D studio
       if (!j || !Array.isArray(j.scenes)) throw new Error('not a project');
-      setProject(G.normProject(j)); toast('Opened ' + project.name);
+      openMedia3(j).then(function () { setProject(G.normProject(j)); toast('Opened ' + project.name); });
     } catch (e) { dialog('That file did not open', [h('p', { text: 'It is not a 4K Game Dev Studio project. Choose a .gds.json file made with File, Save project.' })]); }
   };
   r.onerror = function () { toast('Could not read that file'); };
@@ -955,14 +962,14 @@ $('fileImg').addEventListener('change', function () {
 });
 function about() {
   dialog('4K Game Dev Studio', [
-    h('p', { text: 'Build levels on a stage that is 3840 × 2160 pixels per screen. Every library piece is drawn as vector shapes, so the picture stays sharp at any size up to 4K. The library has ' + G.CATALOG.length + ' pieces, ' + G.BACKDROPS.length + ' backdrops and ' + (Object.keys(G.SONGS).length - 1) + ' tunes. Play-test here, then export the game: as a web app (a zip with the page, engine, levels, your pictures as files, icons and offline support, ready to host or install) or as one self-contained web page. Both play with keyboard, gamepad or touch.' }),
+    h('p', { text: 'Build levels on a stage that is 3840 × 2160 pixels per screen. Every library piece is drawn as vector shapes, so the picture stays sharp at any size up to 4K. The 2D library has ' + G.CATALOG.length + ' pieces, ' + G.BACKDROPS.length + ' backdrops and ' + (Object.keys(G.SONGS).length - 1) + ' tunes. 3D levels are in the same engine: 3,663 models, 157 actions, 500 fighting moves, 50 kart tracks, 214 sounds and 78 songs. One game can hold both kinds, in any order. Play-test here, then export the game: as a web app (a zip with the page, engine, levels, your pictures as files, icons and offline support, ready to host or install) or as one self-contained web page. Both play with keyboard, gamepad or touch.' }),
     h('p', { text: 'Your work is kept in this browser as you go. Use File, Save project to keep a copy you can move or back up.' }),
     h('p', { text: G.CREDIT + '.' })]);
 }
 $('fileBtn').addEventListener('click', function () {
-  openMenu(this, [['New game', newGameDialog], ['Generate a level', generatorDialog], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
+  openMenu(this, [['New game', newGameDialog], ['Generate a 2D level', generatorDialog], ['Generate a 3D level', () => with3(e => e.genDialog())], ['New kart race', () => with3(e => e.kartDialog()), '50 tracks'], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
     ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], ['Import music or sound', function () { $('fileSong').click(); }, 'GP MIDI PTB MP3'], null,
-    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', function () { checkPlayers(exportGodot); }, '.zip'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
+    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', function () { checkPlayers(exportGodot); }, '.zip'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], ['Export 3D models', () => with3(e => { if (!in3d()) return toast('Open a 3D level first, then export its models'); e.exportDialog(); }), 'GLB OBJ'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
 });
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
 
@@ -978,18 +985,18 @@ function startPlay() {
   $('left').inert = true; $('right').inert = true; $('left').classList.remove('open'); $('right').classList.remove('open');
   $('playLbl').textContent = 'Stop'; $('playBtn').querySelector('svg').outerHTML = icon('stop');
   $('liveInfo').textContent = '';
-  game = G.createGame($('playHost'), project, { startScene: sceneIx, quality: $('playQ').value, onExit: stopPlay, spawn: playSpawn, god: testOpt.god, slow: testOpt.slow, boxes: testOpt.boxes,
+  const full = fullProject(); game = G.createGame($('playHost'), full, { stage3: function () { return ed3 ? ed3.lend() : engine3().then(e => e.lend()); }, spawn3: spawn3, startScene: sceneIx, quality: $('playQ').value, onExit: stopPlay, spawn: playSpawn, god: testOpt.god, slow: testOpt.slow, boxes: testOpt.boxes,
     onStats: function (s) { $('liveInfo').textContent = s.w + ' × ' + s.h + ' · ' + Math.round(s.fps) + ' fps'; } });
-  playSpawn = null; game.start(); window.__game = game; hint();
+  playSpawn = null; spawn3 = null; $('muteBtn').textContent = 'Mute'; game.start(); window.__game = game; hint();
 }
 function stopPlay() {
   if (!game) return;
-  game.destroy(); game = null; window.__game = null;
+  if (film) film.stop(); game.destroy(); game = null; window.__game = null;
   document.body.classList.remove('playing');
   $('playHost').hidden = true; stage.hidden = false;
   $('left').inert = false; $('right').inert = false;
   $('playLbl').textContent = 'Play'; $('playBtn').querySelector('svg').outerHTML = icon('play');
-  hint(); redraw();
+  hint(); redraw(); sync3();
 }
 $('playBtn').addEventListener('click', togglePlay);
 $('playQ').addEventListener('change', function () { if (game) { stopPlay(); startPlay(); } });
@@ -1009,13 +1016,14 @@ $('undoBtn').addEventListener('click', undo); $('redoBtn').addEventListener('cli
 $('leftBtn').addEventListener('click', function () { $('left').classList.toggle('open'); $('right').classList.remove('open'); });
 $('rightBtn').addEventListener('click', function () { $('right').classList.toggle('open'); $('left').classList.remove('open'); });
 $('projName').addEventListener('change', function () { project.name = this.value.trim() || 'Untitled game'; this.value = project.name; commit(); if (!sel.size) renderInspector(); });
-function syncButtons() { $('undoBtn').disabled = hIx <= 0; $('redoBtn').disabled = hIx >= history.length - 1; }
+function syncButtons() { const t = in3d() && ed3 && cur3 ? ed3.hist : [0, 1]; $('undoBtn').disabled = hIx <= 0 && t[0] <= 0; $('redoBtn').disabled = hIx >= history.length - 1 && t[0] >= t[1] - 1; }
 
 window.addEventListener('keydown', function (e) {
   const tag = e.target && e.target.tagName, typing = /INPUT|TEXTAREA|SELECT/.test(tag || '');
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-  if (mod && k === 'enter') { e.preventDefault(); togglePlay(); return; }
+  if (mod && k === 'enter') { if (in3d() && !game) return; e.preventDefault(); togglePlay(); return; }
   if (game) return;
+  if (in3d()) { if (k === 'escape') { if (!$('veil').hidden) closeDialog(); else closeMenu(); } return; }
   if (k === 'escape') { if (!$('veil').hidden) return closeDialog(); if (menuEl) return closeMenu(); if (typing) return e.target.blur(); if (tool !== 'select') return setTool('select'); if (sel.size) { sel.clear(); selChanged(); } return; }
   if (typing || !$('veil').hidden) return;
   if (e.code === 'Space') { spaceDown = true; e.preventDefault(); if (!ptr.mode) stage.style.cursor = 'grab'; return; }
@@ -1043,5 +1051,5 @@ window.addEventListener('keydown', function (e) {
 window.addEventListener('keyup', function (e) { if (e.code === 'Space') { spaceDown = false; if (!ptr.mode) stage.style.cursor = tool === 'pan' ? 'grab' : tool === 'draw' || tool === 'erase' ? 'crosshair' : 'default'; } });
 if (window.ResizeObserver) new ResizeObserver(redraw).observe(wrap); else window.addEventListener('resize', redraw);
 
-function refreshAll() { renderLibrary(); if (!$('pane-levels').hidden) refreshLevels(); refreshLayers(); renderInspector(); syncButtons(); hint(); redraw(); }
+function refreshAll() { renderLibrary(); if (!$('pane-levels').hidden) refreshLevels(); refreshLayers(); renderInspector(); syncButtons(); hint(); redraw(); sync3(); }
 
