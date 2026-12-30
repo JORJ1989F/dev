@@ -13,6 +13,8 @@ extends Node2D
 @export var hit := Vector2(60, 60)                      ## Half of the box used for touching.
 @export var hit_y := 0.0
 @export var flipped := false
+@export var depth := 1.0                                 ## Under 1 is far away and drifts slowly. Over 1 is right in front.
+@export var light := 0.0                                 ## How far it lights a dark level.
 @export var options := {}                               ## Speed, points, channel, song and so on.
 @export var motion := {}                                ## How it travels, if it does.
 

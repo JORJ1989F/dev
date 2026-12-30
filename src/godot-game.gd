@@ -25,6 +25,7 @@ var pieces: Array = []
 var solids: Array = []
 var steps: Array = []
 var movers: Array = []
+var far_near: Array = []
 var player: Node2D = null
 var side := true
 var state := "title"
@@ -90,7 +91,6 @@ var drop_time := 0.0
 @onready var snd := $Sound
 @onready var cam := $Camera
 @onready var fx := $Effects
-@onready var sky := $Sky/Picture
 @onready var hud := $Hud/Screen
 @onready var menu := $Menu/Panel
 @onready var menu_title := $Menu/Panel/Box/Title
@@ -117,8 +117,8 @@ func _ready() -> void:
 		m.axis_value = a[2]
 		InputMap.action_add_event(a[0], m)
 	snd.setup(data.audio)
-	hud.game = self
-	fx.game = self
+	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Touch/Buttons]:
+		n.game = self
 	load_level(0)
 	show_menu("title")
 
@@ -196,14 +196,37 @@ func start(ix: int, fresh: bool) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") and not e.is_echo():
-		if state == "play" and ending <= 0.0:
-			snd.stop_music()
-			snd.quiet()
-			show_menu("pause")
-		elif state == "pause":
-			resume()
+		toggle_pause()
 	if state == "play" and e.is_action_pressed("jump") and not e.is_echo():
 		press = 0.0
+
+
+func toggle_pause() -> void:
+	if state == "play" and ending <= 0.0:
+		snd.stop_music()
+		snd.quiet()
+		show_menu("pause")
+	elif state == "pause":
+		resume()
+
+
+## What the camera shows, in level coordinates.
+func view_box() -> Rect2:
+	var s: Vector2 = VIEW / cam.zoom
+	return Rect2(cam.position - s / 2, s)
+
+
+func is_dark() -> bool:
+	return bool(opts.get("dark", false)) or float(rule("dayNight")) > 0 and int(level_time / float(rule("dayNight"))) % 2 == 1
+
+
+func hero_light() -> float:
+	return 760.0 * (clampf(player.num("lamp"), 0.3, 4) if player.num("lamp") > 0 else 1.0)
+
+
+func can_act(k: String) -> bool:
+	var p := player
+	return p.is_on("shoot") or p.is_on("sword") or p.is_on("bomb") or blaster > 0 if k == "fire" else p.is_on("dash") or p.is_on("blink") or p.is_on("sprint") or p.is_on("recall") or p.is_on("grapple")
 
 
 # ---------- loading a level ----------
@@ -245,6 +268,7 @@ func load_level(ix: int) -> void:
 		pieces.append(player)
 	player.flipped = false
 	index()
+	far_near = pieces.filter(func(e): return e.depth != 1.0 and e.role == "none")
 	coins = 0
 	hits = 0
 	keys = {}
@@ -284,8 +308,6 @@ func load_level(ix: int) -> void:
 	aim = deg_to_rad(player.num("startAngle", 0)) if player.is_on("car") and player.num("startAngle", 0) != 0 else 0.0 if player.facing > 0 else PI
 	if player.is_on("car"):
 		player.rotation = aim
-	sky.texture = level.backdrop
-	$Dark.visible = opts.get("dark", false)
 	cam.zoom = Vector2.ONE * float(opts.get("zoom", 1.0))
 	aim_camera(1.0)
 
@@ -1275,9 +1297,13 @@ func burst(at: Vector2, color: Color, n: int) -> void:
 func aim_camera(k: float) -> void:
 	var half: Vector2 = VIEW / cam.zoom / 2
 	var to = player.position + (Vector2(player.facing * 240, -120) if side else Vector2.ZERO)
-	to.x = clampf(to.x, half.x, maxf(half.x, level.size.x - half.x))
-	to.y = clampf(to.y, minf(half.y, level.size.y - half.y), maxf(half.y, level.size.y - half.y)) if level.size.y >= half.y * 2 else level.size.y - half.y
+	to.x = clampf(to.x, half.x, level.size.x - half.x) if level.size.x > half.x * 2 else level.size.x / 2      # a small level sits in the middle
+	to.y = clampf(to.y, half.y, level.size.y - half.y) if level.size.y > half.y * 2 else level.size.y / 2
 	cam.position = cam.position.lerp(to, k)
+	for e in far_near:
+		e.position.x = e.home.x + (cam.position.x - e.home.x) * (1.0 - e.depth)
+		if e.depth < 1.0:
+			e.position.y = e.home.y + (cam.position.y - e.home.y) * (1.0 - e.depth) * 0.4
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 120
 
 

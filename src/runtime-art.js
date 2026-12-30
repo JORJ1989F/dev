@@ -853,9 +853,9 @@ function skyClouds(c, off, t, col, y0) {
   }
 }
 /* Fills the whole 3840 x 2160 view. camX / camY give the parallax. */
-function drawBackdrop(c, scene, camX, camY, t, flat) {
+function drawBackdrop(c, scene, camX, camY, t, flat, layer) {
   /* flat = the editor's view: every layer is pinned to the world so screens join up */
-  const px = k => flat ? camX : camX * k;
+  const px = layer || (k => flat ? camX : camX * k);     // layer: exports use it to draw each drifting layer by itself
   const bg = BG_BY_ID[scene.bg] || BG_BY_ID.day;
   const top = scene.bg === 'plain' && scene.bgTop ? scene.bgTop : bg.top;
   const bot = scene.bg === 'plain' && scene.bgBottom ? scene.bgBottom : bg.bottom;

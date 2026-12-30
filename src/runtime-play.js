@@ -25,6 +25,7 @@ function drawWeather(c, kind, t, camX, camY) {
 /* =====================================================================
    THE GAME. host = element to fill. opts.standalone shows a title screen.
    ===================================================================== */
+const LIGHTS = { 'sc-torch': 2, 'sc-lamp': 2, 'sc-campfire': 2, 'lv-lava': 1, 'lv-portal': 1, 'sc-neon': 1, 'sc-pumpkin': 1, 't-lavarock': 1, 'mc-laser': 1, 'sc-crystal': 1, 'sc-terminal': 1, 'sc-lighthouse': 2, 'mc-tele': 1 };
 function createGame(host, projectIn, opts) {
   opts = opts || {};
   const project = normProject(projectIn);
@@ -1097,7 +1098,6 @@ function createGame(host, projectIn, opts) {
     if (!g) { g = document.createElement('canvas'); g.width = g.height = 128; const x = g.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, alpha(col, 0.9)); gr.addColorStop(0.35, alpha(col, 0.4)); gr.addColorStop(1, alpha(col, 0)); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); glowCache.set(col, g); }
     return g;
   }
-  const LIGHTS = { 'sc-torch': 2, 'sc-lamp': 2, 'sc-campfire': 2, 'lv-lava': 1, 'lv-portal': 1, 'sc-neon': 1, 'sc-pumpkin': 1, 't-lavarock': 1, 'mc-laser': 1, 'sc-crystal': 1, 'sc-terminal': 1, 'sc-lighthouse': 2, 'mc-tele': 1 };
   function lightOf(e) {                              // [radius, colour, strength] for glow and for lighting dark levels
     const o = e.o, a = o.a, big = Math.max(e.w, e.h);
     if (e === player) return e.gone ? null : [520, e.starT > 0 ? '#ffe08a' : '#ffffff', 0.0];

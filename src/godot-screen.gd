@@ -27,9 +27,10 @@ func _draw() -> void:
 	for i in game.lives:
 		heart(Vector2(110 + i * 110, 110), 52, Color(0, 0, 0, 0.6))
 		heart(Vector2(110 + i * 110, 106), 44, Color("ff4d6d"))
-	say(Vector2(size.x - 1000, 130), str(game.score), 96, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 920)
+	var edge := 1240.0 if game.get_node("Touch/Buttons").visible else 1000.0          # room for the pause button
+	say(Vector2(size.x - edge, 130), str(game.score), 96, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 920)
 	if game.coins_total > 0:
-		say(Vector2(size.x - 1000, 220), "%d / %d" % [game.coins, game.coins_total], 60, Color("ffd23f"), HORIZONTAL_ALIGNMENT_RIGHT, 920)
+		say(Vector2(size.x - edge, 220), "%d / %d" % [game.coins, game.coins_total], 60, Color("ffd23f"), HORIZONTAL_ALIGNMENT_RIGHT, 920)
 	if float(game.opts.get("timeLimit", 0)) > 0:
 		say(Vector2(size.x / 2 - 400, 130), game.clock_text(maxf(0, game.time_left)), 90, Color("ff6a5c") if game.time_left < 10 else Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, 800)
 	var n := 0

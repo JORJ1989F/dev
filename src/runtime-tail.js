@@ -30,7 +30,7 @@ return {
   CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
-  PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
+  LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
 })();

@@ -5,4 +5,6 @@ extends Node2D
 @export var title := "Level"
 @export var size := Vector2(3840, 2160)
 @export var backdrop: Texture2D
+@export var layer_art: Array[Texture2D] = []             ## Backdrop layers that drift, far to near.
+@export var layer_info := []                             ## For each layer: drift speed, x, y, follows up and down.
 @export var options := {}

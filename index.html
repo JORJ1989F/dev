@@ -1167,9 +1167,9 @@ function skyClouds(c, off, t, col, y0) {
   }
 }
 /* Fills the whole 3840 x 2160 view. camX / camY give the parallax. */
-function drawBackdrop(c, scene, camX, camY, t, flat) {
+function drawBackdrop(c, scene, camX, camY, t, flat, layer) {
   /* flat = the editor's view: every layer is pinned to the world so screens join up */
-  const px = k => flat ? camX : camX * k;
+  const px = layer || (k => flat ? camX : camX * k);     // layer: exports use it to draw each drifting layer by itself
   const bg = BG_BY_ID[scene.bg] || BG_BY_ID.day;
   const top = scene.bg === 'plain' && scene.bgTop ? scene.bgTop : bg.top;
   const bot = scene.bg === 'plain' && scene.bgBottom ? scene.bgBottom : bg.bottom;
@@ -4323,6 +4323,7 @@ function drawWeather(c, kind, t, camX, camY) {
 /* =====================================================================
    THE GAME. host = element to fill. opts.standalone shows a title screen.
    ===================================================================== */
+const LIGHTS = { 'sc-torch': 2, 'sc-lamp': 2, 'sc-campfire': 2, 'lv-lava': 1, 'lv-portal': 1, 'sc-neon': 1, 'sc-pumpkin': 1, 't-lavarock': 1, 'mc-laser': 1, 'sc-crystal': 1, 'sc-terminal': 1, 'sc-lighthouse': 2, 'mc-tele': 1 };
 function createGame(host, projectIn, opts) {
   opts = opts || {};
   const project = normProject(projectIn);
@@ -5395,7 +5396,6 @@ function createGame(host, projectIn, opts) {
     if (!g) { g = document.createElement('canvas'); g.width = g.height = 128; const x = g.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, alpha(col, 0.9)); gr.addColorStop(0.35, alpha(col, 0.4)); gr.addColorStop(1, alpha(col, 0)); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); glowCache.set(col, g); }
     return g;
   }
-  const LIGHTS = { 'sc-torch': 2, 'sc-lamp': 2, 'sc-campfire': 2, 'lv-lava': 1, 'lv-portal': 1, 'sc-neon': 1, 'sc-pumpkin': 1, 't-lavarock': 1, 'mc-laser': 1, 'sc-crystal': 1, 'sc-terminal': 1, 'sc-lighthouse': 2, 'mc-tele': 1 };
   function lightOf(e) {                              // [radius, colour, strength] for glow and for lighting dark levels
     const o = e.o, a = o.a, big = Math.max(e.w, e.h);
     if (e === player) return e.gone ? null : [520, e.starT > 0 ? '#ffe08a' : '#ffffff', 0.0];
@@ -5882,10 +5882,65 @@ return {
   CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
-  PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
+  LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
 })();
+</script>
+<script type="text/plain" id="godot-dark">
+extends ColorRect
+## Darkness with holes of light round the hero, lamps and anything that glows.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+const MOST := 48
+var game = null
+
+
+func _ready() -> void:
+	var s := Shader.new()
+	s.code = "shader_type canvas_item;
+uniform vec3 lights[48];
+uniform int many = 0;
+uniform vec2 area = vec2(3840.0, 2160.0);
+uniform float strength = 0.95;
+void fragment() {
+	vec2 at = UV * area;
+	float lit = 0.0;
+	for (int i = 0; i < many; i++) {
+		float d = distance(at, lights[i].xy) / max(1.0, lights[i].z);
+		float glow = d < 0.35 ? mix(0.9, 0.4, d / 0.35) : max(0.0, 0.4 * (1.0 - (d - 0.35) / 0.65));
+		lit = lit + (1.0 - lit) * glow;
+	}
+	COLOR = vec4(0.02, 0.027, 0.07, strength * (1.0 - lit));
+}"
+	var m := ShaderMaterial.new()
+	m.shader = s
+	material = m
+
+
+func _process(_dt: float) -> void:
+	visible = game != null and game.level != null and game.is_dark()
+	if not visible:
+		return
+	var view: Rect2 = game.view_box()
+	var zoom: float = size.x / view.size.x
+	var list := PackedVector3Array()
+	var put = func(p: Vector2, r: float):
+		if list.size() < MOST and p.x + r > view.position.x and p.x - r < view.end.x and p.y + r > view.position.y and p.y - r < view.end.y:
+			list.append(Vector3((p.x - view.position.x) * zoom, (p.y - view.position.y) * zoom, r * zoom))
+	put.call(game.player.position, game.hero_light())
+	put.call(game.player.position, game.hero_light() * 0.6)
+	for e in game.pieces:
+		if e.alive and not e.gone and e.light > 0:
+			put.call(e.position, e.light)
+	for s in game.shots:
+		put.call(s.pos, 160.0)
+	var n := list.size()
+	while list.size() < MOST:
+		list.append(Vector3.ZERO)
+	material.set_shader_parameter("lights", list)
+	material.set_shader_parameter("many", n)
+	material.set_shader_parameter("area", size)
 </script>
 <script type="text/plain" id="godot-effects">
 extends Node2D
@@ -5943,6 +5998,7 @@ var pieces: Array = []
 var solids: Array = []
 var steps: Array = []
 var movers: Array = []
+var far_near: Array = []
 var player: Node2D = null
 var side := true
 var state := "title"
@@ -6008,7 +6064,6 @@ var drop_time := 0.0
 @onready var snd := $Sound
 @onready var cam := $Camera
 @onready var fx := $Effects
-@onready var sky := $Sky/Picture
 @onready var hud := $Hud/Screen
 @onready var menu := $Menu/Panel
 @onready var menu_title := $Menu/Panel/Box/Title
@@ -6035,8 +6090,8 @@ func _ready() -> void:
 		m.axis_value = a[2]
 		InputMap.action_add_event(a[0], m)
 	snd.setup(data.audio)
-	hud.game = self
-	fx.game = self
+	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Touch/Buttons]:
+		n.game = self
 	load_level(0)
 	show_menu("title")
 
@@ -6114,14 +6169,37 @@ func start(ix: int, fresh: bool) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") and not e.is_echo():
-		if state == "play" and ending <= 0.0:
-			snd.stop_music()
-			snd.quiet()
-			show_menu("pause")
-		elif state == "pause":
-			resume()
+		toggle_pause()
 	if state == "play" and e.is_action_pressed("jump") and not e.is_echo():
 		press = 0.0
+
+
+func toggle_pause() -> void:
+	if state == "play" and ending <= 0.0:
+		snd.stop_music()
+		snd.quiet()
+		show_menu("pause")
+	elif state == "pause":
+		resume()
+
+
+## What the camera shows, in level coordinates.
+func view_box() -> Rect2:
+	var s: Vector2 = VIEW / cam.zoom
+	return Rect2(cam.position - s / 2, s)
+
+
+func is_dark() -> bool:
+	return bool(opts.get("dark", false)) or float(rule("dayNight")) > 0 and int(level_time / float(rule("dayNight"))) % 2 == 1
+
+
+func hero_light() -> float:
+	return 760.0 * (clampf(player.num("lamp"), 0.3, 4) if player.num("lamp") > 0 else 1.0)
+
+
+func can_act(k: String) -> bool:
+	var p := player
+	return p.is_on("shoot") or p.is_on("sword") or p.is_on("bomb") or blaster > 0 if k == "fire" else p.is_on("dash") or p.is_on("blink") or p.is_on("sprint") or p.is_on("recall") or p.is_on("grapple")
 
 
 # ---------- loading a level ----------
@@ -6163,6 +6241,7 @@ func load_level(ix: int) -> void:
 		pieces.append(player)
 	player.flipped = false
 	index()
+	far_near = pieces.filter(func(e): return e.depth != 1.0 and e.role == "none")
 	coins = 0
 	hits = 0
 	keys = {}
@@ -6202,8 +6281,6 @@ func load_level(ix: int) -> void:
 	aim = deg_to_rad(player.num("startAngle", 0)) if player.is_on("car") and player.num("startAngle", 0) != 0 else 0.0 if player.facing > 0 else PI
 	if player.is_on("car"):
 		player.rotation = aim
-	sky.texture = level.backdrop
-	$Dark.visible = opts.get("dark", false)
 	cam.zoom = Vector2.ONE * float(opts.get("zoom", 1.0))
 	aim_camera(1.0)
 
@@ -7193,9 +7270,13 @@ func burst(at: Vector2, color: Color, n: int) -> void:
 func aim_camera(k: float) -> void:
 	var half: Vector2 = VIEW / cam.zoom / 2
 	var to = player.position + (Vector2(player.facing * 240, -120) if side else Vector2.ZERO)
-	to.x = clampf(to.x, half.x, maxf(half.x, level.size.x - half.x))
-	to.y = clampf(to.y, minf(half.y, level.size.y - half.y), maxf(half.y, level.size.y - half.y)) if level.size.y >= half.y * 2 else level.size.y - half.y
+	to.x = clampf(to.x, half.x, level.size.x - half.x) if level.size.x > half.x * 2 else level.size.x / 2      # a small level sits in the middle
+	to.y = clampf(to.y, half.y, level.size.y - half.y) if level.size.y > half.y * 2 else level.size.y / 2
 	cam.position = cam.position.lerp(to, k)
+	for e in far_near:
+		e.position.x = e.home.x + (cam.position.x - e.home.x) * (1.0 - e.depth)
+		if e.depth < 1.0:
+			e.position.y = e.home.y + (cam.position.y - e.home.y) * (1.0 - e.depth) * 0.4
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 120
 
 
@@ -7323,6 +7404,8 @@ extends Node2D
 @export var title := "Level"
 @export var size := Vector2(3840, 2160)
 @export var backdrop: Texture2D
+@export var layer_art: Array[Texture2D] = []             ## Backdrop layers that drift, far to near.
+@export var layer_info := []                             ## For each layer: drift speed, x, y, follows up and down.
 @export var options := {}
 </script>
 <script type="text/plain" id="godot-piece">
@@ -7341,6 +7424,8 @@ extends Node2D
 @export var hit := Vector2(60, 60)                      ## Half of the box used for touching.
 @export var hit_y := 0.0
 @export var flipped := false
+@export var depth := 1.0                                 ## Under 1 is far away and drifts slowly. Over 1 is right in front.
+@export var light := 0.0                                 ## How far it lights a dark level.
 @export var options := {}                               ## Speed, points, channel, song and so on.
 @export var motion := {}                                ## How it travels, if it does.
 
@@ -7462,9 +7547,10 @@ func _draw() -> void:
 	for i in game.lives:
 		heart(Vector2(110 + i * 110, 110), 52, Color(0, 0, 0, 0.6))
 		heart(Vector2(110 + i * 110, 106), 44, Color("ff4d6d"))
-	say(Vector2(size.x - 1000, 130), str(game.score), 96, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 920)
+	var edge := 1240.0 if game.get_node("Touch/Buttons").visible else 1000.0          # room for the pause button
+	say(Vector2(size.x - edge, 130), str(game.score), 96, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 920)
 	if game.coins_total > 0:
-		say(Vector2(size.x - 1000, 220), "%d / %d" % [game.coins, game.coins_total], 60, Color("ffd23f"), HORIZONTAL_ALIGNMENT_RIGHT, 920)
+		say(Vector2(size.x - edge, 220), "%d / %d" % [game.coins, game.coins_total], 60, Color("ffd23f"), HORIZONTAL_ALIGNMENT_RIGHT, 920)
 	if float(game.opts.get("timeLimit", 0)) > 0:
 		say(Vector2(size.x / 2 - 400, 130), game.clock_text(maxf(0, game.time_left)), 90, Color("ff6a5c") if game.time_left < 10 else Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, 800)
 	var n := 0
@@ -7474,6 +7560,31 @@ func _draw() -> void:
 		say(Vector2(70, 250), "Keys: %d" % n, 60, Color("ffd23f"))
 	if game.message_time > 0:
 		say(Vector2(200, size.y - 170), game.message, 72, Color(1, 1, 1, minf(1, game.message_time * 2)), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
+</script>
+<script type="text/plain" id="godot-sky">
+extends Control
+## The backdrop: a still picture with layers in front that drift as the camera moves.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	if game == null or game.level == null:
+		return
+	var level = game.level
+	if level.backdrop:
+		draw_texture_rect(level.backdrop, Rect2(Vector2.ZERO, size), false)
+	var view: Rect2 = game.view_box()
+	for i in level.layer_art.size():
+		var q: Array = level.layer_info[i]          # how fast it drifts, where it sits
+		var at := Vector2(float(q[1]) - view.position.x * float(q[0]), float(q[2]) - (view.position.y - float(level.options.get("start_y", 0))) * 0.06 * float(q[3]))
+		if at.x < size.x and at.x + level.layer_art[i].get_width() > 0:
+			draw_texture(level.layer_art[i], at)
 </script>
 <script type="text/plain" id="godot-sound">
 extends Node
@@ -7648,6 +7759,166 @@ func quiet() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	spots.clear()
+</script>
+<script type="text/plain" id="godot-touch">
+extends Control
+## A stick on the left and buttons on the right. They appear at the first touch.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+var stick := -1
+var centre := Vector2.ZERO
+var knob := Vector2.ZERO
+var down := {}
+var seen := false
+
+
+func buttons() -> Array:
+	var list := []
+	var b := size
+	if game.side:
+		list.append(["jump", "JUMP", b - Vector2(260, 260), 190.0])
+	if game.can_act("fire"):
+		list.append(["fire", "FIRE", b - Vector2(700, 230) if game.side else b - Vector2(260, 260), 170.0])
+	if game.can_act("dash"):
+		list.append(["dash", "DASH", b - Vector2(480, 640), 150.0])
+	return list
+
+
+func _input(e: InputEvent) -> void:
+	if game == null or not (e is InputEventScreenTouch or e is InputEventScreenDrag):
+		return
+	seen = true
+	if game.state != "play":
+		release()
+		return
+	var at: Vector2 = e.position * size / get_viewport_rect().size
+	if e is InputEventScreenDrag:
+		if e.index == stick:
+			steer(at)
+		return
+	if not e.pressed:
+		if e.index == stick:
+			stick = -1
+			steer(centre)
+		elif down.has(e.index):
+			Input.action_release(down[e.index])
+			down.erase(e.index)
+		return
+	if at.distance_to(Vector2(size.x - 170, 120)) < 170:
+		game.toggle_pause()
+		return
+	for q in buttons():
+		if at.distance_to(q[2]) < q[3] * 1.25:
+			down[e.index] = q[0]
+			Input.action_press(q[0])
+			if q[0] == "jump":
+				game.press = 0.0
+			return
+	if at.x < size.x * 0.5 and stick < 0:
+		stick = e.index
+		centre = at
+		steer(at)
+
+
+func steer(at: Vector2) -> void:
+	knob = (at - centre).limit_length(210) / 210
+	for q in [["left", -knob.x], ["right", knob.x], ["up", -knob.y], ["down", knob.y]]:
+		if q[1] > 0.25:
+			Input.action_press(q[0], q[1])
+		else:
+			Input.action_release(q[0])
+
+
+func release() -> void:
+	for i in down:
+		Input.action_release(down[i])
+	down.clear()
+	if stick >= 0:
+		stick = -1
+		steer(centre)
+
+
+func _process(_dt: float) -> void:
+	visible = seen and game != null and game.state == "play"
+	queue_redraw()
+
+
+func _draw() -> void:
+	var c := centre if stick >= 0 else Vector2(420, size.y - 420)
+	draw_circle(c, 260, Color(0, 0, 0, 0.28))
+	draw_arc(c, 260, 0, TAU, 48, Color(1, 1, 1, 0.55), 8)
+	draw_circle(c + (knob * 210 if stick >= 0 else Vector2.ZERO), 110, Color(1, 1, 1, 0.75))
+	for q in buttons():
+		draw_circle(q[2], q[3], Color(1, 1, 1, 0.35) if down.values().has(q[0]) else Color(0, 0, 0, 0.32))
+		draw_arc(q[2], q[3], 0, TAU, 40, Color(1, 1, 1, 0.6), 8)
+		draw_string(ThemeDB.fallback_font, q[2] + Vector2(-q[3], 22), q[1], HORIZONTAL_ALIGNMENT_CENTER, q[3] * 2, 62)
+	draw_rect(Rect2(size.x - 200, 70, 24, 100), Color(1, 1, 1, 0.8))
+	draw_rect(Rect2(size.x - 160, 70, 24, 100), Color(1, 1, 1, 0.8))
+</script>
+<script type="text/plain" id="godot-weather">
+extends Control
+## Rain, snow, leaves, petals, embers, fireflies, bubbles and dust over the whole view.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+var t := 0.0
+var r := PackedFloat32Array()
+
+
+func _ready() -> void:
+	seed(7)
+	for i in 480:
+		r.append(randf())
+	randomize()
+
+
+func _process(dt: float) -> void:
+	t += dt
+	queue_redraw()
+
+
+func _draw() -> void:
+	if game == null or game.level == null:
+		return
+	var kind := str(game.opts.get("weather", "none"))
+	var cam: float = game.view_box().position.x
+	var w := size.x
+	var h := size.y
+	match kind:
+		"rain":
+			for i in 150:
+				var at := Vector2(fposmod(r[i * 3] * w - cam * 0.6 - t * 500, w + 200) - 100, fposmod(r[i * 3 + 1] * h + t * (2600 + r[i * 3 + 2] * 900), h + 200) - 100)
+				draw_line(at, at + Vector2(-26, 110), Color(0.78, 0.88, 1, 0.45), 4)
+		"snow":
+			for i in 90:
+				var s := 6 + r[i * 3 + 2] * 10
+				draw_rect(Rect2(fposmod(r[i * 3] * w + sin(t * 0.8 + i) * 80 - cam * 0.5, w), fposmod(r[i * 3 + 1] * h + t * (150 + r[i * 3 + 2] * 220), h), s, s), Color(1, 1, 1, 0.85))
+		"leaves", "petals":
+			var tint := [Color("e8792f"), Color("d9a02f"), Color("b84f24")] if kind == "leaves" else [Color("ffc2d4"), Color("ffe3ec"), Color("ffc2d4")]
+			for i in 90:
+				draw_set_transform(Vector2(fposmod(r[i * 3] * w + sin(t * 0.9 + i) * 160 - cam * 0.5 - t * 90, w), fposmod(r[i * 3 + 1] * h + t * (130 + r[i * 3 + 2] * 160), h)), t * (1 + r[i * 3 + 2] * 2) + i, Vector2(1, 0.5))
+				draw_circle(Vector2.ZERO, 16, tint[i % 3])
+			draw_set_transform(Vector2.ZERO)
+		"embers":
+			for i in 90:
+				var c := Color("ffb13b") if i % 3 else Color("ff5a1f")
+				c.a = maxf(0.1, 0.4 + sin(t * 5 + i) * 0.4)
+				var s := 5 + r[i * 3 + 2] * 9
+				draw_rect(Rect2(fposmod(r[i * 3] * w + sin(t * 1.3 + i) * 70 - cam * 0.4, w), h - fposmod(r[i * 3 + 1] * h + t * (220 + r[i * 3 + 2] * 260), h), s, s), c)
+		"fireflies":
+			for i in 46:
+				var at := Vector2(fposmod(r[i * 3] * w + sin(t * 0.5 + i * 2) * 220 - cam * 0.3, w), 300 + r[i * 3 + 1] * (h - 500) + cos(t * 0.7 + i) * 120)
+				var a := 0.5 + sin(t * 2.4 + i * 3) * 0.5
+				draw_circle(at, 30, Color(0.92, 1, 0.54, 0.2 * a))
+				draw_circle(at, 8, Color(0.96, 1, 0.77, a))
+		"bubbles":
+			for i in 90:
+				draw_arc(Vector2(fposmod(r[i * 3] * w + sin(t + i) * 40 - cam * 0.4, w), h - fposmod(r[i * 3 + 1] * h + t * (120 + r[i * 3 + 2] * 200), h)), 8 + r[i * 3 + 2] * 18, 0, TAU, 16, Color(0.86, 0.96, 1, 0.5), 4)
+		"dust":
+			for i in 60:
+				var s := 5 + r[i * 3 + 2] * 8
+				draw_rect(Rect2(fposmod(r[i * 3] * w + sin(t * 0.3 + i) * 200 - cam * 0.2, w), fposmod(r[i * 3 + 1] * h + cos(t * 0.25 + i) * 160, h), s, s), Color(1, 0.95, 0.82, 0.12 + r[i * 3 + 2] * 0.2))
 </script>
 <script id="gds-editor">
 /* 4K Game Dev Studio: the editor. Produced by Jack Orville Rose Jr. */
@@ -10780,6 +11051,7 @@ document.addEventListener('keydown', function (e) {
 const gdText = v => JSON.stringify(String(v)), gdNum = v => String(+(+v).toFixed(4));
 function gdVal(v) { if (v == null) return 'null'; if (typeof v === 'number') return isFinite(v) ? gdNum(v) : '0'; if (typeof v === 'boolean') return v ? 'true' : 'false'; if (Array.isArray(v)) return '[' + v.map(gdVal).join(', ') + ']'; if (typeof v === 'object') return '{' + Object.keys(v).map(k => gdText(k) + ': ' + gdVal(v[k])).join(', ') + '}'; return gdText(v); }
 const gdVec = (x, y) => 'Vector2(' + gdNum(x) + ', ' + gdNum(y) + ')';
+function lightOf(o) { const big = Math.max(o.w, o.h), r = ['coin', 'key', 'life'].indexOf(o.role) >= 0 ? big * 1.3 : o.role === 'powerup' ? big * 1.8 : o.role === 'goal' ? big * 1.1 : G.LIGHTS[o.a] ? (G.LIGHTS[o.a] === 2 ? 620 : big * 0.9) : 0; return r ? Math.max(r * 1.5, 220) : 0; }
 function songFor(p, s, k) { const A = p.audio, own = s.mus && s.mus[k]; if (own) return own; if (A.events[k] != null) return A.events[k]; const d = G.EVENTS.find(q => q[0] === k), any = k === 'won' || k === 'over' ? p.scenes.some(q => q.music !== 'none') : s.music !== 'none'; return d && any ? d[2] : ''; }
 function canvasBytes(cv, type, q) { return new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error('a picture could not be drawn')), type || 'image/png', q)); }
 async function godotEntries(src, step) {
@@ -10803,18 +11075,31 @@ async function godotEntries(src, step) {
     } else cv = shot(1, () => [0, null]);
     const f = 'art/' + name + '.png'; add(f, await canvasBytes(cv)); info.files.push(f); return info;
   };
+  /* backdrops: the layers that drift are drawn apart, then put together again and compared with the real thing */
+  const backdrop = async function (s, wide, y0, n) {
+    const draw = (px, c, cx) => { const real = G.drawBackdrop; real(c, s, cx, y0, 0, false, px); }, whole = document.createElement('canvas'); whole.width = VW; whole.height = VH; draw(null, whole.getContext('2d'), 0);
+    const blank = () => { const v = document.createElement('canvas'); v.width = VW; v.height = VH; return v; }, tile = function (ix) { const L = [{ k: 0, cv: blank(), n: 0 }]; let cur = L[0].cv.getContext('2d'); const px = k => { const last = L[L.length - 1]; if (last.k !== k || last.auto) { L.push({ k: k, cv: blank() }); cur = L[L.length - 1].cv.getContext('2d'); } return ix * VW; }, pen = new Proxy({}, { get: (t, q) => { const v = cur[q]; return typeof v === 'function' ? v.bind(cur) : v; }, set: (t, q, v) => { cur[q] = v; return true; } }); draw(px, pen, 0); return L; };
+    let first; try { first = tile(0); } catch (e) { first = null; } const flat = { sky: whole, layers: [] }; if (!first || first.length < 2 || first.length > 9) return flat;
+    const chk = blank(), cc = chk.getContext('2d', { willReadFrequently: true }); for (const l of first) cc.drawImage(l.cv, 0, 0); const small = v => { const q = document.createElement('canvas'); q.width = 192; q.height = 108; const x = q.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, 192, 108); return x.getImageData(0, 0, 192, 108).data; }, A1 = small(whole), B1 = small(chk); let off = 0; for (let i = 0; i < A1.length; i += 4) off += Math.abs(A1[i] - B1[i]) + Math.abs(A1[i + 1] - B1[i + 1]) + Math.abs(A1[i + 2] - B1[i + 2]); if (off / (192 * 108 * 3) > 2) return flat;
+    const out2 = { sky: first[0].cv, layers: [] };
+    for (let li = 1; li < first.length; li++) {
+      const k = first[li].k, tiles = Math.min(8, Math.ceil((VW + Math.max(0, wide - VW) * k) / VW));
+      for (let t = 0; t < tiles; t++) { const L = t ? tile(t)[li] : first[li]; if (!L) continue; const c = L.cv.getContext('2d', { willReadFrequently: true }), rows = c.getImageData(0, 0, VW, VH).data; let y1 = -1, y2 = -1; for (let y = 0; y < VH; y += 4) { for (let x = 3; x < VW * 4; x += 32) if (rows[y * VW * 4 + x] > 3) { if (y1 < 0) y1 = y; y2 = y; break; } } if (y1 < 0) continue; y1 = Math.max(0, y1 - 8); y2 = Math.min(VH, y2 + 12); const cut = document.createElement('canvas'); cut.width = VW; cut.height = y2 - y1; cut.getContext('2d').drawImage(L.cv, 0, -y1); out2.layers.push({ cv: cut, k: k, x: t * VW, y: y1 }); }
+    }
+    return out2;
+  };
   /* levels: ordinary Godot scenes */
   const levels = [], skies = new Map();
   for (let si = 0; si < p.scenes.length; si++) {
-    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si], cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w > VW, cam]); let sky = skies.get(bk);
-    if (!sky) { const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; G.drawBackdrop(cv.getContext('2d'), s, cam[0], cam[1], 0); sky = 'art/backdrop-' + (skies.size + 1) + '.jpg'; add(sky, await canvasBytes(cv, 'image/jpeg', 0.92)); skies.set(bk, sky); }
-    const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; }, songs = {}; for (const e of G.EVENTS) { const v = songFor(p, s, e[0]); if (v) songs[e[0]] = v; }
-    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { side: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, dark: !!s.dark, rules: rules, music: s.music, songs: songs, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol };
-    let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\noptions = ' + gdVal(opt) + '\n', n = 0;
+    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si], cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam]); let sky = skies.get(bk);
+if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } skies.set(bk, sky); }
+    const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky.file]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; }, songs = {}; for (const e of G.EVENTS) { const v = songFor(p, s, e[0]); if (v) songs[e[0]] = v; }
+    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { side: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, dark: !!s.dark, weather: s.weather || 'none', start_y: cam[1], rules: rules, music: s.music, songs: songs, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol };
+    let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\n' + (sky.layers.length ? 'layer_art = Array[Texture2D]([' + sky.layers.map(l => ref('Texture2D', 'res://' + l.file)).join(', ') + '])\nlayer_info = ' + gdVal(sky.layers.map(l => [l.k, l.x, l.y, 1])) + '\n' : '') + 'options = ' + gdVal(opt) + '\n', n = 0;
     for (const o of s.objects) {
       const seen = !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, H = G.hitboxOf(o), P = Object.assign({}, o.p); if (o.role === 'enemy') P.stomp = P.stomp !== false; if (o.text && !P.text) P.text = o.text; for (const k in P) if (P[k] === '' || P[k] === false && k !== 'aim' && k !== 'stomp') delete P[k];
       const nm = (o.name || (G.CAT_BY_ID[o.a] || {}).name || 'Piece').replace(/[^\p{L}\p{N} _-]/gu, '').trim() + ' ' + (++n); body += '\n[node name=' + gdText(nm) + ' type="Node2D" parent="."]\n' + (o.op != null && o.op < 1 ? 'modulate = Color(1, 1, 1, ' + gdNum(o.op) + ')\n' : '') + (o.role === 'player' ? 'z_index = 2\n' : o.depth != null && o.depth !== 1 ? 'z_index = ' + (o.depth < 1 ? -10 : 10) + '\n' : '') + 'position = ' + gdVec(o.x, o.y) + '\n' + (o.rot ? 'rotation = ' + gdNum(o.rot * Math.PI / 180) + '\n' : '') + 'script = ExtResource("2")\nrole = ' + gdText(o.role) + '\n' +
-        (L ? 'art = Array[Texture2D]([' + L.files.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\n' + (L.cols > 1 ? 'art_columns = ' + L.cols + '\n' : '') + (L.frames > 1 ? 'frames = ' + L.frames + '\n' : '') + 'art_size = ' + gdVec(L.w, L.h) + '\n' : '') + 'box = ' + gdVec(o.w, o.h) + '\nhit = ' + gdVec(H.hw, H.hh) + '\n' + (H.hoy ? 'hit_y = ' + gdNum(H.hoy) + '\n' : '') + (o.flip ? 'flipped = true\n' : '') + (Object.keys(P).length ? 'options = ' + gdVal(P) + '\n' : '') + (o.m && o.m.type && o.m.type !== 'none' ? 'motion = ' + gdVal(o.m) + '\n' : '');
+        (L ? 'art = Array[Texture2D]([' + L.files.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\n' + (L.cols > 1 ? 'art_columns = ' + L.cols + '\n' : '') + (L.frames > 1 ? 'frames = ' + L.frames + '\n' : '') + 'art_size = ' + gdVec(L.w, L.h) + '\n' : '') + 'box = ' + gdVec(o.w, o.h) + '\nhit = ' + gdVec(H.hw, H.hh) + '\n' + (H.hoy ? 'hit_y = ' + gdNum(H.hoy) + '\n' : '') + (o.flip ? 'flipped = true\n' : '') + (o.depth != null && o.depth !== 1 ? 'depth = ' + gdNum(o.depth) + '\n' : '') + (lightOf(o) ? 'light = ' + gdNum(lightOf(o)) + '\n' : '') + (Object.keys(P).length ? 'options = ' + gdVal(P) + '\n' : '') + (o.m && o.m.type && o.m.type !== 'none' ? 'motion = ' + gdVal(o.m) + '\n' : '');
     }
     const file = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + file); add(file, '[gd_scene load_steps=' + (ext.length + 1) + ' format=3]\n\n' + ext.map((q, i) => '[ext_resource type="' + q[0] + '" path="' + q[1] + '" id="' + (i + 1) + '"]').join('\n') + '\n\n' + body);
   }
@@ -10836,14 +11121,15 @@ async function godotEntries(src, step) {
   }
   for (const r of ambRefs) { const q = G.ambSamples(r), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, true, false)); files['amb:' + r] = { file: f, vol: 1 }; }
   add('game.json', JSON.stringify({ name: p.name, credits: p.credits, lives: p.lives, levels: levels, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay, sounds: sounds, files: files } }, null, 1));
-  for (const k of ['game', 'piece', 'level', 'sound', 'screen', 'effects']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
+  for (const k of ['game', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'touch']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
   const col = 'Color(' + [1, 3, 5].map(i => gdNum(parseInt(p.accent.slice(i, i + 2), 16) / 255)).join(', ') + ', 1)';
-  add('main.tscn', '[gd_scene load_steps=5 format=3]\n\n[ext_resource type="Script" path="res://scripts/game.gd" id="1"]\n[ext_resource type="Script" path="res://scripts/sound.gd" id="2"]\n[ext_resource type="Script" path="res://scripts/effects.gd" id="3"]\n[ext_resource type="Script" path="res://scripts/screen.gd" id="4"]\n\n[node name="Game" type="Node2D"]\nscript = ExtResource("1")\n\n[node name="Dark" type="CanvasModulate" parent="."]\nvisible = false\ncolor = Color(0.38, 0.4, 0.55, 1)\n\n[node name="Camera" type="Camera2D" parent="."]\n\n[node name="Effects" type="Node2D" parent="."]\nz_index = 50\nscript = ExtResource("3")\n\n[node name="Sound" type="Node" parent="."]\nscript = ExtResource("2")\n\n' +
-    '[node name="Sky" type="CanvasLayer" parent="."]\nlayer = -10\n\n[node name="Picture" type="TextureRect" parent="Sky"]\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\nexpand_mode = 1\nstretch_mode = 6\n\n[node name="Hud" type="CanvasLayer" parent="."]\nlayer = 5\n\n[node name="Screen" type="Control" parent="Hud"]\nlayout_mode = 3\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\nscript = ExtResource("4")\n\n[node name="Menu" type="CanvasLayer" parent="."]\nlayer = 10\n\n' +
-    '[node name="Panel" type="ColorRect" parent="Menu"]\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\ncolor = Color(0.05, 0.055, 0.07, 0.78)\n\n[node name="Box" type="VBoxContainer" parent="Menu/Panel"]\nlayout_mode = 1\nanchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nalignment = 1\ntheme_override_constants/separation = 48\n\n[node name="Title" type="Label" parent="Menu/Panel/Box"]\nlayout_mode = 2\ntheme_override_font_sizes/font_size = 200\ntheme_override_colors/font_color = ' + col + '\nhorizontal_alignment = 1\nautowrap_mode = 3\n\n[node name="Text" type="Label" parent="Menu/Panel/Box"]\nlayout_mode = 2\ntheme_override_font_sizes/font_size = 64\nhorizontal_alignment = 1\nautowrap_mode = 3\n\n[node name="Buttons" type="VBoxContainer" parent="Menu/Panel/Box"]\nlayout_mode = 2\nsize_flags_horizontal = 4\ntheme_override_constants/separation = 24\n');
+  const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
+  add('main.tscn', '[gd_scene load_steps=' + (ids.length + 1) + ' format=3]\n\n' + ids.map((k, i) => '[ext_resource type="Script" path="res://scripts/' + k + '.gd" id="' + (i + 1) + '"]').join('\n') + '\n' + node('Game', 'Node2D', '', sc('game')) + node('Camera', 'Camera2D', '.') + node('Effects', 'Node2D', '.', 'z_index = 50\n' + sc('effects')) + node('Sound', 'Node', '.', sc('sound')) +
+    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
+    node('Menu', 'CanvasLayer', '.', 'layer = 10\n') + node('Panel', 'ColorRect', 'Menu', full.replace('mouse_filter = 2\n', '') + 'color = Color(0.05, 0.055, 0.07, 0.78)\n') + node('Box', 'VBoxContainer', 'Menu/Panel', 'layout_mode = 1\n' + full.replace('mouse_filter = 2\n', '') + 'alignment = 1\ntheme_override_constants/separation = 48\n') + node('Title', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 200\ntheme_override_colors/font_color = ' + col + '\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Text', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 64\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Buttons', 'VBoxContainer', 'Menu/Panel/Box', 'layout_mode = 2\nsize_flags_horizontal = 4\ntheme_override_constants/separation = 24\n'));
   add('project.godot', '; Godot 4 project made with 4K Game Dev Studio. ' + p.credits.replace(/[\r\n]+/g, ' ') + '\n\nconfig_version=5\n\n[application]\n\nconfig/name=' + gdText(p.name) + '\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("4.2")\nboot_splash/bg_color=Color(0, 0, 0, 1)\nconfig/icon="res://icon.png"\n\n[display]\n\nwindow/size/viewport_width=3840\nwindow/size/viewport_height=2160\nwindow/size/window_width_override=1600\nwindow/size/window_height_override=900\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="keep"\n\n[physics]\n\ncommon/physics_ticks_per_second=120\n\n[rendering]\n\ntextures/canvas_textures/default_texture_filter=2\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n');
   const ib = await iconBlob(512, p); add('icon.png', new Uint8Array(await ib.arrayBuffer())); add('.gitignore', '.godot/\n');
-  add('README.txt', p.name + '\r\nGodot 4 project made with 4K Game Dev Studio. ' + p.credits + '\r\n\r\nOPEN IT\r\n1. Get Godot 4.2 or newer from godotengine.org (the standard version, not .NET).\r\n2. In Godot choose Import, pick project.godot in this folder, then Import and Edit.\r\n3. The first time, Godot takes a moment to read the pictures and sounds. Then press F5 to play.\r\n\r\nWHAT IS HERE\r\nlevels/     one scene per level. Open one to move pieces or change their options in the Inspector.\r\nart/        every piece as a picture, 4K size\r\nsound/      ' + Object.keys(files).length + ' songs and sounds. Swap a file for your own with the same name.\r\nscripts/    the game, in GDScript\r\ngame.json   names, level order, and which sound plays when\r\n\r\nCONTROLS\r\nMove: arrows or A D. Jump: Space. Action: X. Dash: Shift. Pause: Esc. A gamepad works too.\r\n\r\nWHAT CARRIES OVER\r\nHeroes that run, jump, double jump, wall jump, dash, glide, climb, swim, shoot, swing a sword and drive. Ground, one-way steps, moving pieces, ice, mud, belts, bouncy and crumbling ground, crates, springs, fans, water, ladders. Enemies, hazards, coins, hearts, keys and doors, switches and gates, teleporters, chests, shops, power-ups, checkpoints, signs, finishes, time limits and the main level goals. All music and sound: by level, area, encounter, boss, last seconds, star, water, last heart, title, winning and losing.\r\nBackdrops stay still. Weather, lamps, fields, cannons, touch buttons and the rarer hero and enemy tricks are not in this version.\r\n');
+  add('README.txt', p.name + '\r\nGodot 4 project made with 4K Game Dev Studio. ' + p.credits + '\r\n\r\nOPEN IT\r\n1. Get Godot 4.2 or newer from godotengine.org (the standard version, not .NET).\r\n2. In Godot choose Import, pick project.godot in this folder, then Import and Edit.\r\n3. The first time, Godot takes a moment to read the pictures and sounds. Then press F5 to play.\r\n\r\nWHAT IS HERE\r\nlevels/     one scene per level. Open one to move pieces or change their options in the Inspector.\r\nart/        every piece as a picture, 4K size\r\nsound/      ' + Object.keys(files).length + ' songs and sounds. Swap a file for your own with the same name.\r\nscripts/    the game, in GDScript\r\ngame.json   names, level order, and which sound plays when\r\n\r\nCONTROLS\r\nMove: arrows or A D. Jump: Space. Action: X. Dash: Shift. Pause: Esc. A gamepad works too.\r\n\r\nWHAT CARRIES OVER\r\nHeroes that run, jump, double jump, wall jump, dash, glide, climb, swim, shoot, swing a sword and drive. Ground, one-way steps, moving pieces, ice, mud, belts, bouncy and crumbling ground, crates, springs, fans, water, ladders. Enemies, hazards, coins, hearts, keys and doors, switches and gates, teleporters, chests, shops, power-ups, checkpoints, signs, finishes, time limits and the main level goals. All music and sound: by level, area, encounter, boss, last seconds, star, water, last heart, title, winning and losing.\r\nBackdrops with drifting layers, weather, dark levels with lamps, and touch buttons that appear at the first touch.\r\nForce fields, cannons and the rarer hero and enemy tricks are not in this version.\r\n');
   return out;
 }
 function refIn(p, ref) { const m = /^(song|clip|sfx):(.+)$/.exec(ref); if (m) { const x = p.audio[m[1] === 'song' ? 'songs' : m[1] === 'clip' ? 'clips' : 'sfx'][m[2]]; return x ? x.name : 'sound'; } return refName(ref); }
