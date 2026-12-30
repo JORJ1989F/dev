@@ -112,7 +112,7 @@ function createGame(host, projectIn, opts) {
     if (RU.oneHit || RU.hearts > 0) { ruleLives = lives; lives = RU.oneHit ? 1 : clamp(Math.round(RU.hearts), 1, 9); }
     levelLives = lives; jumpsLeft = RU.jumpLimit > 0 ? Math.round(RU.jumpLimit) : -1; ammo = RU.ammo > 0 ? Math.round(RU.ammo) : 0; backX = 0; riseY = scene.h + 260; hungerT = 0; kills = 0; bombs = []; slowT = 0;
     foes0 = ents.filter(e => e.role === 'enemy').length;
-    Object.assign(player, { facing: player.o.flip ? -1 : 1, sinceGround: 9, sincePress: 9, jumping: false, airJumps: 0, airDash: true, inv: 0, kb: 0, cool: 0, walk: 0, aimA: player.o.flip ? Math.PI : 0, gone: false,
+    Object.assign(player, { facing: player.o.flip ? -1 : 1, sinceGround: 9, sincePress: 9, jumping: false, airJumps: 0, airDash: true, inv: 0, kb: 0, cool: 0, walk: 0, aimA: player.p.car && player.p.startAngle ? +player.p.startAngle * Math.PI / 180 : player.o.flip ? Math.PI : 0, gone: false,
       climb: false, dashT: 0, dashCd: 0, dashDir: 1, wantDash: false, wallT: 0, wallSide: 0, wjLock: 0, sliding: false, pounding: false, inWater: false, swimCd: 0, tpCool: 0, combo: 0, trail: [],
       shield: false, speedT: 0, magnetT: 0, starT: 0, featherT: 0, blasterT: 0, jetT: 0, swordT: 0, dust: 0, buff: {}, airDashN: 1, hoverLeft: 0, chargeT: 0, armorLeft: Math.max(0, Math.round(+player.p.armor || 0)), bonusJumps: 0, regenT: 0, dashV: false, hh0: player.hh, hoy0: player.hoy, low: false, hist: [], histT: 0, zip: null, hang: null, hangCd: 0, echoT: 0, digT: 0, backT2: 0, cloudsLeft: 0, dropT: 0, dropS: null, grabT: 0, sz: 1, hw0: player.hw, w0: player.w, h0: player.h, useWas: false, runT: 0, stillT: 0, buddyT: 0, usedChance: false, usedChute: false, safeX: player.x, safeY: player.y });
     if (RU.startShield) player.shield = true;
@@ -1093,7 +1093,7 @@ function createGame(host, projectIn, opts) {
       if (steer) { s.aim = e.aimA; s.facing = 1; } else { s.aim = null; s.facing = e.facing; }
     }
     if (e.gone > 0 || e.hid2 || (e === player && e.inCannon)) return;
-    if (e.role === 'hazard' && s.off && !s.warn && e.o.a !== 'mc-laser') { c.save(); c.globalAlpha = 0.25; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
+    if (e.role === 'hazard' && s.off && !s.warn && !/^mc-(laser|steam|firejet|elecfloor)$/.test(e.o.a)) { c.save(); c.globalAlpha = 0.25; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (e.ghosted) { c.save(); c.globalAlpha = 0.28; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (e.p.foeWall && e.role === 'solid') { c.save(); c.globalAlpha = 0.35; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (s.pivot) { c.strokeStyle = 'rgba(20,22,28,.9)'; c.lineWidth = 10; c.beginPath(); c.moveTo(s.pivot[0], s.pivot[1]); c.lineTo(s.dx, s.dy); c.stroke(); c.strokeStyle = '#8f98a3'; c.lineWidth = 5; c.setLineDash([14, 10]); c.stroke(); c.setLineDash([]); c.fillStyle = '#3b4450'; c.fillRect(s.pivot[0] - 16, s.pivot[1] - 16, 32, 32); }
