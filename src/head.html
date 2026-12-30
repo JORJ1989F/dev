@@ -176,6 +176,23 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 .knob{display:grid;grid-template-columns:1fr auto;font-size:12px;color:var(--dim);gap:1px 6px;align-items:baseline}.knob b{font:600 11px/1.2 var(--f-num);color:var(--ink)}.knob input[type=range]{grid-column:1/-1;width:100%;margin:0;height:18px;accent-color:var(--amber)}
 .layerbox{border:1px solid var(--line);background:#1b1c1f;padding:9px;display:flex;flex-direction:column;gap:7px}.layerbox .top{display:flex;gap:6px;align-items:center}.layerbox .top b{flex:1;font-size:13px}
 .layerbox select,.sfxname,#dlg .plainsel{height:28px;background:#131416;border:1px solid var(--line);color:var(--ink);padding:0 6px;min-width:0}
+/* MIDI editor */
+#midi{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:230px minmax(0,1fr) 268px;color:var(--ink)}
+#midi[hidden]{display:none}
+#midi .mbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+#midi .mbar>.wide{width:auto;padding:0 11px;height:30px;flex:none}#midi .mbar .on{background:var(--amber);border-color:var(--amber);color:#16130a}
+#midi input[type=text],#midi input[type=number],#midi select{height:30px;background:#131416;border:1px solid var(--line);color:var(--ink);padding:0 6px;min-width:0}
+#midi .mbar label{display:flex;align-items:center;gap:5px;color:var(--dim);font-size:13px}#midi .mbar input[type=number]{width:62px}#midi .mbar .gap{flex:1}
+#midi .mch{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:8px;display:flex;flex-direction:column;gap:6px}
+#midi .msyn{overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:9px}
+#midi .msyn h3{margin:4px 0 0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}#midi .msyn select{width:100%}#midi .msyn .knobs{grid-template-columns:1fr 1fr}
+.chan{border:1px solid var(--line);border-left:4px solid var(--c);background:#1b1c1f;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) 26px 26px;gap:4px;cursor:pointer}.chan.on{border-color:var(--amber);border-left-color:var(--c)}
+.chan input[type=text]{height:24px!important;background:transparent!important;border-color:transparent!important;font-weight:600;padding:0 2px!important}.chan input[type=text]:focus{border-color:var(--line)!important}
+.chan .mini{width:26px;height:24px}.chan .lv{grid-column:1/-1;display:grid;grid-template-columns:26px 1fr 26px 1fr;gap:4px;align-items:center;font-size:11px;color:var(--dim)}.chan .lv input{width:100%;margin:0;height:14px;accent-color:var(--amber)}.chan .ins{grid-column:1/-1;font-size:12px;color:var(--dim)}
+#midi .mroll{position:relative;min-width:0;min-height:0;overflow:hidden}#midi canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.minikeys{display:flex;height:54px;gap:1px}.minikeys button{flex:1;border:0;background:#e9e6df;padding:0}.minikeys button.bk{background:#24262a;height:34px;border:1px solid #3b3e43}.minikeys button:active{background:var(--amber)}
+@media (max-width:900px){#midi{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}#midi .mch{grid-row:3;flex-direction:row;max-height:112px;border-right:0;border-bottom:1px solid var(--line)}#midi .mch .chan{min-width:180px}#midi .mroll{grid-row:4}#midi .msyn{position:absolute;right:0;top:0;bottom:0;width:min(300px,90vw);z-index:2;display:none;box-shadow:-8px 0 24px rgba(0,0,0,.5)}#midi.syn .msyn{display:flex}}
+@media (min-width:901px){#midi .narrow{display:none}}
 .wavecv{width:100%;height:84px;background:#101113;border:1px solid var(--line);display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{height:30px;padding:0 12px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:inherit;font-size:13px;font-weight:600;letter-spacing:.03em;cursor:pointer}
@@ -288,6 +305,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
   </footer>
 </div>
 <div id="veil" hidden><div id="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="midi" role="dialog" aria-modal="true" aria-label="MIDI editor" hidden></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="fileOpen" accept=".json,application/json" hidden>
 <input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
