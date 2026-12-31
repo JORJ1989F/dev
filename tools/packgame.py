@@ -5,9 +5,22 @@ Produced by Jack Orville Rose Jr."""
 import sys, json, base64, io, pathlib, re, shutil
 from PIL import Image
 game = sys.argv[1]; per = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+# people move with eleven joints: the ones a figure lacks are added, empty, so nothing that moves it stops at a missing one
+def joints(d):
+    j = d.get('j') if isinstance(d, dict) else None
+    if not j or d.get('prop') or d.get('link') or d.get('rig') not in (None, 'human'): return d
+    n = j['n']; h = {q[0] for q in n}; t = j['m'] * .1
+    if 'Torso' not in h: n.append(['Torso', 'Hips', [0, 0, 0]])
+    elif [q for q in n if q[0] == 'Torso'][0][2] == [0, 0, 0]:
+        k = [q[0] for q in n].index('Torso')
+        for i, q in enumerate(n):
+            if q[0] in ('Head', 'ArmL', 'ArmR') and q[1] == 'Hips' and i > k: q[1] = 'Torso'
+    for k, p, v in (('Head', 'Torso', [0, t * 2, 0]), ('ArmL', 'Torso', [t, t, 0]), ('ArmR', 'Torso', [-t, t, 0]), ('LegL', 'Hips', [t, 0, 0]), ('LegR', 'Hips', [-t, 0, 0]), ('ForeL', 'ArmL', [0, -t, 0]), ('ForeR', 'ArmR', [0, -t, 0]), ('ShinL', 'LegL', [0, -t, 0]), ('ShinR', 'LegR', [0, -t, 0])):
+        if k not in h: n.append([k, p, v])
+    return d
 root = pathlib.Path(__file__).resolve().parent.parent; src = pathlib.Path('/home/claude/bake/out') / game; meta = json.load(open(src / 'game.meta'))
 out = root / 'packs' / game; shutil.rmtree(out, True); out.mkdir(parents=True)
-have = {f.stem: json.load(open(f)) for f in src.glob('*.json')}; order = [i for g in meta['groups'] for i in g['ids'] if i in have]; of = {i: k for k, g in enumerate(meta['groups']) for i in g['ids']}
+have = {f.stem: joints(json.load(open(f))) for f in src.glob('*.json')}; order = [i for g in meta['groups'] for i in g['ids'] if i in have]; of = {i: k for k, g in enumerate(meta['groups']) for i in g['ids']}
 missing = [i for g in meta['groups'] for i in g['ids'] if i not in have]
 if missing: print('not baked yet:', len(missing), missing[:6])
 TH = 96; COLS = 20; atlas = Image.new('RGBA', (TH * COLS, TH * ((len(order) + COLS - 1) // COLS)), (0, 0, 0, 0)); rows = []; buf = b''; n = 0; fi = 0
