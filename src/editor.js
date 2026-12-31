@@ -170,11 +170,13 @@ function resetHistory() { history = [snapState()]; hIx = 0; }
 function queueSave() {
   clearTimeout(saveTimer);
   $('saveState').textContent = 'Saving';
-  saveTimer = setTimeout(function () {
-    let ok = false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(project.scenes.some(is3d) ? Object.assign({}, keepable(), { d3: undefined }) : keepable())); ok = true; } catch (e) {}
-    keepGame().then(function () { $('saveState').textContent = 'Kept in this browser'; }, function () { $('saveState').textContent = ok && !project.scenes.some(is3d) ? 'Kept in this browser' : 'Not kept: use File, Save'; });
-  }, 500);
+  saveTimer = setTimeout(saveNow, 500);
 }
+function saveNow() {
+    clearTimeout(saveTimer); saveTimer = 0; let ok = false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(project.scenes.some(is3d) ? Object.assign({}, keepable(), { d3: undefined }) : keepable())); ok = true; } catch (e) {}
+    keepGame().then(function () { $('saveState').textContent = 'Kept in this browser'; }, function () { $('saveState').textContent = ok && !project.scenes.some(is3d) ? 'Kept in this browser' : 'Not kept: use File, Save'; });
+}
+window.addEventListener('pagehide', function () { if (saveTimer && project) saveNow(); });   // closing the page right after a change loses nothing
 function loadSaved() {
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (j && Array.isArray(j.scenes) && j.scenes.length) return G.normProject(j); } catch (e) {}
   return null;
@@ -750,8 +752,8 @@ function renderGameInspector(box) {
 /* =====================================================================
    MENUS, DIALOGS, TOAST
    ===================================================================== */
-let menuEl = null, toastT = 0;
-function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+let menuEl = null, subEl = null, toastT = 0;
+function closeMenu() { if (subEl) { subEl.remove(); subEl = null; } if (menuEl) { menuEl.remove(); menuEl = null; } for (const b of document.querySelectorAll('#menus .open')) b.classList.remove('open'); }
 function openMenu(anchor, items) {
   if (menuEl) return closeMenu();
   menuEl = h('div', { class: 'menu', role: 'menu' });
@@ -764,7 +766,7 @@ function openMenu(anchor, items) {
   menuEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menuEl.offsetWidth - 8)) + 'px'; menuEl.style.top = (r.bottom + 2) + 'px';
   const first = menuEl.querySelector('button'); if (first) first.focus();
 }
-document.addEventListener('pointerdown', function (e) { if (menuEl && !menuEl.contains(e.target) && e.target !== $('fileBtn')) closeMenu(); }, true);
+document.addEventListener('pointerdown', function (e) { if (menuEl && !menuEl.contains(e.target) && !(subEl && subEl.contains(e.target)) && !(e.target.closest && e.target.closest('#menus'))) closeMenu(); }, true);
 function closeDialog() { $('veil').hidden = true; $('dlg').textContent = ''; $('dlg').classList.remove('big'); }
 function dialog(title, body, buttons) {
   const d = $('dlg'); d.textContent = ''; d.classList.remove('big');
@@ -966,11 +968,6 @@ function about() {
     h('p', { text: 'Your work is kept in this browser as you go. Use File, Save project to keep a copy you can move or back up.' }),
     h('p', { text: G.CREDIT + '.' })]);
 }
-$('fileBtn').addEventListener('click', function () {
-  openMenu(this, [['New game', newGameDialog], ['Generate a 2D level', generatorDialog], ['Generate a 3D level', () => with3(e => e.genDialog())], ['New kart race', () => with3(e => e.kartDialog()), '50 tracks'], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
-    ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], ['Import music or sound', function () { $('fileSong').click(); }, 'GP MIDI PTB MP3'], null,
-    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', function () { checkPlayers(exportGodot); }, '.zip'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], ['Export 3D models', () => with3(e => { if (!in3d()) return toast('Open a 3D level first, then export its models'); e.exportDialog(); }), 'GLB OBJ'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
-});
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
 
 /* =====================================================================

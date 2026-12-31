@@ -213,24 +213,13 @@ function playHere() {
   playSpawn = list.length ? { x: list[0].x, y: list[0].y - list[0].h / 2 - 80 } : ptr.at ? { x: ptr.at.x, y: ptr.at.y } : { x: view.x + W / view.z / 2, y: view.y + H / view.z / 2 };
   if (game) stopPlay(); startPlay();
 }
-$('viewBtn').addEventListener('click', function () {
-  const tick = v => v ? 'On' : 'Off';
-  openMenu(this, [['Rulers', function () { rulers = !rulers; redraw(); }, tick(rulers)], ['Minimap', function () { minimap = !minimap; redraw(); }, tick(minimap)], ['Live preview', toggleLive, tick(live) + '  L'], ['Scatter while painting', function () { scatter = !scatter; toast(scatter ? 'Scatter on: painted scenery varies in size and flips' : 'Scatter off'); }, tick(scatter)], ['Paint colours onto new pieces', function () { brush.on = !brush.on; }, tick(brush.on)], null,
-    ['Screens under the stage', function () { filmOn = !filmOn; try { localStorage.setItem('gds.film', filmOn ? '1' : '0'); } catch (e) {} filmKey = ''; drawFilm(); redraw(); }, tick(filmOn)], ['Mouse wheel', function () { wheelPans = !wheelPans; try { localStorage.setItem('gds.wheel', wheelPans ? 'pan' : 'zoom'); } catch (e) {} toast(wheelPans ? 'The wheel moves along the level. Hold Ctrl to zoom.' : 'The wheel zooms. Hold Shift to move along the level.'); }, wheelPans ? 'Moves along' : 'Zooms'], null, ['Hide the side panels', toggleZen, 'Tab'], ['Fit the whole level', frameAll, 'F'], ['Go to the start view', frameStart]]);
-});
-$('testBtn').addEventListener('click', function () {
-  const tick = v => v ? 'On' : 'Off', flip = k => function () { testOpt[k] = !testOpt[k]; if (game && game.cheat) game.cheat[k] = testOpt[k]; };
-  openMenu(this, [['Play from here', playHere, 'P'], ['Play this level from its start', function () { if (game) stopPlay(); startPlay(); }, 'Ctrl+Enter'], null,
-    ['No damage', flip('god'), tick(testOpt.god)], ['Slow motion', flip('slow'), tick(testOpt.slow)], ['Show hit boxes while playing', flip('boxes'), tick(testOpt.boxes)]]);
-});
-
 /* ---------- level checker ---------- */
 function checkLevel(s) {
   const out = [], by = r => s.objects.filter(o => o.role === r), ids = l => l.map(o => o.id), P = o => Object.assign({}, G.ROLES[o.role] && G.ROLES[o.role].p, defOf(o.a).role === o.role ? defOf(o.a).p : null, o.p);
   const players = by('player'), goals = by('goal'), coins = by('coin'), gates = by('gate'), sw = by('switch'), tele = by('teleport'), doors = by('door'), keys = by('key'), foes = by('enemy');
   if (!players.length) out.push({ bad: 1, msg: 'No player. Add a hero from the Library.' });
   if (players.length > 1) out.push({ msg: players.length + ' players: only the first one is used.', ids: ids(players.slice(1)) });
-  if (!goals.length) out.push({ bad: 1, msg: 'No finish. Add a flag or portal so the level can end.' });
+  if (!goals.length && !['goalCoins', 'goalScore', 'survive', 'clearFoes', 'goalKills', 'goalFar', 'goalSwitches', 'goalBreak'].some(k => (s.rules || {})[k])) out.push({ bad: 1, msg: 'No finish. Add a flag or portal so the level can end.' });
   for (const g of goals) { const p = P(g); if (p.needAll && !coins.length) out.push({ msg: 'A finish needs every collectible, but the level has none.', ids: [g.id] }); if (p.needFoes && !foes.length) out.push({ msg: 'A finish needs every enemy beaten, but the level has none.', ids: [g.id] }); }
   for (const ch of ['A', 'B', 'C', 'D']) {
     const g = gates.filter(o => !(P(o).need > 0) && P(o).channel === ch), w = sw.filter(o => P(o).channel === ch), t = tele.filter(o => P(o).channel === ch);

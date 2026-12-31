@@ -70,7 +70,7 @@ function normProject(p) {
     name: String(p.name || 'Untitled game').slice(0, 80),
     credits: String(p.credits == null ? CREDIT : p.credits).slice(0, 160),
     accent: HEX.test(p.accent) ? p.accent : '#f2b233',
-    lives: Math.round(num(p.lives, 3, 1, 9)),
+    lives: Math.round(num(p.lives, 3, 1, 9)), mode: typeof p.mode === 'string' && /^[a-z0-9]{1,20}$/.test(p.mode) ? p.mode : '',
     assets: {}, scenes: [], stamps: [], audio: normAudio(p.audio)
   };
   if (p.assets && typeof p.assets === 'object') {

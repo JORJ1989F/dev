@@ -184,6 +184,21 @@ body.nofilm #film,body.playing #film{display:none}
 .menu button{height:32px;border:0;background:transparent;color:var(--ink);text-align:left;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:18px;font-weight:600}
 .menu button:hover,.menu button:focus-visible{background:var(--amber);color:#16130a;outline:none}
 .menu button small{font:400 11px/1 var(--f-num);opacity:.7}
+.menu{max-height:calc(100vh - 50px);overflow-y:auto;overscroll-behavior:contain}
+.menu button[aria-checked=true] span::before{content:"✓ "}.menu button[aria-checked=false] span::before{content:"✓ ";visibility:hidden}
+.menu button[aria-disabled=true]{opacity:.42;cursor:default}.menu button[aria-disabled=true]:hover{background:transparent;color:var(--ink)}
+.menu .mh{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:8px 10px 4px}
+.menu button.open{background:var(--panel2);color:var(--ink)}.menu.sub{z-index:51}
+.menu.one .inl{padding-left:14px;border-left:2px solid var(--amber);margin-left:8px;display:flex;flex-direction:column}
+#menus{display:flex;align-items:center;flex:none}#menus .mb{padding:0 8px;font-weight:600}#menus .mb.open{background:var(--amber);color:#16130a}#menuBtn{display:none;font-size:17px}
+#modeBtn{border:1px solid var(--line);height:26px;max-width:230px;overflow:hidden}#modeBtn>span:last-child{overflow:hidden;text-overflow:ellipsis}#modeBtn .mk{font:700 10px/1 var(--f-num);background:var(--amber);color:#16130a;padding:3px 4px}
+.kinds .card[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}.kindsdlg .gal{max-height:min(46vh,480px)}
+.kindinfo{border:1px solid var(--line);background:#1b1c1f;padding:12px;display:flex;flex-direction:column;gap:10px}.kindinfo b{font-size:17px}.kindinfo p{margin:4px 0 0}.kindinfo .row{flex-wrap:wrap}.kindinfo .row .wide{height:auto;min-height:34px;flex:1 1 170px}
+.needs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.needs li{display:flex;align-items:center;gap:8px;min-height:28px}.needs li span{flex:1}.needs li::before{content:"";width:12px;height:12px;border:2px solid var(--dim);flex:none}.needs li.ok::before{background:var(--good);border-color:var(--good)}.needs li.ok{color:var(--dim)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}.opts h3{grid-column:1/-1;margin:10px 0 2px}.opts label.check{min-height:30px}@media (max-width:640px){.opts{grid-template-columns:1fr}}
+@media (max-width:1240px){#menus .mb{padding:0 6px}#projName{width:clamp(70px,12vw,150px)}.brand b{display:none}}
+@media (max-width:900px){#menus .mb{display:none}#menuBtn{display:inline-flex}#modeBtn{max-width:150px}}
+@media (max-width:480px){#modeBtn>span:last-child{display:none}}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 #veil{position:fixed;inset:0;z-index:60;background:rgba(8,9,10,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 #dlg{width:min(540px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--dim);padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -260,7 +275,11 @@ body.nofilm #film,body.playing #film{display:none}
 <div id="app">
   <claude-header id="bar">
     <span class="brand" title="4K Game Dev Studio"><span class="bars" aria-hidden="true"><i style="background:#c8c8c8"></i><i style="background:#c8c800"></i><i style="background:#00c8c8"></i><i style="background:#00c800"></i><i style="background:#c800c8"></i><i style="background:#c80000"></i><i style="background:#0000c8"></i></span><b>4K Game Dev Studio</b></span>
-    <button class="b" id="fileBtn" type="button" aria-haspopup="true">File</button>
+    <nav id="menus" role="menubar" aria-label="Main menu">
+      <button class="b" id="menuBtn" type="button" aria-haspopup="true" aria-label="Menu"><span aria-hidden="true">&#9776;</span></button>
+      <button class="b mb" id="fileBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="File">File</button><button class="b mb" id="editBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Edit">Edit</button><button class="b mb" id="addBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Add">Add</button><button class="b mb" id="viewBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="View">View</button><button class="b mb" id="levelBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Level">Level</button><button class="b mb" id="gameBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Game">Game</button><button class="b mb" id="testBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Play">Play</button><button class="b mb" id="optBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Options">Options</button><button class="b mb" id="helpBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Help">Help</button>
+    </nav>
+    <button class="b" id="modeBtn" type="button"></button>
     <input id="projName" type="text" aria-label="Game name" maxlength="80" spellcheck="false">
     <span class="grow"></span>
     <button class="b edit-only" id="undoBtn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><i data-ic="undo"></i></button>
@@ -285,13 +304,11 @@ body.nofilm #film,body.playing #film{display:none}
     <button class="b edit-only zoom" id="zoomLbl" type="button" title="Fit the level in view (F)">100%</button>
     <button class="b edit-only" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><i data-ic="plus"></i></button>
     <button class="b edit-only" id="zoom100" type="button" title="True 4K size: one stage pixel per screen pixel (1)">1:1</button>
-    <button class="b edit-only" id="viewBtn" type="button" aria-haspopup="true" title="Rulers, minimap, live animation, hide panels">View</button>
     <span class="grow"></span>
     <button class="b play-only" id="againBtn" type="button" title="Start this level again">Restart</button>
     <button class="b play-only" id="muteBtn" type="button">Mute</button>
     <button class="b play-only" id="filmBtn" type="button" title="Film the game">Record</button>
     <button class="b play-only" id="fullBtn" type="button">Full screen</button>
-    <button class="b" id="testBtn" type="button" aria-haspopup="true" title="Play from here, no damage, slow motion, hit boxes">Test</button>
     <span class="lbl hide-xs">Play at</span>
     <select id="playQ" aria-label="Play-test picture size" title="Picture size for play-testing"><option value="auto">Auto</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K 2160p</option></select>
     <button class="b narrow-only edit-only" id="rightBtn" type="button" title="Settings for the selected piece"><span class="hide-xs">Inspector</span><i data-ic="panelR"></i></button>
@@ -3795,7 +3812,7 @@ function normProject(p) {
     name: String(p.name || 'Untitled game').slice(0, 80),
     credits: String(p.credits == null ? CREDIT : p.credits).slice(0, 160),
     accent: HEX.test(p.accent) ? p.accent : '#f2b233',
-    lives: Math.round(num(p.lives, 3, 1, 9)),
+    lives: Math.round(num(p.lives, 3, 1, 9)), mode: typeof p.mode === 'string' && /^[a-z0-9]{1,20}$/.test(p.mode) ? p.mode : '',
     assets: {}, scenes: [], stamps: [], audio: normAudio(p.audio)
   };
   if (p.assets && typeof p.assets === 'object') {
@@ -11861,11 +11878,13 @@ function resetHistory() { history = [snapState()]; hIx = 0; }
 function queueSave() {
   clearTimeout(saveTimer);
   $('saveState').textContent = 'Saving';
-  saveTimer = setTimeout(function () {
-    let ok = false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(project.scenes.some(is3d) ? Object.assign({}, keepable(), { d3: undefined }) : keepable())); ok = true; } catch (e) {}
-    keepGame().then(function () { $('saveState').textContent = 'Kept in this browser'; }, function () { $('saveState').textContent = ok && !project.scenes.some(is3d) ? 'Kept in this browser' : 'Not kept: use File, Save'; });
-  }, 500);
+  saveTimer = setTimeout(saveNow, 500);
 }
+function saveNow() {
+    clearTimeout(saveTimer); saveTimer = 0; let ok = false; try { localStorage.setItem(SAVE_KEY, JSON.stringify(project.scenes.some(is3d) ? Object.assign({}, keepable(), { d3: undefined }) : keepable())); ok = true; } catch (e) {}
+    keepGame().then(function () { $('saveState').textContent = 'Kept in this browser'; }, function () { $('saveState').textContent = ok && !project.scenes.some(is3d) ? 'Kept in this browser' : 'Not kept: use File, Save'; });
+}
+window.addEventListener('pagehide', function () { if (saveTimer && project) saveNow(); });   // closing the page right after a change loses nothing
 function loadSaved() {
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (j && Array.isArray(j.scenes) && j.scenes.length) return G.normProject(j); } catch (e) {}
   return null;
@@ -12441,8 +12460,8 @@ function renderGameInspector(box) {
 /* =====================================================================
    MENUS, DIALOGS, TOAST
    ===================================================================== */
-let menuEl = null, toastT = 0;
-function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+let menuEl = null, subEl = null, toastT = 0;
+function closeMenu() { if (subEl) { subEl.remove(); subEl = null; } if (menuEl) { menuEl.remove(); menuEl = null; } for (const b of document.querySelectorAll('#menus .open')) b.classList.remove('open'); }
 function openMenu(anchor, items) {
   if (menuEl) return closeMenu();
   menuEl = h('div', { class: 'menu', role: 'menu' });
@@ -12455,7 +12474,7 @@ function openMenu(anchor, items) {
   menuEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menuEl.offsetWidth - 8)) + 'px'; menuEl.style.top = (r.bottom + 2) + 'px';
   const first = menuEl.querySelector('button'); if (first) first.focus();
 }
-document.addEventListener('pointerdown', function (e) { if (menuEl && !menuEl.contains(e.target) && e.target !== $('fileBtn')) closeMenu(); }, true);
+document.addEventListener('pointerdown', function (e) { if (menuEl && !menuEl.contains(e.target) && !(subEl && subEl.contains(e.target)) && !(e.target.closest && e.target.closest('#menus'))) closeMenu(); }, true);
 function closeDialog() { $('veil').hidden = true; $('dlg').textContent = ''; $('dlg').classList.remove('big'); }
 function dialog(title, body, buttons) {
   const d = $('dlg'); d.textContent = ''; d.classList.remove('big');
@@ -12657,11 +12676,6 @@ function about() {
     h('p', { text: 'Your work is kept in this browser as you go. Use File, Save project to keep a copy you can move or back up.' }),
     h('p', { text: G.CREDIT + '.' })]);
 }
-$('fileBtn').addEventListener('click', function () {
-  openMenu(this, [['New game', newGameDialog], ['Generate a 2D level', generatorDialog], ['Generate a 3D level', () => with3(e => e.genDialog())], ['New kart race', () => with3(e => e.kartDialog()), '50 tracks'], null, ['Open project file', function () { $('fileOpen').click(); }], ['Add levels from a project file', function () { $('fileMerge').click(); }], ['Save project file', saveProject, '.gds.json'], ['Snapshots', snapshotsDialog], null,
-    ['Import a picture', function () { $('fileImg').click(); }, 'PNG JPEG WebP'], ['Import music or sound', function () { $('fileSong').click(); }, 'GP MIDI PTB MP3'], null,
-    ['Export web app with assets', function () { checkPlayers(exportWebApp); }, '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', function () { checkPlayers(exportGodot); }, '.zip'], ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], ['Export 3D models', () => with3(e => { if (!in3d()) return toast('Open a 3D level first, then export its models'); e.exportDialog(); }), 'GLB OBJ'], null, ['Keyboard shortcuts', shortcutsDialog, '?'], ['About', about]]);
-});
 $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
 
 /* =====================================================================
@@ -12959,24 +12973,13 @@ function playHere() {
   playSpawn = list.length ? { x: list[0].x, y: list[0].y - list[0].h / 2 - 80 } : ptr.at ? { x: ptr.at.x, y: ptr.at.y } : { x: view.x + W / view.z / 2, y: view.y + H / view.z / 2 };
   if (game) stopPlay(); startPlay();
 }
-$('viewBtn').addEventListener('click', function () {
-  const tick = v => v ? 'On' : 'Off';
-  openMenu(this, [['Rulers', function () { rulers = !rulers; redraw(); }, tick(rulers)], ['Minimap', function () { minimap = !minimap; redraw(); }, tick(minimap)], ['Live preview', toggleLive, tick(live) + '  L'], ['Scatter while painting', function () { scatter = !scatter; toast(scatter ? 'Scatter on: painted scenery varies in size and flips' : 'Scatter off'); }, tick(scatter)], ['Paint colours onto new pieces', function () { brush.on = !brush.on; }, tick(brush.on)], null,
-    ['Screens under the stage', function () { filmOn = !filmOn; try { localStorage.setItem('gds.film', filmOn ? '1' : '0'); } catch (e) {} filmKey = ''; drawFilm(); redraw(); }, tick(filmOn)], ['Mouse wheel', function () { wheelPans = !wheelPans; try { localStorage.setItem('gds.wheel', wheelPans ? 'pan' : 'zoom'); } catch (e) {} toast(wheelPans ? 'The wheel moves along the level. Hold Ctrl to zoom.' : 'The wheel zooms. Hold Shift to move along the level.'); }, wheelPans ? 'Moves along' : 'Zooms'], null, ['Hide the side panels', toggleZen, 'Tab'], ['Fit the whole level', frameAll, 'F'], ['Go to the start view', frameStart]]);
-});
-$('testBtn').addEventListener('click', function () {
-  const tick = v => v ? 'On' : 'Off', flip = k => function () { testOpt[k] = !testOpt[k]; if (game && game.cheat) game.cheat[k] = testOpt[k]; };
-  openMenu(this, [['Play from here', playHere, 'P'], ['Play this level from its start', function () { if (game) stopPlay(); startPlay(); }, 'Ctrl+Enter'], null,
-    ['No damage', flip('god'), tick(testOpt.god)], ['Slow motion', flip('slow'), tick(testOpt.slow)], ['Show hit boxes while playing', flip('boxes'), tick(testOpt.boxes)]]);
-});
-
 /* ---------- level checker ---------- */
 function checkLevel(s) {
   const out = [], by = r => s.objects.filter(o => o.role === r), ids = l => l.map(o => o.id), P = o => Object.assign({}, G.ROLES[o.role] && G.ROLES[o.role].p, defOf(o.a).role === o.role ? defOf(o.a).p : null, o.p);
   const players = by('player'), goals = by('goal'), coins = by('coin'), gates = by('gate'), sw = by('switch'), tele = by('teleport'), doors = by('door'), keys = by('key'), foes = by('enemy');
   if (!players.length) out.push({ bad: 1, msg: 'No player. Add a hero from the Library.' });
   if (players.length > 1) out.push({ msg: players.length + ' players: only the first one is used.', ids: ids(players.slice(1)) });
-  if (!goals.length) out.push({ bad: 1, msg: 'No finish. Add a flag or portal so the level can end.' });
+  if (!goals.length && !['goalCoins', 'goalScore', 'survive', 'clearFoes', 'goalKills', 'goalFar', 'goalSwitches', 'goalBreak'].some(k => (s.rules || {})[k])) out.push({ bad: 1, msg: 'No finish. Add a flag or portal so the level can end.' });
   for (const g of goals) { const p = P(g); if (p.needAll && !coins.length) out.push({ msg: 'A finish needs every collectible, but the level has none.', ids: [g.id] }); if (p.needFoes && !foes.length) out.push({ msg: 'A finish needs every enemy beaten, but the level has none.', ids: [g.id] }); }
   for (const ch of ['A', 'B', 'C', 'D']) {
     const g = gates.filter(o => !(P(o).need > 0) && P(o).channel === ch), w = sw.filter(o => P(o).channel === ch), t = tele.filter(o => P(o).channel === ch);
@@ -15368,7 +15371,7 @@ stage.addEventListener('wheel', function (e) {
   view.x = clamp(view.x + dx / view.z, -W / view.z * 0.5, s.w - W / view.z * 0.5); view.y = clamp(view.y + dy / view.z, -H / view.z * 0.5, s.h - H / view.z * 0.5); redraw();
 }, { passive: false, capture: true });
 window.addEventListener('keydown', function (e) {
-  if (game || in3d() || !$('veil').hidden || browse || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return; const c = screenAt(), k = e.key;
+  if (game || in3d() || menuEl || !$('veil').hidden || browse || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return; const c = screenAt(), k = e.key;
   if (k === 'Home') goScreen(0, c.j); else if (k === 'End') goScreen(1e6, c.j); else if (k === 'PageDown') goScreen(c.i + (e.shiftKey ? 0 : 1), c.j + (e.shiftKey ? 1 : 0)); else if (k === 'PageUp') goScreen(c.i - (e.shiftKey ? 0 : 1), c.j - (e.shiftKey ? 1 : 0));
   else if (/^Arrow/.test(k) && !sel.size) { const d = 160 / view.z * (e.shiftKey ? 3 : 1); if (k === 'ArrowLeft') view.x -= d; else if (k === 'ArrowRight') view.x += d; else if (k === 'ArrowUp') view.y -= d; else view.y += d; redraw(); } else return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -15410,6 +15413,311 @@ const libTop = h('div', { id: 'libTop' }); { const p = $('pane-lib'); p.insertBe
   grip.addEventListener('pointerdown', function (e) { e.preventDefault(); grip.setPointerCapture(e.pointerId); const m = function (v) { set(v.clientX - $('left').getBoundingClientRect().left); }; const u = function () { grip.removeEventListener('pointermove', m); grip.removeEventListener('pointerup', u); }; grip.addEventListener('pointermove', m); grip.addEventListener('pointerup', u); }); grip.addEventListener('dblclick', function () { set(268); }); }
 window.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.metaKey && !game && !in3d() && $('veil').hidden && !browse && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); openBrowse(libCat); } });
 /* =====================================================================
+   WHAT KIND OF GAME ARE YOU MAKING?
+   Each kind loads its own mode: a level to start from, the pieces that suit it, the level
+   settings, the builder it uses and a list of what a game like that needs.
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const has9 = (s, r) => s.objects.some(o => o.role === r), hero9 = s => s.objects.find(o => o.role === 'player'), HP9 = s => { const o = hero9(s); return o ? Object.assign({}, defOf(o.a).p, o.p) : {}; };
+const put9 = function (ids) { return function () { const a = ids[0]; showTab('lib'); arm(a); renderLibrary(); toast(defOf(a).name + ' is on the pointer. Click the stage to place it.', 3600); }; };
+const heroSet9 = function (o) { return function () { const q = hero9(S()); if (!q) return toast('Add a hero first'); q.p = Object.assign({}, q.p, o); sel = new Set([q.id]); commit(); refreshAll(); toast('Your hero can do that now'); }; };
+const rule9 = function (o) { return function () { S().rules = Object.assign({}, S().rules, o); commit(); refreshAll(); toast('Level rule switched on. It is under Levels, More rules.'); }; };
+const N9 = {                                         // what a game needs: [words, is it there?, button that adds it]
+  hero: ['A hero', s => has9(s, 'player'), put9(['hero-fox'])], ground: ['Ground to stand on', s => has9(s, 'solid') || has9(s, 'platform'), put9(['t-grass'])], walls: ['Walls', s => has9(s, 'solid'), put9(['t-stone'])],
+  goal: ['A way to finish', s => has9(s, 'goal') || ['goalCoins', 'goalScore', 'survive', 'clearFoes', 'goalKills', 'goalFar', 'goalSwitches', 'goalBreak'].some(k => (s.rules || {})[k]), put9(['lv-flag'])],
+  foes: ['Something to avoid or beat', s => has9(s, 'enemy') || has9(s, 'spawner') || has9(s, 'hazard'), put9(['en-slime'])], prize: ['Things to collect', s => has9(s, 'coin'), put9(['it-coin'])], check: ['A checkpoint, if the level is long', s => s.w <= VW * 3 && s.h <= VH * 3 || has9(s, 'checkpoint') || s.gravity === false, put9(['lv-check'])],
+  run: ['A hero that runs by itself', s => !!HP9(s).autoRun, heroSet9({ autoRun: true })], shoot: ['A hero that can shoot', s => !!(HP9(s).shoot || HP9(s).sword), heroSet9({ shoot: true })], fly: ['A hero that flies', s => !!HP9(s).fly || s.gravity === false, heroSet9({ fly: true, shoot: true })], car: ['A hero that drives', s => !!HP9(s).car, heroSet9({ car: true })],
+  scroll: ['A level that scrolls by itself', s => s.scroll > 0, function () { S().scroll = 360; commit(); refreshAll(); toast('The level moves along by itself now'); }], water: ['Water to swim in', s => has9(s, 'water'), put9(['lv-water'])], ladder: ['Ladders, springs or moving steps', s => has9(s, 'ladder') || has9(s, 'spring') || has9(s, 'fan') || s.objects.some(o => o.m && o.m.type !== 'none'), put9(['mc-ladder'])],
+  puzzle: ['A switch, crate or key', s => has9(s, 'switch') || has9(s, 'crate') || has9(s, 'key'), put9(['mc-switch'])], gate: ['A gate or door that it opens', s => has9(s, 'gate') || has9(s, 'door'), put9(['mc-gate'])], boss: ['A boss with a health bar', s => s.objects.some(o => o.role === 'enemy' && o.p && o.p.boss), put9(['en-golem'])],
+  power: ['A power-up to help', s => has9(s, 'powerup') || has9(s, 'chest'), put9(['pu-shield'])], nest: ['Nests that send out enemies', s => has9(s, 'spawner') || !!(s.rules || {}).arrivals, put9(['mc-nest'])], time: ['A time to survive', s => !!(s.rules || {}).survive, rule9({ survive: 60 })], all: ['A number of things to collect', s => !!(s.rules || {}).goalCoins, rule9({ goalCoins: 10 })],
+  sign: ['Signs that tell the story', s => has9(s, 'sign'), put9(['lv-sign'])], dark: ['Darkness, and lamps to see by', s => !!s.dark, function () { S().dark = true; commit(); refreshAll(); toast('The level is dark now. Lamps, torches and fire light it.'); }], calm: ['Nothing that hurts', s => !!(s.rules || {}).peaceful || !has9(s, 'enemy') && !has9(s, 'hazard'), rule9({ peaceful: true })]
+};
+const SETS9 = {                                      // pieces that suit each kind, by heading
+  heroes: ['Heroes', ['hero-fox', 'hero-bot', 'hero-cat', 'hero-knight', 'hero-astro', 'hero-bunny', 'hero-ninja', 'hero-explorer', 'hero-girl', 'hero-boy', 'hero-dino', 'hero-super']],
+  land: ['Ground', ['t-grass', 't-dirt', 't-stone', 't-brick', 't-wood', 't-snow', 't-sand', 't-castle', 't-plank', 't-cloud', 't-island', 't-log', 't-ice', 't-jelly', 't-crumble', 't-break', 't-bonus', 't-belt']],
+  foes: ['Enemies', ['en-slime', 'en-crab', 'en-snail', 'en-bat', 'en-bee', 'en-frog', 'en-boar', 'en-mushroom', 'en-hare', 'en-spiky', 'en-turret', 'en-ghost']], prizes: ['Pick-ups', ['it-coin', 'it-gem', 'it-star', 'it-heart', 'it-key', 'it-apple', 'it-ruby', 'it-crown', 'it-bigcoin']],
+  power: ['Power-ups', ['pu-shield', 'pu-boots', 'pu-magnet', 'pu-power', 'pu-feather', 'pu-wings', 'pu-mystery']], level: ['Level pieces', ['lv-flag', 'lv-portal', 'lv-check', 'lv-spring', 'lv-spikes', 'lv-lava', 'lv-water', 'lv-door', 'lv-sign']],
+  quick: ['For runners', ['lv-spikes', 'lv-saw', 'lv-spring', 't-boost', 'mc-barrel', 'mc-bumper', 'mc-axe', 'mc-spikeball', 'mc-steam', 't-crumble', 't-railtrack', 't-road', 't-asphalt', 't-roof']], climb: ['Ways up', ['mc-ladder', 'mc-vine', 'mc-rope', 'mc-fan', 'lv-spring', 't-shroom', 't-magiccarpet', 't-leafledge', 't-scaffold', 't-stoneslab', 't-cloud', 'mc-fallplat', 'mc-barrel']],
+  sea: ['Under water', ['hero-diver', 'hero-sub', 'hero-otter', 'hero-orca', 'hero-octo', 'hero-penguin', 'hero-turtle', 'lv-water', 't-coralrock', 't-seabed', 't-coralshelf', 't-wreck', 'en-fish', 'en-shark', 'en-jelly', 'en-puffer', 'en-eel', 'en-octo', 'en-turtle', 'en-starfish', 'en-bubblefish', 'en-urchin', 'it-pearl', 'it-conch', 'mc-mine']],
+  tricks: ['Traps and machines', ['mc-gate', 'mc-switch', 'mc-timer', 'mc-laser', 'mc-crusher', 'mc-axe', 'mc-spikeball', 'mc-firejet', 'mc-elecfloor', 'mc-steam', 'mc-goo', 'mc-field', 'mc-fallplat', 'mc-sinkplat', 'mc-barrel', 'mc-bumper', 'mc-valve', 'mc-warp', 'mc-target', 'mc-tnt', 't-boost', 't-hot', 't-seesaw']],
+  sky: ['Ships and pilots', ['hero-ship', 'hero-ufo', 'hero-plane', 'hero-rocket', 'hero-heli', 'hero-dragon', 'hero-beekid', 'hero-propkid', 'hero-parrot', 'hero-super']], skyfoes: ['Flying enemies', ['en-ufo', 'en-drone', 'en-copter', 'en-eyebot', 'en-kite', 'en-fireball', 'en-hornet', 'en-vulture', 'en-dragon', 'en-cloud', 'en-turret', 'en-seeker', 'en-gull', 'en-sentry']],
+  guns: ['Weapons', ['pu-blaster', 'pu-spread', 'pu-rapid', 'pu-pierce', 'pu-homing', 'pu-bounce', 'pu-bomb', 'pu-nuke', 'pu-shield', 'pu-slow', 'pu-heal', 'pu-clock']], rock: ['Walls and rocks', ['t-asteroid', 't-hull', 't-metal', 't-tech', 't-steel', 't-neonblock', 't-moon', 't-circuit', 't-hazard', 't-rivet']],
+  top: ['Seen from above', ['hero-ship', 'hero-tank', 'hero-knight', 'hero-wizard', 'hero-ninja', 'hero-explorer', 'hero-cat', 't-stone', 't-hedge', 't-darkbrick', 't-metal', 't-castle', 't-bluetile', 't-flagstone', 'fl-ice', 'fl-belt', 'fl-mud']],
+  topfoes: ['Enemies', ['en-drone', 'en-ghost', 'en-guard', 'en-zombie', 'en-mummy', 'en-skull', 'en-eye', 'en-robot', 'en-rat', 'en-sentry', 'en-golem', 'en-imp', 'en-stalk', 'en-turret', 'en-spider', 'mc-nest']], locks: ['Locks and switches', ['mc-switch', 'mc-lever', 'mc-timer', 'mc-gate', 'mc-coingate', 'lv-door', 'it-key', 'it-keycard', 'mc-valve', 'mc-tele', 'mc-laser', 'mc-target', 'mc-chest', 'mc-warp']],
+  push: ['Things to push', ['mc-crate', 'mc-iceblock', 'mc-pit', 'mc-tnt', 'mc-goo', 'fl-ice', 'fl-belt', 'mc-fan']], cars: ['Cars', ['hero-car', 'hero-kart', 'hero-racekart', 'hero-bike', 'hero-rover', 'hero-tank', 'hero-boat', 'hero-skater']], road: ['The track', ['t-asphalt', 't-tyres', 't-hedge', 't-hazard', 't-turf', 'fl-ice', 'fl-mud', 'fl-belt', 't-boost', 'lv-check', 'lv-flag', 'it-coin', 'pu-boots']],
+  boss: ['Bosses', ['en-golem', 'en-dragon', 'en-blobking', 'en-crabking', 'en-yeti', 'en-ufo', 'en-witch', 'en-robot', 'en-octo', 'en-knight', 'en-imp', 'en-mage', 'en-rockhead', 'en-golden']], waves: ['Waves', ['mc-nest', 'en-zombie', 'en-slime', 'en-bat', 'en-skull', 'en-imp', 'en-hornet', 'en-flea', 'en-wolf', 'en-sleeper', 'mc-turret', 'mc-mine', 'mc-tnt', 'it-heart']],
+  loot: ['Treasure', ['it-coin', 'it-gem', 'it-diamond', 'it-emerald', 'it-sapphire', 'it-ruby', 'it-crown', 'it-goldbar', 'it-chalice', 'it-moneybag', 'it-map', 'it-ring', 'it-pearl', 'mc-chest', 't-goldvein', 't-hidden', 't-bonus', 'pu-magnet']],
+  night: ['Dark places', ['sc-torch', 'sc-lantern', 'sc-lamp', 'sc-candle', 'sc-campfire', 't-darkbrick', 't-darkwood', 't-bones', 'en-ghost', 'en-shyghost', 'en-phantom', 'en-bat', 'en-lantern', 'en-lamp', 'en-wisp', 'en-spider', 'it-key', 'it-bulb', 'so-amb']],
+  tale: ['Places and people', ['lv-sign', 'sh-bubble', 'sh-thought', 'sh-text', 'sc-house', 'sc-cottage', 'sc-shop', 'sc-well', 'sc-bench', 'sc-lamp', 'sc-tree', 'sc-fence', 'sc-mailbox', 'sc-windmill', 'it-letter', 'it-flower', 'cam-look', 'cam-start', 'so-area', 'so-spot', 'mc-shop']],
+  cams: ['Cameras', ['cam-room', 'cam-still', 'cam-wide', 'cam-ahead', 'cam-start', 'cam-wall']], sound: ['Sound', ['so-area', 'so-fight', 'so-spot', 'so-amb']]
+};
+/* ---------- example levels for the kinds the demos did not cover ---------- */
+const lift9 = (dx, dy, period) => ({ type: 'slide', dx: dx * T, dy: dy * T, period: period, phase: 0, radius: 240 });
+function sky9(empty) {
+  const o = [blk('t-asteroid', 0, 17, 160, 1), blk('t-asteroid', 0, 0, 160, 1)], R = rngOf(77), C = 160;
+  if (!empty) {
+    for (let x = 18; x < C - 26; x += 7) { const top = R() < 0.5, k = 2 + Math.floor(R() * 4); o.push(blk(R() < 0.4 ? 't-hull' : 't-asteroid', x, top ? 1 : 17 - k, 2 + Math.floor(R() * 3), k)); }
+    const F = [['en-ufo', { move: 'sine', speed: 260, range: 900, amp: 2 }], ['en-drone', { move: 'fly', speed: 300, range: 600 }], ['en-hornet', { move: 'dive', speed: 460 }], ['en-eyebot', { move: 'chase', speed: 110, range: 900 }]];
+    for (let x = 24, i = 0; x < C - 24; x += 7, i++) { const f = F[i % F.length]; o.push(mid(f[0], x, 5 + Math.floor(R() * 8), { p: Object.assign({ stomp: false }, f[1]) })); if (i % 3 === 1) for (let j = 0; j < 3; j++) o.push(mid('it-star', x + 1 + j, 8 + (i % 2) * 2)); }
+    o.push(mid('pu-spread', 30, 9), mid('pu-shield', 48, 8), mid('it-heart', 66, 10), mid('pu-homing', 80, 9), mid('pu-shield', 94, 10), mid('it-heart', 110, 9), mid('pu-spread', 122, 8), mid('en-ufo', C - 14, 9, { w: 720, h: 420, p: { move: 'updown', speed: 260, range: 480, boss: true, hp: 14, shoots: true, fan: 3, rate: 1.4, aim: true, stomp: false } }));
+  }
+  o.push(mid('lv-portal', C - 4, 9, { w: 480, h: 720 }), mid('hero-rocket', 4, 9, { p: { fly: true, shoot: true, rapid: !empty, speed: 900, jump: 3 } }));
+  return Object.assign(scene(empty ? 'First flight' : 'Asteroid lane', C, 18, 'space', true, 'neon', o), { scroll: 300, weather: 'none', rules: { hearts: 5 } });
+}
+function boss9(empty) {
+  const o = [blk('t-castle', 0, 16, 32, 2), blk('t-castle', 0, 0, 1, 16), blk('t-castle', 31, 0, 1, 16), blk('t-stoneslab', 5, 12, 5, 0.5), blk('t-stoneslab', 22, 12, 5, 0.5), blk('t-stoneslab', 13, 9, 6, 0.5), sit('sc-torch', 4, 15), sit('sc-torch', 27, 15)];
+  if (!empty) o.push(mid('it-heart', 16, 8), mid('pu-shield', 7, 11));
+  o.push(sit('en-golem', 24, 15, { w: 620, h: 620, p: { move: 'chase', speed: 170, range: 3000, boss: true, hp: empty ? 12 : 34, stomp: true, shoots: true, fan: 3, rate: 2.6, aim: true, theme: 'bossfight' } }), sit('hero-knight', 4, 15, { p: P_HERO({ shoot: true, doubleJump: true, dash: true, mercy: true }) }));
+  return Object.assign(scene('The stone guard', 32, 18, 'castle', true, 'battle', o), { rules: { clearFoes: true }, cam: { follow: 'screens' } });
+}
+function waves9(empty) {
+  const o = [blk('t-stone', 0, 16, 48, 2), blk('t-stone', 0, 0, 1, 16), blk('t-stone', 47, 0, 1, 16), blk('t-woodshelf', 8, 12, 8, 0.5), blk('t-woodshelf', 32, 12, 8, 0.5), blk('t-woodshelf', 19, 9, 10, 0.5)];
+  o.push(sit('mc-nest', 3, 15, { p: { kind: 'en-slime', every: 3.5, max: 4 } }), sit('mc-nest', 44, 15, { p: { kind: 'en-zombie', every: 5, max: 3 } }));
+  if (!empty) o.push(mid('mc-nest', 24, 3, { p: { kind: 'en-bat', every: 6, max: 3 } }), mid('it-heart', 11, 11), mid('it-heart', 36, 11), mid('pu-rapid', 24, 8));
+  o.push(sit('hero-astro', 24, 15, { p: P_HERO({ shoot: true, doubleJump: true, rapid: true }) }));
+  return Object.assign(scene('Hold the yard', 48, 18, 'night', true, 'battle', o), { rules: { survive: empty ? 30 : 60, gifts: 14, hearts: 5 } });
+}
+function hunt9(empty) {
+  const g = 't-grass', o = [blk(g, 0, 16, 26, 2), blk(g, 29, 16, 23, 2), blk(g, 55, 16, 41, 2), blk('t-dirt', 12, 13, 5, 3), blk('t-dirt', 38, 13, 6, 3), blk('t-woodshelf', 20, 12, 5, 0.5), blk('t-woodshelf', 47, 11, 6, 0.5), blk('t-woodshelf', 60, 12, 5, 0.5), blk('t-woodshelf', 67, 11, 5, 0.5), blk('t-woodshelf', 74, 10, 6, 0.5), sit('lv-spring', 84, 15)];
+  const at = empty ? [[8, 14], [14, 11], [22, 10]] : [[8, 14], [14, 11], [22, 10], [28, 12], [34, 14], [41, 10], [50, 9], [53, 13], [62, 10], [69, 9], [77, 8], [84, 8], [92, 14]]; at.forEach(function (q, i) { o.push(mid(['it-gem', 'it-ruby', 'it-emerald', 'it-sapphire', 'it-diamond'][i % 5], q[0], q[1])); });
+  if (!empty) o.push(sit('mc-chest', 90, 15, { p: { coins: 5, gives: 'heart' } }), sit('en-snail', 34, 15), sit('en-crab', 80, 15), sit('sc-tree', 5, 15), sit('sc-tree', 72, 15), sit('sc-bush', 45, 15));
+  o.push(sit('lv-sign', 3, 15, { p: { text: 'Find every jewel. The counter at the top shows how many are left.' } }), sit('hero-explorer', 1, 15, { p: P_HERO({ doubleJump: true }) }));
+  return Object.assign(scene('Jewel hill', 96, 18, 'jungle', true, 'hop', o), { rules: { goalCoins: at.length, par: 60 } });
+}
+function explore9(empty) {
+  const r = 't-rock', o = [blk(r, 0, 34, 96, 2), blk(r, 0, 0, 96, 1), blk(r, 0, 1, 1, 33), blk(r, 95, 1, 1, 33), blk(r, 31, 17, 1, 12), blk(r, 31, 1, 1, 12), blk(r, 1, 17, 23, 1), blk(r, 25, 17, 6, 1), blk(r, 63, 1, 1, 28), blk(r, 32, 17, 26, 1), blk(r, 64, 17, 25, 1), blk('mc-ladder', 24, 17, 1, 17), blk('mc-ladder', 58, 17, 1, 17), blk('mc-ladder', 89, 17, 1, 17)];
+  o.push(sit('lv-door', 31, 33, { h: 600, y: 33.9 * T - 300, p: { lock: 'A' } }), sit('lv-door', 63, 33, { h: 600, y: 33.9 * T - 300, p: { lock: 'B' } }), mid('it-key', 4, 14, { p: { lock: 'A' }, color: '#d8402f' }), mid('it-key', 36, 14, { p: { lock: 'B' }, color: '#3f7fe0' }), sit('lv-portal', 68, 16));
+  if (!empty) o.push(blk('t-stoneslab', 6, 13, 5, 0.5), blk('t-stoneslab', 14, 10, 5, 0.5), blk('t-stoneslab', 42, 12, 6, 0.5), sit('en-spider', 14, 16), sit('en-bat', 46, 14), sit('en-crab', 44, 33), sit('en-frog', 76, 33), sit('en-crab', 78, 16), mid('pu-wings', 16, 8), sit('mc-chest', 45, 11, { p: { coins: 8, gives: 'heart' } }), sit('sc-torch', 10, 33), sit('sc-torch', 40, 33), sit('sc-torch', 72, 33), sit('lv-check', 34, 33), sit('lv-check', 66, 33));
+  o.push(sit('lv-sign', 5, 33, { p: { text: 'The red door needs the red key. Climb and look around.' } }), sit('hero-hiker', 2, 33, { p: P_HERO({ doubleJump: true, ledgeGrab: true, shoot: !empty }) }));
+  return Object.assign(scene('The locked caves', 96, 36, 'cave', true, 'caves', o), { cam: { follow: 'screens' } });
+}
+function story9(empty) {
+  const o = [blk('t-grass', 0, 16, 96, 2), sit('sc-house', 8, 15), sit('sc-tree', 15, 15), sit('sc-tree', 40, 15), sit('sc-house', 48, 15), sit('sc-bush', 30, 15), sit('sc-tree', 70, 15), sit('sc-house', 86, 15)];
+  const say = (x, t2) => sit('lv-sign', x, 15, { p: { text: t2 } });
+  o.push(say(5, 'Grandpa left a letter for the lighthouse keeper. Will you carry it?'), say(26, empty ? 'Write the next part here.' : 'The road is quiet today. Someone has painted the fence.')); if (!empty) o.push(mid('it-letter', 12, 14), say(44, 'The baker waves. "Tell the keeper his bread is ready."'), mid('it-bread', 52, 14), say(66, 'You can smell the sea from here.'), mid('it-conch', 74, 14), say(84, 'The keeper reads the letter twice, and laughs.'), mid('cam-look', 88, 13));
+  o.push(mid('cam-start', 60, 8, { w: VW, h: VH }), sit('lv-flag', 93, 15), sit('hero-grandma', 2, 15, { p: P_HERO({ speed: 560, jump: 2.2 }) }));
+  return Object.assign(scene('A letter for the keeper', 96, 18, 'sunset', true, 'garden', o), { rules: { peaceful: true } });
+}
+const td9 = (name, hero, p, bg, music, more, rules) => Object.assign(scene(name, 40, 22, bg, false, music, [blk('t-stone', 0, 0, 40, 1), blk('t-stone', 0, 21, 40, 1), blk('t-stone', 0, 1, 1, 20), blk('t-stone', 39, 1, 1, 20), mid('lv-portal', 36, 11), mid(hero, 3, 11, { p: p })].concat(more || [])), rules || null);
+const side9 = (hero, p, bg, rules, more) => Object.assign(scene('Level 1', 64, 18, bg, true, 'hop', [blk('t-grass', 0, 16, 64, 2), sit('lv-flag', 60, 15)].concat(more || [], [sit(hero, 2, 15, { p: P_HERO(p) })])), rules || null);
+const one9 = f => () => G.normProject({ name: 'My game', scenes: [f(false)] });
+/* id, name, side, words, [example, picture], pieces, what it needs, builder, empty level, how it plays */
+const MODES = [
+  { id: 'platformer', name: 'Run and jump', kind: 'Side view', d: 2, info: 'Jump gaps, dodge enemies, reach the flag.', ex: 'apple', sets: ['heroes', 'land', 'foes', 'prizes', 'power', 'level', 'cams'], need: ['hero', 'ground', 'prize', 'foes', 'check', 'goal'], gen: 'run', empty: () => side9('hero-fox', {}, 'day'), play: 'Arrows or A and D to run, Space to jump.', demos: 'Run' },
+  { id: 'runner', name: 'Endless run', kind: 'Side view', d: 2, info: 'The hero runs alone. You only jump.', ex: 'dawn', sets: ['heroes', 'quick', 'land', 'prizes', 'power', 'foes'], need: ['hero', 'run', 'ground', 'foes', 'prize', 'goal'], gen: 'run', genP: { autoRun: true }, empty: () => side9('hero-dog', { autoRun: true }, 'dawn'), play: 'Space to jump. Hold it to jump higher.', demos: 'Auto-run' },
+  { id: 'tower', name: 'Climb a tower', kind: 'Side view', d: 2, info: 'Straight up, ledge by ledge.', ex: 'castleclimb', sets: ['climb', 'heroes', 'land', 'foes', 'prizes', 'level'], need: ['hero', 'ladder', 'ground', 'prize', 'check', 'goal'], gen: 'tower', empty: () => Object.assign(scene('Level 1', 32, 54, 'castle', true, 'castle', [blk('t-castle', 0, 52, 32, 2), blk('t-castle', 0, 0, 1, 52), blk('t-castle', 31, 0, 1, 52), blk('t-stoneslab', 6, 48, 6, 0.5), blk('t-stoneslab', 16, 44, 6, 0.5), blk('mc-ladder', 24, 38, 1, 14), blk('t-stoneslab', 4, 4, 24, 0.5), sit('lv-flag', 24, 3), sit('hero-knight', 3, 51, { p: P_HERO({ doubleJump: true }) })]), null), play: 'Jump up. Up and Down on ladders.', demos: 'Tower' },
+  { id: 'swim', name: 'Under the sea', kind: 'Side view', d: 2, info: 'Swim through caves and wrecks.', ex: 'coraldeep', sets: ['sea', 'prizes', 'power', 'level'], need: ['hero', 'water', 'walls', 'foes', 'prize', 'goal'], gen: 'swim', empty: () => Object.assign(scene('Level 1', 64, 18, 'underwater', true, 'none', [blk('lv-water', 0, 0, 64, 18), blk('t-seabed', 0, 16, 64, 2), mid('lv-portal', 60, 10), mid('hero-diver', 3, 10, { p: P_HERO({ swimFast: true }) })]), null), play: 'Arrows to swim. Tap Space to rise.', demos: 'Swim' },
+  { id: 'tricks', name: 'Obstacle course', kind: 'Side view', d: 2, info: 'Saws, lasers, timers and tight jumps.', ex: 'clockwork', sets: ['tricks', 'climb', 'heroes', 'land', 'level'], need: ['hero', 'ground', 'foes', 'check', 'goal'], gen: 'tricks', empty: () => side9('hero-ninja', { wallJump: true, dash: true, doubleJump: true }, 'factory'), play: 'Space to jump, Shift to dash, walls to kick off.', demos: 'Tricks' },
+  { id: 'shmup', name: 'Side-scrolling shooter', kind: 'Side view', d: 2, info: 'The level moves along. Fly and fire.', make: one9(sky9), make0: () => sky9(true), sets: ['sky', 'skyfoes', 'guns', 'rock', 'boss', 'prizes'], need: ['hero', 'fly', 'shoot', 'scroll', 'foes', 'power', 'goal'], gen: 'arena', play: 'Arrows to fly, X to fire.', demos: 'Arena' },
+  { id: 'explore', name: 'Explore and unlock', kind: 'Side view', d: 2, info: 'One big map, colored doors and hidden rooms.', make: one9(explore9), make0: () => explore9(true), sets: ['locks', 'climb', 'heroes', 'night', 'foes', 'loot', 'cams'], need: ['hero', 'puzzle', 'gate', 'ladder', 'foes', 'check', 'goal'], gen: 'tower', play: 'Find keys, open doors, go back with new moves.', demos: 'Run' },
+  { id: 'boss', name: 'Boss fight', kind: 'Side view', d: 2, info: 'One arena, one big enemy.', make: one9(boss9), make0: () => boss9(true), sets: ['boss', 'guns', 'heroes', 'land', 'cams', 'sound'], need: ['hero', 'shoot', 'boss', 'ground', 'power', 'goal'], gen: 'run', play: 'X to fire, Shift to dash, jump on its head.', demos: 'Arena' },
+  { id: 'waves', name: 'Survive the waves', kind: 'Side view', d: 2, info: 'Enemies keep coming. Last until the clock runs out.', make: one9(waves9), make0: () => waves9(true), sets: ['waves', 'guns', 'heroes', 'land', 'power'], need: ['hero', 'shoot', 'nest', 'time', 'power', 'ground'], gen: 'arena', play: 'X to fire. Stay alive.', demos: 'Arena' },
+  { id: 'hunt', name: 'Treasure hunt', kind: 'Side view', d: 2, info: 'Find everything to finish the level.', make: one9(hunt9), make0: () => hunt9(true), sets: ['loot', 'heroes', 'land', 'climb', 'power', 'foes'], need: ['hero', 'ground', 'prize', 'all', 'ladder', 'foes'], gen: 'run', play: 'Search high and low. Jump twice to reach more.', demos: 'Run' },
+  { id: 'story', name: 'Story walk', kind: 'Side view', d: 2, info: 'Signs, places and people. Nothing hurts.', make: one9(story9), make0: () => story9(true), sets: ['tale', 'heroes', 'land', 'cams', 'sound', 'prizes'], need: ['hero', 'ground', 'sign', 'calm', 'goal'], gen: 'run', play: 'Walk, read, look around.', demos: 'Run' },
+  { id: 'topshoot', name: 'Top-down shooter', kind: 'From above', d: 2, info: 'Move any way, clear the field.', ex: 'topdown', sets: ['top', 'topfoes', 'guns', 'rock', 'prizes', 'locks'], need: ['hero', 'walls', 'shoot', 'foes', 'goal'], gen: 'arena', empty: () => td9('Level 1', 'hero-ship', { shoot: true, speed: 900 }, 'space', 'none', [mid('en-drone', 24, 8), mid('en-drone', 26, 14)]), play: 'Arrows to move, X to fire.', demos: 'Arena' },
+  { id: 'dungeon', name: 'Maze and dungeon', kind: 'From above', d: 2, info: 'Keys, doors and dead ends.', ex: 'tomb', sets: ['top', 'topfoes', 'locks', 'loot', 'night'], need: ['hero', 'walls', 'puzzle', 'gate', 'goal'], gen: 'maze', empty: () => td9('Level 1', 'hero-explorer', { sword: true }, 'cave', 'none', [mid('it-key', 20, 5)]), play: 'Arrows to walk. Find the key, then the way out.', demos: 'Maze' },
+  { id: 'puzzle', name: 'Puzzle rooms', kind: 'From above', d: 2, info: 'Push crates, press switches, open gates.', ex: 'puzzle', sets: ['push', 'locks', 'top', 'prizes'], need: ['hero', 'walls', 'puzzle', 'gate', 'goal'], gen: 'rooms', empty: () => td9('Level 1', 'hero-bot', {}, 'lab', 'none', [blk('t-stone', 28, 1, 1, 9), blk('t-stone', 28, 12, 1, 9), mid('mc-gate', 28.5, 11, { h: 240, p: { channel: 'A' } }), mid('mc-switch', 20, 6, { p: { channel: 'A', mode: 'hold' } }), mid('mc-crate', 14, 8)]), play: 'Walk into a crate to push it.', demos: 'Puzzle' },
+  { id: 'racing', name: 'Racing from above', kind: 'From above', d: 2, info: 'Steer round the track, beat the clock.', ex: 'grandprix', sets: ['cars', 'road', 'prizes', 'power'], need: ['hero', 'car', 'walls', 'goal'], gen: 'track', empty: () => buildLevel({ g: 'track', theme: Object.keys(TDT)[0], seed: 41, cw: 5, ch: 3, slick: 0, foes: 0, speed: 780 }).scene, play: 'Up to drive, Left and Right to steer.', demos: 'Drive' },
+  { id: 'spooky', name: 'Lost in the dark', kind: 'From above', d: 2, info: 'A lamp, a maze and things that follow you.', ex: 'lightsout', sets: ['night', 'top', 'topfoes', 'locks', 'sound'], need: ['hero', 'dark', 'walls', 'goal'], gen: 'maze', genR: { dark: true }, empty: () => td9('Level 1', 'hero-detective', { lamp: 6 }, 'cave', 'none', [mid('en-ghost', 26, 6)], { dark: true }), play: 'Your lamp shows a few steps. Keep moving.', demos: 'Maze' },
+  { id: 'blank2', name: 'Empty 2D level', kind: 'Any', d: 2, info: 'Ground, a hero and a flag. Build anything.', ex: 'empty', sets: [], need: ['hero', 'ground', 'goal'], gen: 'run', play: 'Arrows to move, Space to jump.', demos: 'Blank' },
+
+  { id: '3platformer', name: '3D platformer', kind: '3D', d: 3, info: 'Islands, gaps and a long way down.', ex: 'platformer', groups: ['Platforms', 'Pickups', 'Characters', 'From the 2D side', 'Land pieces'], abil: ['player', 'mover', 'bounce', 'crumble', 'collect', 'checkpoint', 'goal'], need: ['player', 'floor', 'collect', 'goal'], play: 'W A S D to run, Space to jump, mouse to look.' },
+  { id: '3climb', name: '3D climbing', kind: '3D', d: 3, info: 'Up a spire before the lava does.', ex: 'cinderstair', groups: ['From the 2D side', 'Platforms', 'Stones', 'Building parts'], abil: ['player', 'moves', 'cannon', 'ladder', 'twist', 'goal'], need: ['player', 'floor', 'goal'], play: 'Jump, grapple and ride the cannons up.' },
+  { id: '3adventure', name: '3D adventure', kind: '3D', d: 3, info: 'A village, people to help, things to find.', ex: 'frostpine', groups: ['Characters', 'People', 'Animals', 'Houses', 'Town', 'Nature', 'Trees', 'Plants', 'Food', 'Furniture'], abil: ['player', 'talk', 'quest', 'shop', 'gather', 'craft', 'companion', 'door', 'enemy'], need: ['player', 'talk', 'quest'], play: 'Walk, press E to talk, click to swing.' },
+  { id: '3kart', name: 'Kart racing', kind: '3D', d: 3, info: 'Fifty tracks, 48 racers, item boxes.', ex: 'pickupgp', groups: ['Karts', 'Racing', 'Trees', 'City', 'Sports'], abil: ['kart', 'itembox', 'boost', 'checkpoint'], need: ['kart', 'road'], play: 'W to drive, A and D to steer, Shift to drift.', make: e => e.kartDialog(), makeName: 'Choose a track' },
+  { id: '3racing', name: 'Rally and driving', kind: '3D', d: 3, info: 'A real car on a real road.', ex: 'racing', groups: ['Racing', 'Cars and trucks', 'Vehicles', 'City', 'Trees'], abil: ['player', 'racer', 'checkpoint', 'boost', 'goal'], need: ['player', 'road', 'racer'], play: 'W to drive, S to brake, Space for the handbrake.' },
+  { id: '3flying', name: 'Flying', kind: '3D', d: 3, info: 'A plane, rings and open sky.', ex: 'skyring', groups: ['Planes and spaceships', 'Nature', 'Lights and effects', 'Boats'], abil: ['player', 'gate', 'wind', 'target', 'goal'], need: ['player', 'ring'], play: 'W and S to pitch, A and D to roll, Shift for more power.' },
+  { id: '3fight', name: 'Fighting game', kind: '3D', d: 3, info: 'Four fighters, 500 moves, one stage.', ex: 'skybreak', empty3: 'fightkit', groups: ['Fighters', 'Platforms', 'Arena', 'Lights and effects'], abil: ['brawler', 'passthru', 'itembox'], need: ['brawler', 'floor'], play: 'A and D to move, J and K to attack, Space to jump.' },
+  { id: '3arena', name: 'Arena combat', kind: '3D', d: 3, info: 'Sword and shield against waves.', ex: 'arena', groups: ['Arena', 'Monsters', 'Tools and weapons', 'Characters', 'Building parts'], abil: ['player', 'enemy', 'boss', 'spawner', 'heal', 'powerup'], need: ['player', 'enemy', 'spawner'], play: 'Click to swing, Shift to roll.' },
+  { id: '3shooter', name: '3D shooter', kind: '3D', d: 3, info: 'Hold an outpost, aim and fire.', ex: 'starfall', groups: ['Monsters', 'Planes and spaceships', 'Building parts', 'Tools and weapons', 'Lights and effects'], abil: ['player', 'enemy', 'turret', 'spawner', 'target', 'weapon', 'tricks'], need: ['player', 'enemy'], play: 'Mouse to aim, click to fire, R to reload.' },
+  { id: '3farm', name: 'Farm and home', kind: '3D', d: 3, info: 'Plant, water, harvest, sell.', ex: 'farm', groups: ['Farm', 'Crops', 'Animals', 'Plants', 'Food', 'Houses', 'Furniture'], abil: ['player', 'crop', 'sell', 'shop', 'gather', 'produce', 'fishing', 'craft'], need: ['player', 'crop', 'sell'], play: 'E to plant, water and pick.' },
+  { id: '3rolling', name: 'Rolling ball', kind: '3D', d: 3, info: 'Tilt, roll, do not fall off.', ex: 'marble', groups: ['Rolling balls', 'Platforms', 'Shapes', 'Toys'], abil: ['player', 'mover', 'boost', 'bounce', 'conveyor', 'goal'], need: ['player', 'floor', 'goal'], play: 'W A S D to roll, Space to hop.' },
+  { id: '3cannons', name: 'Cannons and flight', kind: '3D', d: 3, info: 'Barrel cannons, lifting light, a grapple.', ex: 'petalwind', groups: ['From the 2D side', 'Platforms', 'Pickups', 'Planes and spaceships'], abil: ['player', 'cannon', 'field', 'moves', 'collect', 'goal'], need: ['player', 'floor', 'collect', 'goal'], play: 'Step into a cannon, press jump to fire.' },
+  { id: '3world', name: 'Open world to walk in', kind: '3D', d: 3, info: 'Eight ready lands, or shape your own.', map: 'valley', groups: ['Trees', 'Plants', 'Stones', 'Nature', 'Animals', 'Houses', 'Town', 'Home', 'Food'], abil: ['player', 'talk', 'wander', 'gather', 'music'], need: ['player', 'floor'], play: 'Walk and look around.' },
+  { id: 'blank3', name: 'Empty 3D level', kind: '3D', d: 3, info: 'A piece of land and a hero.', ex: 'blank', groups: [], abil: [], need: ['player', 'floor'], play: 'W A S D to walk, Space to jump.' },
+  { id: 'mixed', name: '2D and 3D together', kind: 'Both', d: 5, info: 'A side-view run that opens into a 3D world.', ex: 'apple', ex3: 'platformer', sets: ['heroes', 'land', 'foes', 'prizes', 'power', 'level', 'cams'], groups: ['Platforms', 'Pickups', 'Characters', 'From the 2D side'], abil: ['player', 'collect', 'goal'], need: ['hero', 'ground', 'goal'], gen: 'run', play: 'Hearts and score go from one level to the next.', demos: 'Run' }
+];
+const MODE9 = {}; for (const m of MODES) MODE9[m.id] = m;
+const beh9 = (P, t) => P.objects.some(o => (o.b || []).some(b => [].concat(t).indexOf(b.t) >= 0));
+const add9 = (a, words) => function () { with3(e => { const c = e.addAt(a, new THREE.Vector3().copy(e.world.cam.position).lerp(new THREE.Vector3(0, 0, 0), 0.6).setY(0)); e.select([c.id]); e.commit(); toast(words); }); };
+const N93 = {                                        // the same list for 3D levels: [words, is it there?, what to do]
+  player: ['A player', P => beh9(P, 'player') || beh9(P, 'kart'), 'Select a character and give it the ability Player.'], floor: ['Something to stand on', P => P.objects.length > 1 || !!(P.terrain && P.terrain.on !== false), 'Place a platform from the Library.'], collect: ['Things to collect', P => beh9(P, ['collect', 'gather']), 'Give a model the ability Can be collected.'],
+  goal: ['A finish', P => beh9(P, ['goal', 'gate', 'twist']) || (P.rules || []).some(r => /win/.test(JSON.stringify(r))), 'Give a model the ability Finish.'], talk: ['Someone who talks', P => beh9(P, ['talk', 'shop', 'quest']), 'Give a person the ability Shows a message.'], quest: ['A task to do', P => beh9(P, 'quest') || (P.rules || []).length > 0, 'Give a person the ability Gives a task.'],
+  enemy: ['Enemies', P => beh9(P, ['enemy', 'spawner', 'boss', 'turret', 'target']), 'Give a monster the ability Enemy.'], spawner: ['Waves of enemies', P => beh9(P, 'spawner') || (P.rules || []).some(r => /spawn|wave/.test(JSON.stringify(r))), 'Give an object the ability Sends out enemies.'], kart: ['Karts, with yours among them', P => beh9(P, 'kart'), 'File, New game, Kart racing sets up a whole race.'],
+  road: ['A road or track', P => (P.roads || []).length > 0, 'Draw one with the road tool.'], racer: ['Rivals', P => beh9(P, ['racer', 'kart']), 'Give a car the ability Computer racer.'], checkpoint: ['Checkpoints', P => beh9(P, ['checkpoint', 'gate']), 'Give a sign or arch the ability Checkpoint.'], ring: ['Rings to fly through', P => beh9(P, 'gate'), 'Give a ring the ability Ring to pass.'],
+  brawler: ['Fighters', P => beh9(P, 'brawler'), 'Place a model from the group Fighters.'], crop: ['Fields to plant', P => beh9(P, 'crop'), 'Give soil the ability Grows crops.'], sell: ['Somewhere to sell', P => beh9(P, 'sell'), 'Give a stall the ability Sells your harvest.']
+};
+function guessMode(p) {                              // the kind of a game that never said
+  const s = p.scenes[0]; if (!s) return 'platformer'; if (p.scenes.some(is3d) && !p.scenes.every(is3d)) return 'mixed';
+  if (is3d(s)) { const L = (s.d3 && s.d3.objects) || (D3.get(s.id) || {}).objects || [], q = t2 => L.some(o => (o.b || []).some(b => b.t === t2)), pl = L.flatMap(o => o.b || []).find(b => b.t === 'player'); return q('kart') ? '3kart' : q('brawler') ? '3fight' : pl ? { driver: '3racing', pilot: '3flying', roller: '3rolling', farmer: '3farm', shooter: '3shooter', fighter: '3arena', platformer: '3platformer' }[pl.kind] || '3adventure' : 'blank3'; }
+  const P = HP9(s), R = s.rules || {}, r = k => s.objects.filter(o => o.role === k).length; if (s.gravity === false) return P.car ? 'racing' : r('crate') || r('switch') > 1 ? 'puzzle' : s.dark ? 'spooky' : P.shoot ? 'topshoot' : 'dungeon';
+  return R.survive ? 'waves' : s.objects.some(o => o.p && o.p.boss) && s.w <= VW ? 'boss' : P.fly && s.scroll ? 'shmup' : P.autoRun ? 'runner' : R.goalCoins ? 'hunt' : R.peaceful ? 'story' : s.h > VH * 2 ? 'tower' : r('water') && s.objects.some(o => o.role === 'water' && o.w * o.h > s.w * s.h * 0.6) ? 'swim' : 'platformer';
+}
+const mode9 = () => MODE9[project.mode] || MODE9[guessMode(project)];
+function loadMode(id, quiet) {                       // the tools of the studio change to suit the kind
+  const m = MODE9[id]; if (!m) return; project.mode = id; libCat = m.sets && m.sets.length ? MODECAT : 'All'; if (ed3 && ed3.libGroup) ed3.libGroup(m.groups && m.groups.length ? MODECAT : 'All');
+  queueSave(); if (project.scenes.length) { commit(); if (!in3d()) showTab('lib'); refreshAll(); } drawMode(); if (!quiet) toast('Mode: ' + m.name + '. The Library shows the pieces for it first.', 4200);
+}
+function startMode(m, how) {                         // how: 'example' or 'empty'
+  closeDialog(); const done = function () { project.name = how === 'empty' ? 'My ' + m.name.toLowerCase() + ' game' : project.name; $('projName').value = project.name; loadMode(m.id, true); if (!in3d()) { frameStart(); showCoach((how === 'empty' ? 'An empty start for: ' : 'An example of: ') + m.name + '. ' + m.play + ' The list on the right shows what a game like this needs.'); } else toast(m.name + ' is ready. ' + m.play, 6000); };
+  if (m.d === 3) return with3(function (e) {
+    if (m.id === '3kart' && how === 'empty') { project.mode = m.id; e.kartDialog(); return; }
+    let p; if (m.map && how === 'example') p = GDS3.MAPS.find(q => q.id === m.map).make(); else { p = GDS3.STARTERS.find(q => q.id === (how === 'empty' ? m.empty3 || 'blank' : m.ex)).make(); }
+    if (how === 'empty' && !m.empty3 && m.ex && m.ex !== 'blank') { const x = GDS3.STARTERS.find(q => q.id === m.ex).make(), hero = x.objects.find(o => (o.b || []).some(b => b.t === 'player')); if (hero) { p.objects = [Object.assign(copyOf(hero), { p: [0, GDS3.ASSETS[hero.asset].rig === 'fly' ? 14 : 0, 0], r: [0, 0, 0] })]; for (const k of ['camera', 'dist', 'height', 'fov']) if (x.game[k] != null) p.game[k] = x.game[k]; } }
+    setProject(game3(p)); if (how === 'example' && !m.map) project.name = p.name || project.name; done();
+  });
+  if (m.d === 5) { const p = demoProject(m.ex); p.scenes = p.scenes.slice(0, 1); p.name = 'Two worlds'; if (how === 'empty') p.scenes = G.normProject({ scenes: [side9('hero-fox', {}, 'day')] }).scenes; setProject(p); project.mode = m.id; return with3(function () { addGame(game3(GDS3.STARTERS.find(q => q.id === (how === 'empty' ? 'blank' : m.ex3)).make())); sceneIx = 0; tab3 = 'levels'; refreshAll(); showTab('levels'); done(); }); }
+  setProject(how === 'empty' ? m.ex === 'empty' ? demoProject('empty') : G.normProject({ name: 'My game', scenes: [(m.make0 || m.empty)()] }) : m.make ? Object.assign(m.make(), { name: 'Sample game: ' + m.name }) : demoProject(m.ex)); done();
+}
+/* ---------- the chooser ---------- */
+function modePic(m) {
+  if (m.d === 3) return h('img', { class: 'cpic', src: 'engine3d/thumbs/' + (m.map ? 'map-' + m.map : m.ex === 'blank' ? 'map-peaks' : m.ex) + '.jpg', alt: '', loading: 'lazy' });
+  if (m.ex) { const c = demoThumb(DEMO_BY_ID[m.ex]); if (!c.isConnected) return c; const d = h('canvas', { width: 392, height: 220 }); d._src = c; return d; }
+  const c = h('canvas', { 'aria-hidden': 'true' }); c.width = 392; c.height = 220; c._mode = m; return c;
+}
+function kindDialog(first) {
+  let d = 0, cur = null, timer = 0; const grid = h('div', { class: 'gal kinds' }), info = h('div', { class: 'kindinfo' }), chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Side view, from above or 3D' });
+  const paint = function () { if (!grid.isConnected) return; let n = 0; for (const c of grid.querySelectorAll('canvas')) { if (c._mode) { const m = c._mode; c._mode = null; try { const p = m.make(), s = p.scenes[0], me = hero9(s); G.renderStill(c, p, s, clamp(me.x - G.VW * 0.3, 0, Math.max(0, s.w - G.VW)), clamp(me.y - G.VH * 0.6, 0, Math.max(0, s.h - G.VH)), 1.2); } catch (e) {} } else if (c._todo) paintThumb(DEMO_BY_ID[c.closest('[data-ex]').dataset.ex], c); else if (c._src && !c._src._todo) { c.getContext('2d').drawImage(c._src, 0, 0); c._src = null; } else continue; if (++n >= 2) break; } if (n) timer = setTimeout(paint, 30); };
+  const show = function (m) {
+    cur = m; for (const b of grid.children) b.setAttribute('aria-pressed', b.dataset.m === m.id ? 'true' : 'false'); info.textContent = '';
+    const gets = []; if (m.sets && m.sets.length) gets.push(m.sets.map(k => SETS9[k][0]).slice(0, 5).join(', ')); if (m.groups && m.groups.length) gets.push(m.groups.slice(0, 5).join(', '));
+    info.append(h('div', {}, h('b', { text: m.name }), h('p', { text: m.info + ' ' + m.play }), h('p', { class: 'note', text: gets.length ? 'The Library opens on: ' + gets.join(' and ') + '.' : 'The Library shows everything.' })),
+      h('div', { class: 'row' }, h('button', { class: 'wide primary', type: 'button', text: 'Start with an example', onclick: function () { startMode(m, 'example'); } }), h('button', { class: 'wide', type: 'button', text: m.makeName || 'Start empty', onclick: function () { startMode(m, 'empty'); } }), h('button', { class: 'wide', type: 'button', text: 'Use for the open game', title: 'Keeps your levels and changes the Library, the builder and the list of what is needed', onclick: function () { closeDialog(); loadMode(m.id); } })));
+  };
+  const fill = function () { grid.textContent = ''; for (const m of MODES) { if (d && (d === 3 ? m.d < 3 : d === 1 ? m.kind !== 'Side view' : d === 2 ? m.kind !== 'From above' : 0)) continue; grid.appendChild(h('button', { class: 'card', type: 'button', 'data-m': m.id, 'data-ex': m.ex || '', 'aria-pressed': 'false', onclick: function () { show(m); }, ondblclick: function () { startMode(m, 'example'); } }, modePic(m), h('i', { text: m.kind }), h('b', { text: m.name }), h('span', { text: m.info }))); } clearTimeout(timer); timer = setTimeout(paint, 30); if (!cur || !grid.querySelector('[data-m="' + cur.id + '"]')) show(MODE9[(grid.firstChild || {}).dataset.m]); else show(cur); };
+  [[0, 'All ' + MODES.length], [1, 'Side view'], [2, 'From above'], [3, '3D']].forEach(function (k) { chips.appendChild(h('button', { class: 'chip', type: 'button', text: k[1], 'aria-pressed': k[0] === 0 ? 'true' : 'false', onclick: function () { d = k[0]; for (const c of chips.children) c.setAttribute('aria-pressed', c === this ? 'true' : 'false'); fill(); } })); });
+  if (!first && project) cur = mode9();
+  dialog('What kind of game are you making?', [h('p', { text: 'Pick one and the studio sets itself up for it. You can change it at any time, and mix kinds in one game.' }), chips, grid, info], [['Browse all demos and maps', newGameDialog], [first ? 'Skip' : 'Cancel']]);
+  $('dlg').classList.add('big', 'kindsdlg'); fill(); const b = grid.querySelector('[aria-pressed=true]') || grid.firstChild; if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); }
+  if (first) try { if (localStorage.getItem('gds.ask') !== '1') localStorage.setItem('gds.ask', '0'); } catch (e) {}
+}
+/* ---------- what the mode shows: a button on the bar, a Library group and a list of what is needed ---------- */
+const MODECAT = 'For this kind';
+function drawMode() { const b = $('modeBtn'); if (!b || !project) return; const m = mode9(); b.textContent = ''; b.append(h('span', { class: 'mk', text: m.d === 5 ? '2D+3D' : m.d + 'D' }), h('span', { text: m.name })); b.title = 'You are making: ' + m.name + '. Press to change it.'; }
+function modeSection() {
+  const m = mode9(), three = in3d(), list = h('ul', { class: 'needs' }); let left = 0;
+  const keys = three ? (m.d === 2 ? ['player', 'floor'] : m.d === 5 ? ['player', 'collect', 'goal'] : m.need) : (m.d === 3 ? ['hero', 'ground', 'goal'] : m.need);
+  for (const k of keys) { const n = three ? N93[k] : N9[k]; if (!n) continue; let ok = false; try { ok = !!n[1](three ? ed3.P : S()); } catch (e) {} if (!ok) left++; list.appendChild(h('li', { class: ok ? 'ok' : '' }, h('span', { text: n[0] }), ok ? null : typeof n[2] === 'function' ? h('button', { class: 'mini', type: 'button', text: 'Add', 'aria-label': 'Add: ' + n[0], onclick: n[2] }) : h('button', { class: 'mini', type: 'button', text: 'How', 'aria-label': 'How: ' + n[0], onclick: function () { toast(n[2], 6000); } }))); }
+  return sec('Making: ' + m.name, list, h('p', { class: 'note', text: left ? left + (left === 1 ? ' thing' : ' things') + ' still to add. ' + m.play : 'This level has everything a game like this needs. ' + m.play }), h('div', { class: three ? 'btns' : 'row' }, h('button', { class: three ? '' : 'wide', type: 'button', text: 'Change the kind', onclick: () => kindDialog() }), h('button', { class: three ? '' : 'wide', type: 'button', text: three ? 'Make a level' : 'Generate one', onclick: function () { three ? with3(e => m.id === '3kart' ? e.kartDialog() : e.genDialog()) : generatorDialog(); } })));
+}
+{ const game0 = renderGameInspector; renderGameInspector = function (box) { box.appendChild(modeSection()); game0(box); }; }
+{ const lib0 = renderLibrary; renderLibrary = function () {
+  const m = project ? mode9() : null, on = m && m.sets && m.sets.length; if (!on && libCat === MODECAT) libCat = 'All'; if (libCat !== MODECAT) { lib0(); }
+  else {
+    if ($('libSearch').value.trim()) { libCat = 'All'; lib0(); libCat = MODECAT; } else {
+      libCat = 'My pictures'; lib0(); libCat = MODECAT; const g = $('libGrid'); g.textContent = ''; for (const c of $('libCats').children) c.classList.remove('on'); const seen = new Set();
+      for (const k of m.sets) { const L = SETS9[k][1].filter(a => G.CAT_BY_ID[a] && !seen.has(a)); if (!L.length) continue; g.appendChild(h('div', { class: 'cathead', text: SETS9[k][0] })); for (const a of L) { seen.add(a); const d = defOf(a), b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (G.ROLES[d.role] || G.ROLES.none).name, onclick: function () { arm(a); } }, h('canvas'), h('span', { text: d.name })); g.appendChild(b); libSee.observe(b); } }
+      g.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: 'Show all ' + G.CATALOG.length.toLocaleString('en-US') + ' pieces', onclick: function () { libCat = 'All'; renderLibrary(); } }));
+    }
+  }
+  if (on) $('libCats').insertBefore(h('button', { class: 'chip' + (libCat === MODECAT ? ' on' : ''), type: 'button', text: m.name, title: 'Pieces that suit this kind of game', onclick: function () { libCat = MODECAT; renderLibrary(); } }), $('libCats').firstChild);
+}; }
+{ const add0 = addLevel; addLevel = function () { const m = mode9(); if (!m.make0 && !m.empty) return add0(); const s = (m.make0 || m.empty)(); s.name = 'Level ' + (project.scenes.length + 1); project.scenes.splice(sceneIx + 1, 0, G.normProject({ scenes: [s] }).scenes[0]); sceneIx++; sel.clear(); commit(); refreshAll(); frameStart(); }; }
+{ const set0 = setProject; setProject = function (p, keep) { set0(p, keep); if (!project.mode || !MODE9[project.mode]) project.mode = guessMode(project); const m = mode9(); libCat = m.sets && m.sets.length && libCat === MODECAT ? MODECAT : libCat === MODECAT ? 'All' : libCat; drawMode(); }; }
+Object.assign(SHELL3, { mode: () => { const m = mode9(); return m.groups && m.groups.length ? { name: m.name, groups: m.groups, abil: m.abil || [] } : null; }, modeBox: () => modeSection(), MODECAT: MODECAT });
+/* =====================================================================
+   THE MENU BAR: File, Edit, Add, View, Level, Game, Play, Options, Help
+   One bar for 2D and 3D levels. Works with the mouse, touch, and the keyboard (F10, arrows, Escape).
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const keep9 = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const OPT9 = {                                       // every switch, in one place, for the menu and the Options window
+  snap: ['Snap to the grid', () => snap, v => { snap = v; $('snapBtn').classList.toggle('on', v); redraw(); }, 'G'], boxes: ['Show hit boxes', () => showBoxes, v => { showBoxes = v; $('boxBtn').classList.toggle('on', v); redraw(); }], rulers: ['Rulers', () => rulers, v => { rulers = v; redraw(); }], minimap: ['Minimap', () => minimap, v => { minimap = v; redraw(); }],
+  film: ['Screens under the stage', () => filmOn, v => { filmOn = v; keep9('gds.film', v ? '1' : '0'); filmKey = ''; drawFilm(); redraw(); }], live: ['Live preview of moving pieces', () => live, v => { if (live !== v) toggleLive(); }, 'L'], wheel: ['The wheel moves along the level (off: it zooms)', () => wheelPans, v => { wheelPans = v; keep9('gds.wheel', v ? 'pan' : 'zoom'); }],
+  scatter: ['Vary scenery while painting', () => scatter, v => { scatter = v; }], brush: ['Paint my colors onto new pieces', () => brush.on, v => { brush.on = v; }], stay: ['Keep the big Library open after picking', () => browseStay, v => { browseStay = v; keep9('gds.stay', v ? '1' : '0'); }],
+  god: ['No damage', () => testOpt.god, v => { testOpt.god = v; if (game && game.cheat) game.cheat.god = v; }], slow: ['Slow motion', () => testOpt.slow, v => { testOpt.slow = v; if (game && game.cheat) game.cheat.slow = v; }], hits: ['Hit boxes while playing', () => testOpt.boxes, v => { testOpt.boxes = v; if (game && game.cheat) game.cheat.boxes = v; }]
+};
+const flip9 = k => { const o = OPT9[k]; return [o[0], () => o[2](!o[1]()), o[3] || '', { on: o[1]() }]; };
+const e3 = f => () => { if (ed3) f(ed3); };
+let games9 = []; const freshGames = () => myGames().then(l => { games9 = l; }, () => {});
+const lib9 = c => () => { if (in3d()) { ed3.setTab('add'); ed3.libGroup(c); } else openBrowse(c); };
+function resetOptions() { const d = { snap: true, boxes: false, rulers: true, minimap: true, film: true, live: false, wheel: true, scatter: false, brush: false, stay: false, god: false, slow: false, hits: false }; for (const k in d) if (OPT9[k][1]() !== d[k]) OPT9[k][2](d[k]); tileSize = 'm'; keep9('gds.tiles', 'm'); keep9('gds.ask', '0'); $('gridSize').value = '120'; grid = 120; $('playQ').value = 'auto'; toast('Options are back to how they came'); }
+function optionsDialog() {
+  const sw = k => checkIn('op-' + k, OPT9[k][0], OPT9[k][1](), v => OPT9[k][2](v)), ask = (() => { try { return localStorage.getItem('gds.ask') === '1'; } catch (e) { return false; } })();
+  const box = h('div', { class: 'opts' }, h('h3', { text: 'Building' }), sw('snap'), kv(field('op-grid', 'Grid', selIn('op-grid', String(grid), [['30', 'Quarter tile (30)'], ['60', 'Half tile (60)'], ['120', 'One tile (120)'], ['240', 'Two tiles (240)']], v => { $('gridSize').value = v; grid = +v; redraw(); }))), sw('wheel'), sw('scatter'), sw('brush'), sw('stay'), kv(field('op-tiles', 'Library pictures', selIn('op-tiles', tileSize, [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], v => { tileSize = v; keep9('gds.tiles', v); }))),
+    h('h3', { text: 'On the stage' }), sw('boxes'), sw('rulers'), sw('minimap'), sw('film'), sw('live'), h('h3', { text: 'Testing' }), sw('god'), sw('slow'), sw('hits'), kv(field('op-q', 'Play at', selIn('op-q', $('playQ').value, [['auto', 'Auto'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K 2160p']], v => { $('playQ').value = v; }))),
+    h('h3', { text: 'Starting up' }), checkIn('op-ask', 'Ask what kind of game every time the app opens', ask, v => keep9('gds.ask', v ? '1' : '0')));
+  dialog('Options', [box, h('p', { class: 'note', text: 'Volume, picture size and effects of the finished game are in its own Settings menu.' })], [['Put everything back', resetOptions], ['Done']]); $('dlg').classList.add('big');
+}
+function helpStart() { dialog('How to make a game', [h('ol', { class: 'steps' }, ...['Game, Kind of game: pick what you are making. The Library, the builder and the settings change to suit it.', 'Pick a piece in the Library, then click the stage. Drag ground to stretch it.', 'Select a piece to change what it does, how it moves and how it looks, on the right.', 'Levels sets the background, the camera, the weather and the rules. Sound sets the music.', 'Press Play to try it. File, Export makes a web app, one page or a Godot project.'].map(t => h('li', { text: t }))), h('p', { class: 'note', text: mode9().name + ': ' + mode9().play })], [['Keyboard shortcuts', shortcutsDialog], ['Close']]); }
+
+/* items: [words, action, small print, {on: ticked, off: greyed, sub: items}], a string is a heading, null is a line */
+const MENUS = {
+  File: () => [['New game…', () => kindDialog()], ['Open a demo or a map…', newGameDialog, DEMOS.length - 1 + CARDS3.length - 3 + ' to start from'], ['My games', () => {}, '', { sub: () => { const L = games9.slice(0, 12).map(g => [g.name, () => g.go(false), g.kind]); return L.length ? L.concat([null, ['All my games…', () => { newGameDialog(); const c = [...document.querySelectorAll('#galKinds .chip')].find(b => b.textContent === 'Your games'); if (c) c.click(); }]]) : ['Games you change are kept here']; } }], null,
+    ['Open project file…', () => $('fileOpen').click(), '.gds.json'], ['Add levels from a project file…', () => $('fileMerge').click()], ['Save project file', saveProject, 'Ctrl+S'], ['Snapshots…', snapshotsDialog], null,
+    ['Import a picture…', () => $('fileImg').click(), 'PNG JPEG WebP'], ['Import music or sound…', () => $('fileSong').click(), 'GP MIDI PTB MP3'], null,
+    ['Export', () => {}, '', { sub: () => ['A game to share', ['Export web app with assets', () => checkPlayers(exportWebApp), '.zip'], ['Export single-file game', exportGame, '.html'], ['Export Godot project', () => checkPlayers(exportGodot), '.zip'], 'Pictures and models', ['Export 4K picture of this level', exportPicture, '.png'], ['Export every level as 4K pictures', exportAllPictures, '.zip'], ['Export the whole level as one picture', exportPanorama, '.png'], ['Export 3D models', () => with3(e => { if (!in3d()) return toast('Open a 3D level first, then export its models'); e.exportDialog(); }), 'GLB OBJ', { off: !in3d() }]] }]],
+  Edit: function () {
+    const three = in3d(), n = three && ed3 ? ed3.sel.size : sel.size, no = { off: !n }, two = { off: n < 2 };
+    const top = [['Undo', undo, 'Ctrl+Z', { off: $('undoBtn').disabled }], ['Redo', redo, 'Ctrl+Shift+Z', { off: $('redoBtn').disabled }], null];
+    if (three) return top.concat([['Copy next to it', e3(e => e.dup()), 'Ctrl+D', no], ['Delete', e3(e => e.del()), 'Del', no], ['Select everything', e3(e => e.select(e.P.objects.filter(o => !o.lock).map(o => o.id)))], ['Select nothing', e3(e => e.select([])), 'Esc', no], null, ['Group', e3(e => e.group()), 'Ctrl+G', two], ['Ungroup', e3(e => e.ungroup()), 'Ctrl+Shift+G', no], ['Mirror', e3(e => e.mirror('x')), 'Ctrl+M', no], ['Copy and line up…', e3(e => e.arrange()), 'Ctrl+R', no], ['Save to My models', e3(e => e.saveMine()), '', no], null, ['Find anything…', e3(e => e.finder()), 'Ctrl+K']]);
+    const tools = [['select', 'Select and move', 'V'], ['draw', 'Draw', 'B'], ['erase', 'Erase', 'E'], ['paint', 'Paint colors', 'C'], ['pan', 'Move the view', 'H']];
+    return top.concat([['Cut', () => { copySel(); del(); }, 'Ctrl+X', no], ['Copy', copySel, 'Ctrl+C', no], ['Paste', paste, 'Ctrl+V'], ['Duplicate', () => duplicate(false), 'Ctrl+D', no], ['Delete', del, 'Del', no], null, ['Select everything', () => { sel = new Set(S().objects.filter(o => !o.lock).map(o => o.id)); selChanged(); }, 'Ctrl+A'], ['Select all like this', selectSame, '', no], ['Select nothing', () => { sel.clear(); selChanged(); }, 'Esc', no], null,
+      ['Arrange', () => {}, '', { off: !n, sub: () => ['In front and behind', ['Bring to front', () => order('front')], ['Bring forward', () => order('up'), ']'], ['Send backward', () => order('down'), '['], ['Send to back', () => order('back')], 'Line up', ['Left edges', () => alignSel('left'), '', two], ['Centers', () => alignSel('centre'), '', two], ['Right edges', () => alignSel('right'), '', two], ['Tops', () => alignSel('top'), '', two], ['Middles', () => alignSel('middle'), '', two], ['Bottoms', () => alignSel('bottom'), '', two], ['Even gaps across', () => alignSel('spreadX'), '', two], ['Even gaps down', () => alignSel('spreadY'), '', two]] }],
+      ['Turn and flip', () => {}, '', { off: !n, sub: () => [['Turn right', () => turnSel(90), 'R'], ['Turn left', () => turnSel(-90), 'Shift+R'], ['Flip', flipSel, 'M'], ['Mirror a copy', mirrorSel]] }], ['Swap for the picked piece', swapSel, '', { off: !n || !armed }], ['Save as a stamp', saveStamp, '', no], null, ['Tool', () => {}, '', { sub: () => tools.map(t2 => [t2[1], () => setTool(t2[0]), t2[2], { on: tool === t2[0] }]) }]]);
+  },
+  Add: function () {
+    const three = in3d(), lv = [null, ['2D level', () => { pull3(); addLevel(); }], ['3D level', () => { tab3 = 'levels'; add3(); }], ['Levels from a demo or map…', () => { newGameDialog(); const b = [...$('dlg').querySelectorAll('.chip')].find(c => c.textContent === 'Add its levels to this game'); if (b) b.click(); }]];
+    if (three) return [['Everything in the Library', lib9('All')], ...(mode9().groups || []).length ? [['Pieces for this kind of game', lib9(MODECAT)]] : [], ['Models', () => {}, '', { sub: () => [...GDS3.GROUPS].sort((a, b) => a.localeCompare(b)).map(g => [g, lib9(g)]) }], ['2D piece as a cut-out', lib9('2D pieces')], ['My models', lib9('My models')], null, ['Camera spot here', e3(e => { const b = [...document.querySelectorAll('#main3 button')].find(q => q.textContent === 'Place a camera spot here'); if (b) return b.click(); e.setTab('game'); setTimeout(() => { const c = [...document.querySelectorAll('#main3 button')].find(q => q.textContent === 'Place a camera spot here'); if (c) c.click(); }, 60); })], ['Ready-made map…', e3(e => e.mapDialog())], ['Ability, look or size', () => toast('Select a model. What it does and how it looks are on the right.')]].concat(lv);
+    return [['See all pieces…', () => openBrowse('All'), 'O'], ...(mode9().sets || []).length ? [['Pieces for this kind of game', () => { libCat = MODECAT; showTab('lib'); renderLibrary(); }]] : [], null, ...['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Scenery', 'Shapes', 'Sound'].map(c => [{ Level: 'Level pieces', Sound: 'Sound pieces' }[c] || c, lib9(c), String(G.CATALOG.filter(d => d.cat === c).length)]), ['Camera', () => {}, '', { sub: () => G.CATALOG.filter(d => d.cat === 'Cameras').map(d => [d.name, () => addCamera(d.p.shot)]) }], ['3D model as a picture', () => { libCat = '3D models'; showTab('lib'); renderLibrary(); }], ['Picture from a file…', () => $('fileImg').click()]].concat(lv);
+  },
+  View: function () {
+    const full = ['Full screen', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('This page cannot go full screen here. Open it in its own tab.')); }, '', { on: !!document.fullscreenElement }];
+    if (in3d()) return [['From the front', e3(e => e.viewTo('front')), '1'], ['From the side', e3(e => e.viewTo('side')), '2'], ['From the top', e3(e => e.viewTo('top')), '3'], ['At the player', e3(e => e.viewTo('player')), '4'], null, ['Picture size…', e3(e => e.resMenu())], ['Grid', e3(e => e.showGrid()), '', { on: !!(ed3 && ed3.gridOn) }], ['Show panel', () => {}, '', { sub: () => [['Library', 'add'], ['Levels', 'levels'], ['Layers', 'objects'], ['World', 'world'], ['Sound', 'sound'], ['Rules', 'game']].map(q => [q[0], () => ed3.setTab(q[1])]) }], null, full];
+    return [['Zoom in', () => $('zoomIn').click(), '+'], ['Zoom out', () => $('zoomOut').click(), '-'], ['Fit the whole level', frameAll, 'F'], ['True 4K size', () => $('zoom100').click(), '1'], ['Go to the start', frameStart], ['Next screen', () => { const c = screenAt(); goScreen(c.i + 1, c.j); }, 'Page Down'], ['Screen before', () => { const c = screenAt(); goScreen(c.i - 1, c.j); }, 'Page Up'], null, flip9('rulers'), flip9('minimap'), flip9('film'), flip9('live'), flip9('boxes'), null, ['Show panel', () => {}, '', { sub: () => [['Library', 'lib'], ['Levels', 'levels'], ['Layers', 'layers'], ['Sound', 'sound']].map(q => [q[0], () => { showTab(q[1]); $('left').classList.add('open'); }, '', { on: !$('pane-' + q[1]).hidden }]) }], ['Hide the side panels', toggleZen, 'Tab', { on: document.body.classList.contains('zen') }], full];
+  },
+  Level: function () {
+    const s = S(), three = in3d(), at = sceneIx, sect = t2 => () => { showTab('levels'); $('left').classList.add('open'); const el = [...document.querySelectorAll('#pane-levels .sec h3')].find(q => q.textContent === t2); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    return [['Go to level', () => {}, '', { sub: () => project.scenes.map((q, i) => [(i + 1) + '. ' + q.name, () => SHELL3.go(i), is3d(q) ? '3D' : '2D', { on: i === sceneIx }]) }], null, ['Add a 2D level', () => { pull3(); addLevel(); }], ['Add a 3D level', () => { tab3 = 'levels'; add3(); }], ['Generate a 2D level', generatorDialog], ['Generate a 3D level', () => with3(e => e.genDialog())], ['New kart race', () => with3(e => e.kartDialog()), '50 tracks'], null, ['Copy this level', copyLevel], ['Move earlier', () => moveLevel(-1), '', { off: !at }], ['Move later', () => moveLevel(1), '', { off: at >= project.scenes.length - 1 }], ['Delete this level', deleteLevel, '', { off: project.scenes.length < 2 }], null]
+      .concat(three ? [['Ready-made map for this level…', e3(e => e.mapDialog())], ['Blank map for this level…', e3(e => e.blankDialog(true))], ['Sky, weather and land', e3(e => e.setTab('world'))], ['Rules', e3(e => e.setTab('game'))], ['Check this level', e3(e => e.checkDialog())], ['Saved versions of this level…', e3(e => e.versions())]] : [['One screen longer', () => growLevel('w')], ['One screen taller', () => growLevel('h')], ['Name, size and background', sect('This level')], ['Camera', sect('Camera')], ['Rules', sect('Rules for this level')], ['Check this level', () => { const L = checkLevel(s); dialog('Level check', L.length ? L.map(q => h('p', { text: (q.bad ? 'Fix: ' : 'Look at: ') + q.msg })) : [h('p', { text: 'Nothing is missing. Press Play to be sure.' })]); }]]);
+  },
+  Game: () => [['Kind of game…', () => kindDialog(), mode9().name], ['Switch the kind', () => {}, '', { sub: () => { const out = []; let last = ''; for (const m of MODES) { if (m.kind !== last) { last = m.kind; out.push(last === '3D' ? '3D' : last); } out.push([m.name, () => loadMode(m.id), '', { on: mode9() === m }]); } return out; } }], null, ['Name, hearts and color…', gameDialog], ['Songs and sounds', () => { if (in3d()) ed3.setTab('sound'); else { showTab('sound'); $('left').classList.add('open'); } }], ['What this game still needs', () => { if (in3d()) ed3.select([]); else { sel.clear(); selChanged(); $('right').classList.add('open'); } }]],
+  Play: () => [[game ? 'Stop' : 'Play this level', togglePlay, 'Ctrl+Enter'], ['Play from the first level', () => { if (game) stopPlay(); sceneIx = 0; refreshAll(); startPlay(); }], in3d() ? ['Play from here', () => $('bHere3').click()] : ['Play from here', playHere, 'P'], ['Start again', () => $('againBtn').click(), '', { off: !game }], null, flip9('god'), flip9('slow'), flip9('hits'), null, ['Record a film', filmGame, '', { off: !game }], ['Picture size', () => {}, '', { sub: () => [['auto', 'Auto'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K 2160p']].map(q => [q[1], () => { $('playQ').value = q[0]; $('playQ').dispatchEvent(new Event('change')); }, '', { on: $('playQ').value === q[0] }]) }]],
+  Options: () => [['All options…', optionsDialog, 'Ctrl+,'], null, flip9('snap'), ['Grid size', () => {}, '', { sub: () => [[30, 'Quarter tile'], [60, 'Half tile'], [120, 'One tile'], [240, 'Two tiles']].map(q => [q[1], () => { grid = q[0]; $('gridSize').value = String(q[0]); redraw(); }, String(q[0]), { on: grid === q[0] }]) }], ['Mouse wheel', () => {}, '', { sub: () => [['Moves along the level', () => OPT9.wheel[2](true), '', { on: wheelPans }], ['Zooms', () => OPT9.wheel[2](false), '', { on: !wheelPans }]] }], flip9('scatter'), flip9('brush'), flip9('stay'), null, ['Put everything back', resetOptions]],
+  Help: () => [['How to make a game', helpStart], ['Keyboard and controller', shortcutsDialog, '?'], ['3D shortcuts', () => with3(e => e.help())], null, ['About', about]]
+};
+let mouse9 = [-1, -1];                               // a menu that opens under a resting pointer must not take the focus
+document.addEventListener('pointerdown', e => { mouse9 = [e.screenX, e.screenY]; }, true);
+const IN_PLAY = ['Play', 'Options', 'Help'], NAMES9 = Object.keys(MENUS), btn9 = n => document.querySelector('#menus [data-menu="' + n + '"]');
+function rows9(items, el, deep) {
+  for (const it of items) {
+    if (!it) { el.appendChild(h('hr')); continue; } if (typeof it === 'string') { el.appendChild(h('div', { class: 'mh', text: it })); continue; }
+    const o = it[3] || {}, b = h('button', { type: 'button', role: 'on' in o ? 'menuitemcheckbox' : 'menuitem' }, h('span', { text: it[0] }), o.sub ? h('small', { text: '▸', 'aria-hidden': 'true' }) : it[2] ? h('small', { text: it[2] }) : null);
+    if ('on' in o) b.setAttribute('aria-checked', o.on ? 'true' : 'false'); if (o.off) b.setAttribute('aria-disabled', 'true');
+    if (o.sub) { b.setAttribute('aria-haspopup', 'true'); b._sub = o.sub; }
+    b.addEventListener('click', function () { if (o.off) return; if (o.sub) return openSub(b, true); closeMenu(); it[1](); });
+    b.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' || (e.screenX === mouse9[0] && e.screenY === mouse9[1]) || document.querySelector('.menu.one')) return; mouse9 = [e.screenX, e.screenY]; if (document.activeElement === b && (!o.sub || b.classList.contains('open'))) return; if (!deep) { if (o.sub && !o.off) openSub(b); else closeSub(); } b.focus({ preventScroll: true }); }); el.appendChild(b);
+  }
+}
+function closeSub() { if (subEl) { subEl.remove(); subEl = null; } if (menuEl) for (const b of menuEl.querySelectorAll('.open')) b.classList.remove('open'); }
+function openSub(b, focus) {
+  if (menuEl.classList.contains('one')) { const n = b.nextElementSibling; if (n && n.classList.contains('inl')) return n.remove(); const d = h('div', { class: 'inl' }); rows9(b._sub(), d, true); for (const q of d.querySelectorAll('button')) if (q._sub) q.addEventListener('click', e => e.stopPropagation()); b.after(d); return; }
+  if (subEl && b.classList.contains('open')) { if (focus) first9(subEl); return; } closeSub(); b.classList.add('open'); subEl = h('div', { class: 'menu sub', role: 'menu', 'aria-label': b.textContent }); rows9(b._sub(), subEl, true); document.body.appendChild(subEl);
+  const r = b.getBoundingClientRect(), w = subEl.offsetWidth, hh = subEl.offsetHeight; subEl.style.left = (r.right + w + 6 < innerWidth ? r.right + 2 : Math.max(6, r.left - w - 2)) + 'px'; subEl.style.top = Math.max(38, Math.min(r.top - 5, innerHeight - hh - 8)) + 'px'; if (focus) first9(subEl);
+}
+const list9 = el => [...el.querySelectorAll('button')], first9 = el => { const b = el.querySelector('button'); if (b) b.focus(); };
+function openBar(name, focus) {
+  const b = btn9(name); if (!b || b.disabled) return; closeMenu(); if (name === 'File') freshGames(); menuEl = h('div', { class: 'menu bar', role: 'menu', 'aria-label': name }); menuEl._name = name; rows9(MENUS[name](), menuEl); document.body.appendChild(menuEl); b.classList.add('open');
+  const r = b.getBoundingClientRect(); menuEl.style.left = Math.max(6, Math.min(r.left, innerWidth - menuEl.offsetWidth - 8)) + 'px'; menuEl.style.top = (r.bottom + 3) + 'px'; if (focus !== false) first9(menuEl);
+}
+function openOne() {                                 // narrow screens: every menu behind one button, opening in place
+  if (menuEl) return closeMenu(); freshGames(); menuEl = h('div', { class: 'menu one', role: 'menu', 'aria-label': 'Menu' }); rows9(NAMES9.filter(n => !game || IN_PLAY.indexOf(n) >= 0).map(n => [n, () => {}, '', { sub: MENUS[n] }]), menuEl); document.body.appendChild(menuEl); const r = $('menuBtn').getBoundingClientRect(); menuEl.style.left = Math.max(6, r.left) + 'px'; menuEl.style.top = (r.bottom + 3) + 'px'; menuEl.style.width = 'min(330px,calc(100vw - 16px))'; first9(menuEl);
+}
+$('menuBtn').addEventListener('click', openOne); $('modeBtn').addEventListener('click', () => { if (game) return toast('Stop the game first'); kindDialog(); });
+for (const n of NAMES9) { const b = btn9(n); b.addEventListener('click', () => { if (menuEl && menuEl._name === n) return closeMenu(); openBar(n); }); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && menuEl && menuEl.classList.contains('bar') && menuEl._name !== n) openBar(n, false); }); }
+window.addEventListener('keydown', function (e) {
+  const k = e.key; if (k === 'F10' && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); if (menuEl) closeMenu(); else if (getComputedStyle($('menuBtn')).display !== 'none') openOne(); else openBar(game ? 'Play' : 'File'); return; }
+  if ((e.ctrlKey || e.metaKey) && k === ',' && !game) { e.preventDefault(); return optionsDialog(); }
+  if (!menuEl || !/^(Arrow|Home|End|Escape)/.test(k)) return; const f = document.activeElement, inSub = subEl && subEl.contains(f), host = inSub ? subEl : menuEl, L = list9(host), i = L.indexOf(f), go = q => { const b = L[(q + L.length) % L.length]; if (b) b.focus(); };
+  if (k === 'ArrowDown') go(i + 1); else if (k === 'ArrowUp') go(i < 0 ? L.length - 1 : i - 1); else if (k === 'Home') go(0); else if (k === 'End') go(L.length - 1);
+  else if (k === 'ArrowRight') { if (f && f._sub && !inSub && f.getAttribute('aria-disabled') !== 'true') openSub(f, true); else step9(1); } else if (k === 'ArrowLeft') { if (inSub) { const o = menuEl.querySelector('.open'); closeSub(); if (o) o.focus(); } else step9(-1); }
+  else if (k === 'Escape') { if (inSub) { const o = menuEl.querySelector('.open'); closeSub(); if (o) o.focus(); } else { const n = menuEl._name; closeMenu(); if (n) btn9(n).focus(); } }
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+function step9(d) { if (!menuEl || !menuEl._name) return; const L = NAMES9.filter(n => !btn9(n).disabled), i = L.indexOf(menuEl._name); openBar(L[(i + d + L.length) % L.length]); }
+{ const p0 = startPlay, s0 = stopPlay, set = function () { for (const n of NAMES9) btn9(n).disabled = !!game && IN_PLAY.indexOf(n) < 0; $('modeBtn').disabled = !!game; }; startPlay = function () { p0(); set(); }; stopPlay = function () { s0(); set(); }; }
+$('viewBtn').title = 'Zoom, rulers, minimap and panels'; $('testBtn').title = 'Play from here, no damage, slow motion, hit boxes';
+/* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */
 function start(data) {
@@ -15424,6 +15732,8 @@ function start(data) {
   if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
   back3(); refreshAll(); findClips();
   requestAnimationFrame(function () { frameStart(); loop(); });
+  let ask = null; try { ask = localStorage.getItem('gds.ask'); } catch (e) {}
+  if (!window.__quiet && (ask === '1' || (fresh && ask === null))) setTimeout(function () { if (!game && $('veil').hidden) kindDialog(true); }, 60);
   if (fresh) showCoach('Sample game loaded: Flag Run, three levels. Press Play to try it, then change anything. File, New game starts something else.');
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderLibrary(); redraw(); });
 }
@@ -15435,7 +15745,7 @@ if (hot && hot.snapshot) hot.snapshot(function () {
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 
 /* for automated checks */
-window.__gds = { importOne: importOne, midiBytes: midiBytes, rec3: rec3, tunes2: tunes2, godotBoth: godotBoth, godotEntries: godotEntries, noises2: noises2, tunes3: tunes3, noises3: noises3, cutOut: cutOut, take2: take2, get project() { return project; }, full: fullProject, engine3: engine3, get ed3() { return ed3; }, D3: D3, get cur3() { return cur3; }, undo: undo, redo: redo, cards3: CARDS3, addGame: addGame, game3: game3, gallery: newGameDialog, myGames: myGames, setProject3: p => setProject(game3(p)), godotEntries: godotEntries, zipStore: zipStore, sound: { get M() { return M; }, midiPlay: midiPlay, midiStop: midiStop, importOne: importOne, importFiles: importFiles, midiBytes: midiBytes, play: soundPlay, stop: soundStop, ear: ear, maker: soundMaker, refresh: refreshSound, midi: openMidi, keepClips: keepClips, findClips: findClips, keepable: keepable, commit: commit }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, FIELDS: FIELDS, RULES: RULES, pick: function (ids) { sel.clear(); for (const i of ids) sel.add(i); refreshAll(); }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
+window.__gds = { importOne: importOne, midiBytes: midiBytes, rec3: rec3, tunes2: tunes2, godotBoth: godotBoth, godotEntries: godotEntries, noises2: noises2, tunes3: tunes3, noises3: noises3, cutOut: cutOut, take2: take2, get project() { return project; }, full: fullProject, engine3: engine3, get ed3() { return ed3; }, D3: D3, get cur3() { return cur3; }, undo: undo, redo: redo, cards3: CARDS3, addGame: addGame, game3: game3, gallery: newGameDialog, myGames: myGames, setProject3: p => setProject(game3(p)), godotEntries: godotEntries, zipStore: zipStore, sound: { get M() { return M; }, midiPlay: midiPlay, midiStop: midiStop, importOne: importOne, importFiles: importFiles, midiBytes: midiBytes, play: soundPlay, stop: soundStop, ear: ear, maker: soundMaker, refresh: refreshSound, midi: openMidi, keepClips: keepClips, findClips: findClips, keepable: keepable, commit: commit }, get sceneIx() { return sceneIx; }, get sel() { return Array.from(sel); }, view: view, templates: (function () { const t = {}; for (const d of DEMOS) t[d.id] = function () { return demoProject(d.id); }; return t; })(), demos: DEMOS.map(d => ({ id: d.id, name: d.name, kind: d.kind, n: d.n || d.L.length, lives: d.lives || 0, made: !!d.make })), demoBot: function (id, i) { return demoLevel(DEMO_BY_ID[id], i).bot; }, demoSpec: function (id, i) { return demoSpec(DEMO_BY_ID[id], i); }, demoProject: demoProject, genLevel: genLevel, buildLevel: buildLevel, checkLevel: checkLevel, THEMES: THEMES, FIELDS: FIELDS, RULES: RULES, MODES: MODES, MENUS: MENUS, startMode: startMode, loadMode: loadMode, guessMode: guessMode, needs: function () { const m = mode9(), t = in3d(); return m.need.map(k => [k, !!(t ? N93 : N9)[k][1](t ? ed3.P : S())]); }, pick: function (ids) { sel.clear(); for (const i of ids) sel.add(i); refreshAll(); }, setProject: setProject, toWorldScreen: toScreen, startPlay: startPlay, stopPlay: stopPlay, goScene: function (i) { sceneIx = i; sel.clear(); refreshAll(); frameStart(); } };
 })();
 </script>
 </body>

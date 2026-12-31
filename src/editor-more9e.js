@@ -105,7 +105,7 @@ stage.addEventListener('wheel', function (e) {
   view.x = clamp(view.x + dx / view.z, -W / view.z * 0.5, s.w - W / view.z * 0.5); view.y = clamp(view.y + dy / view.z, -H / view.z * 0.5, s.h - H / view.z * 0.5); redraw();
 }, { passive: false, capture: true });
 window.addEventListener('keydown', function (e) {
-  if (game || in3d() || !$('veil').hidden || browse || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return; const c = screenAt(), k = e.key;
+  if (game || in3d() || menuEl || !$('veil').hidden || browse || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return; const c = screenAt(), k = e.key;
   if (k === 'Home') goScreen(0, c.j); else if (k === 'End') goScreen(1e6, c.j); else if (k === 'PageDown') goScreen(c.i + (e.shiftKey ? 0 : 1), c.j + (e.shiftKey ? 1 : 0)); else if (k === 'PageUp') goScreen(c.i - (e.shiftKey ? 0 : 1), c.j - (e.shiftKey ? 1 : 0));
   else if (/^Arrow/.test(k) && !sel.size) { const d = 160 / view.z * (e.shiftKey ? 3 : 1); if (k === 'ArrowLeft') view.x -= d; else if (k === 'ArrowRight') view.x += d; else if (k === 'ArrowUp') view.y -= d; else view.y += d; redraw(); } else return;
   e.preventDefault(); e.stopImmediatePropagation();

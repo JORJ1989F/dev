@@ -165,6 +165,13 @@ cls = lambda t: set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'\{[^}]*\}', '{}',
 shell = (pathlib.Path(__file__).parent.parent / 'src/head.html').read_text(); shell = shell[shell.index('<style>'):shell.index('</style>')]
 both = sorted(cls(shell) & cls(css)); print('classes both halves use:', ' '.join(both))
 theme = (pathlib.Path(__file__).parent / 'theme3d.css').read_text()
+# the kind of game being made: its models first, its abilities first, and what it still needs
+sub(E, "!a.cut && (lib.g === 'All' || a.group === lib.g) &&", "!a.cut && (lib.g === 'All' || a.group === lib.g || (lib.g === G.shell.MODECAT && G.shell.mode()?.groups.includes(a.group))) &&")
+sub(E, "if (lib.g === 'My models') return myModels(); const q", "if (lib.g === G.shell.MODECAT && !G.shell.mode()) lib.g = 'All'; if (lib.g === 'My models') return myModels(); const q")
+sub(E, "[['All', 'All models'], ['2D pieces',", "[...(G.shell.mode() ? [[G.shell.MODECAT, 'For: ' + G.shell.mode().name]] : []), ['All', 'All models'], ['2D pieces',")
+sub(E, "if (!L.length) return [H('View'),", "if (!L.length) return [G.shell.modeBox(), H('View'),")
+sub(E, "group, ungroup, mirror, arrange, finder,", "libGroup: g => { lib.g = g; lib.q = ''; if (tab === 'add') drawLeft(); }, showGrid, get gridOn() { return !!gridH; }, group, ungroup, mirror, arrange, finder,")
+sub(E, "el('option', { value: '', textContent: 'Add an ability' }), Object.entries(G.BEH)", "el('option', { value: '', textContent: 'Add an ability' }), G.shell.mode() ? el('optgroup', { label: 'For: ' + G.shell.mode().name }, G.shell.mode().abil.filter(k => G.BEH[k] && !(o.b || []).some(b => b.t === k)).map(k => el('option', { value: k, textContent: G.BEH[k].name }))) : '', Object.entries(G.BEH)")
 (out / 'studio3d.css').write_text('/* 4K Game Dev Studio, the 3D half. Produced by Jack Orville Rose Jr. */\n' + ''.join(':where(.ed3) .%s{all:revert}' % c for c in both) + '\n' + walk(css) + theme)
 
 # ---- the same mechanics in the Godot export of 3D levels (tools/gd3)

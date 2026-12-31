@@ -184,6 +184,21 @@ body.nofilm #film,body.playing #film{display:none}
 .menu button{height:32px;border:0;background:transparent;color:var(--ink);text-align:left;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:18px;font-weight:600}
 .menu button:hover,.menu button:focus-visible{background:var(--amber);color:#16130a;outline:none}
 .menu button small{font:400 11px/1 var(--f-num);opacity:.7}
+.menu{max-height:calc(100vh - 50px);overflow-y:auto;overscroll-behavior:contain}
+.menu button[aria-checked=true] span::before{content:"✓ "}.menu button[aria-checked=false] span::before{content:"✓ ";visibility:hidden}
+.menu button[aria-disabled=true]{opacity:.42;cursor:default}.menu button[aria-disabled=true]:hover{background:transparent;color:var(--ink)}
+.menu .mh{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:8px 10px 4px}
+.menu button.open{background:var(--panel2);color:var(--ink)}.menu.sub{z-index:51}
+.menu.one .inl{padding-left:14px;border-left:2px solid var(--amber);margin-left:8px;display:flex;flex-direction:column}
+#menus{display:flex;align-items:center;flex:none}#menus .mb{padding:0 8px;font-weight:600}#menus .mb.open{background:var(--amber);color:#16130a}#menuBtn{display:none;font-size:17px}
+#modeBtn{border:1px solid var(--line);height:26px;max-width:230px;overflow:hidden}#modeBtn>span:last-child{overflow:hidden;text-overflow:ellipsis}#modeBtn .mk{font:700 10px/1 var(--f-num);background:var(--amber);color:#16130a;padding:3px 4px}
+.kinds .card[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}.kindsdlg .gal{max-height:min(46vh,480px)}
+.kindinfo{border:1px solid var(--line);background:#1b1c1f;padding:12px;display:flex;flex-direction:column;gap:10px}.kindinfo b{font-size:17px}.kindinfo p{margin:4px 0 0}.kindinfo .row{flex-wrap:wrap}.kindinfo .row .wide{height:auto;min-height:34px;flex:1 1 170px}
+.needs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.needs li{display:flex;align-items:center;gap:8px;min-height:28px}.needs li span{flex:1}.needs li::before{content:"";width:12px;height:12px;border:2px solid var(--dim);flex:none}.needs li.ok::before{background:var(--good);border-color:var(--good)}.needs li.ok{color:var(--dim)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}.opts h3{grid-column:1/-1;margin:10px 0 2px}.opts label.check{min-height:30px}@media (max-width:640px){.opts{grid-template-columns:1fr}}
+@media (max-width:1240px){#menus .mb{padding:0 6px}#projName{width:clamp(70px,12vw,150px)}.brand b{display:none}}
+@media (max-width:900px){#menus .mb{display:none}#menuBtn{display:inline-flex}#modeBtn{max-width:150px}}
+@media (max-width:480px){#modeBtn>span:last-child{display:none}}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 #veil{position:fixed;inset:0;z-index:60;background:rgba(8,9,10,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 #dlg{width:min(540px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--dim);padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -260,7 +275,11 @@ body.nofilm #film,body.playing #film{display:none}
 <div id="app">
   <claude-header id="bar">
     <span class="brand" title="4K Game Dev Studio"><span class="bars" aria-hidden="true"><i style="background:#c8c8c8"></i><i style="background:#c8c800"></i><i style="background:#00c8c8"></i><i style="background:#00c800"></i><i style="background:#c800c8"></i><i style="background:#c80000"></i><i style="background:#0000c8"></i></span><b>4K Game Dev Studio</b></span>
-    <button class="b" id="fileBtn" type="button" aria-haspopup="true">File</button>
+    <nav id="menus" role="menubar" aria-label="Main menu">
+      <button class="b" id="menuBtn" type="button" aria-haspopup="true" aria-label="Menu"><span aria-hidden="true">&#9776;</span></button>
+      <button class="b mb" id="fileBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="File">File</button><button class="b mb" id="editBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Edit">Edit</button><button class="b mb" id="addBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Add">Add</button><button class="b mb" id="viewBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="View">View</button><button class="b mb" id="levelBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Level">Level</button><button class="b mb" id="gameBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Game">Game</button><button class="b mb" id="testBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Play">Play</button><button class="b mb" id="optBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Options">Options</button><button class="b mb" id="helpBtn" type="button" role="menuitem" aria-haspopup="true" data-menu="Help">Help</button>
+    </nav>
+    <button class="b" id="modeBtn" type="button"></button>
     <input id="projName" type="text" aria-label="Game name" maxlength="80" spellcheck="false">
     <span class="grow"></span>
     <button class="b edit-only" id="undoBtn" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><i data-ic="undo"></i></button>
@@ -285,13 +304,11 @@ body.nofilm #film,body.playing #film{display:none}
     <button class="b edit-only zoom" id="zoomLbl" type="button" title="Fit the level in view (F)">100%</button>
     <button class="b edit-only" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><i data-ic="plus"></i></button>
     <button class="b edit-only" id="zoom100" type="button" title="True 4K size: one stage pixel per screen pixel (1)">1:1</button>
-    <button class="b edit-only" id="viewBtn" type="button" aria-haspopup="true" title="Rulers, minimap, live animation, hide panels">View</button>
     <span class="grow"></span>
     <button class="b play-only" id="againBtn" type="button" title="Start this level again">Restart</button>
     <button class="b play-only" id="muteBtn" type="button">Mute</button>
     <button class="b play-only" id="filmBtn" type="button" title="Film the game">Record</button>
     <button class="b play-only" id="fullBtn" type="button">Full screen</button>
-    <button class="b" id="testBtn" type="button" aria-haspopup="true" title="Play from here, no damage, slow motion, hit boxes">Test</button>
     <span class="lbl hide-xs">Play at</span>
     <select id="playQ" aria-label="Play-test picture size" title="Picture size for play-testing"><option value="auto">Auto</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K 2160p</option></select>
     <button class="b narrow-only edit-only" id="rightBtn" type="button" title="Settings for the selected piece"><span class="hide-xs">Inspector</span><i data-ic="panelR"></i></button>
