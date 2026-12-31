@@ -38,10 +38,12 @@ const build = t => {
   const cols = t.prop && !t.soft ? columns(P, I, geo.boundingBox) : [];
   return { nodes, cols, skin: N.length > 1 ? { geo, mats, inv: N.map(n => new T.Matrix4().makeTranslation(-at[n[0]].x, -at[n[0]].y, -at[n[0]].z)), names: N.map(n => n[0]) } : null };
 };
-G.toy = t => A[t.id] || (A[t.id] = { id: t.id, name: t.name, group: 'Toys', cut: 1, toy: 1, beh: t.b || [], src: G.KIT, ...(t.prop ? {} : { rig: t.rig || 'human', h: Math.max(t.rig ? .35 : .9, Math.min(2.1, t.tall || 1.6)) * .97, rad: t.rig ? Math.max(.25, Math.min(.7, (t.tall || 1) * .45)) : .34 }), build: k => { const m = build(t); k.done = () => m; } });
+G.toy = t => (G.toys2 = 1, A[t.id]) || (A[t.id] = { id: t.id, name: t.name, group: 'Toys', cut: 1, toy: 1, beh: t.b || [], src: G.KIT, ...(t.prop ? {} : { rig: t.rig || 'human', h: Math.max(t.rig ? .35 : .9, Math.min(2.1, t.tall || 1.6)) * .97, rad: t.rig ? Math.max(.25, Math.min(.7, (t.tall || 1) * .45)) : .34 }), build: k => { const m = build(t); k.done = () => m; } });
 const use0 = G.useVariants; G.useVariants = p => { for (const t of p.toys || []) G.toy(t); use0(p); };
+/* capes, sails and tents are one sheet thick, so a skin shows from both sides */
+const BOTH = new WeakMap(), both = m => { if (!m || m.side === T.DoubleSide) return m; let q = BOTH.get(m); if (!q) { q = m.clone(); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.side = T.DoubleSide; q.shadowSide = T.FrontSide; BOTH.set(m, q); } return q; };
 /* one skin over the joints of a figure. g holds the joints, n finds them by name. */
-G.skinOn = (g, n, k, mats) => { const s = k.skin, m = new T.SkinnedMesh(s.geo, s.mats.map(q => mats(q.mat))); m.bind(new T.Skeleton(s.names.map(q => n[q]), s.inv), new T.Matrix4()); m.boundingSphere = new T.Sphere(s.geo.boundingSphere.center.clone(), s.geo.boundingSphere.radius * 1.5); m.castShadow = m.receiveShadow = true; m.name = 'Skin'; g.add(m); return m; };
+G.skinOn = (g, n, k, mats) => { const s = k.skin, m = new T.SkinnedMesh(s.geo, s.mats.map(q => both(mats(q.mat)))); m.bind(new T.Skeleton(s.names.map(q => n[q]), s.inv), new T.Matrix4()); m.boundingSphere = new T.Sphere(s.geo.boundingSphere.center.clone(), s.geo.boundingSphere.radius * 1.5); m.castShadow = m.receiveShadow = true; m.name = 'Skin'; g.add(m); return m; };
 const add0 = G.World.prototype.add; G.World.prototype.add = function (o) { const e = add0.call(this, o); if (e && e.k.skin) { const m = G.skinOn(e.g, e.nodes, e.k, q => this.mats.get(q, '#ffffff')); m.userData.id = o.id; m.visible = !(e.asset.ghost && !this.editor); } return e; };
 G.inflate = inflate;
 })();

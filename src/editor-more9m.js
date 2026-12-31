@@ -4,7 +4,7 @@
    mixes with the main pieces. Files are in packs/<game>/ and are read when
    they are first needed. Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const GLIBS = [['seam', 'Seamrippers', 554], ['hill', 'Plush Hill', 171], ['hollow', 'Hollow Woods', 217], ['hollow2', 'Hollow Woods II', 196], ['post', 'Post', 804], ['farm', 'Farm', 466], ['lockdown', 'LockDown Remastered', 370], ['duskbell', 'Duskbell Trilogy', 369], ['kitefur', 'Kitefur Trilogy', 115]];
+const GLIBS = [['seam', 'Seamrippers', 554], ['hill', 'Plush Hill', 171], ['hollow', 'Hollow Woods', 217], ['hollow2', 'Hollow Woods II', 196], ['post', 'Post', 804], ['farm', 'Farm', 466], ['lockdown', 'LockDown Remastered', 370], ['duskbell', 'Duskbell Trilogy', 369], ['kitefur', 'Kitefur Trilogy', 115], ['cardboard', 'Cardboard Hero', 58]];
 const PACK = new Map(), TOY = new Map(); let libGame = '', libAs = 'player', packBin = new Map();
 const AS2 = { player: 'Hero', enemy: 'Enemy', none: 'Friend' };
 try { const v = localStorage.getItem('gds.libgame') || ''; if (GLIBS.some(g => g[0] === v)) libGame = v; } catch (e) {}

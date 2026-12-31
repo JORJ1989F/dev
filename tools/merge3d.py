@@ -176,6 +176,7 @@ sub(E, "slider('Distance', g.dist, 2, 40, .1,", "slider('Zoom', g.zoom || 1, .25
 sub('rt-world.js', "const m = n.geo.attributes.position.count ? new T.Mesh(n.geo, this.materials(o, n, asset)) : new T.Group();", "const m = n.geo.attributes.position.count && !k.skin ? new T.Mesh(n.geo, this.materials(o, n, asset)) : new T.Group();")
 sub('rt-core.js', "rubber: { rough: .9 } };", "rubber: { rough: .9 }, plush: { rough: 1, sheen: 1 } };")
 sub('rt-core.js', "      else if (p.glow) { m = new", "      else if (p.sheen) m = new T.MeshPhysicalMaterial({ ...o, sheen: .55, sheenRoughness: .55, sheenColor: new T.Color('#fff2e2') });\n      else if (p.glow) { m = new")
+sub('export.js', "if (p.leaf) m.doubleSided = true;", "if (p.leaf || G.toys2 && ['matte', 'plush', 'gloss', 'glow'].includes(name)) m.doubleSided = true;")
 sub('export.js', "'rt-world.js', 'rt-game.js',", "'rt-world.js', ...(p.toys && p.toys.length ? ['rt-toy.js'] : []), 'rt-game.js',")
 sub(E, "const { terrain, levels, audio, ...r } = P;", "const { terrain, levels, audio, toys, ...r } = P;")
 sub(E, "if (s.a) n.audio = s.a; sfx", "if (s.a) n.audio = s.a; if (P.toys) n.toys = P.toys; sfx")
