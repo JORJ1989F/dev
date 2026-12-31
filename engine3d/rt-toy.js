@@ -1,5 +1,5 @@
 /* 4K Game Dev Studio, 3D half. Toys: characters and pieces from finished games, one skinned model each. A toy keeps its model in the game file.
-   t: { id, name, tall, j: { n: joints, m: size, g: parts }, d: packed model, prop: 1 for a piece that is not alive }
+   t: { id, name, tall, j: { n: joints, m: size, g: parts }, d: packed model, rig: how it moves (human unless it says quad or bat), prop: 1 for a piece that is not alive }
    Produced by Jack Orville Rose Jr. */
 (() => {
 'use strict';
@@ -31,7 +31,7 @@ const build = t => {
   const B = geo.boundingBox, cols = t.prop && !t.soft ? [{ k: 'box', p: [(B.min.x + B.max.x) / 2, (B.min.y + B.max.y) / 2, (B.min.z + B.max.z) / 2], s: [(B.max.x - B.min.x) * .9, B.max.y - B.min.y, (B.max.z - B.min.z) * .9], r: [0, 0, 0] }] : [];
   return { nodes, cols, skin: N.length > 1 ? { geo, mats, inv: N.map(n => new T.Matrix4().makeTranslation(-at[n[0]].x, -at[n[0]].y, -at[n[0]].z)), names: N.map(n => n[0]) } : null };
 };
-G.toy = t => A[t.id] || (A[t.id] = { id: t.id, name: t.name, group: 'Toys', cut: 1, toy: 1, beh: t.b || [], src: G.KIT, ...(t.prop ? {} : { rig: 'human', h: Math.max(.9, Math.min(2.1, t.tall || 1.6)) * .97, rad: .34 }), build: k => { const m = build(t); k.done = () => m; } });
+G.toy = t => A[t.id] || (A[t.id] = { id: t.id, name: t.name, group: 'Toys', cut: 1, toy: 1, beh: t.b || [], src: G.KIT, ...(t.prop ? {} : { rig: t.rig || 'human', h: Math.max(t.rig ? .35 : .9, Math.min(2.1, t.tall || 1.6)) * .97, rad: t.rig ? Math.max(.25, Math.min(.7, (t.tall || 1) * .45)) : .34 }), build: k => { const m = build(t); k.done = () => m; } });
 const use0 = G.useVariants; G.useVariants = p => { for (const t of p.toys || []) G.toy(t); use0(p); };
 /* one skin over the joints of a figure. g holds the joints, n finds them by name. */
 G.skinOn = (g, n, k, mats) => { const s = k.skin, m = new T.SkinnedMesh(s.geo, s.mats.map(q => mats(q.mat))); m.bind(new T.Skeleton(s.names.map(q => n[q]), s.inv), new T.Matrix4()); m.boundingSphere = new T.Sphere(s.geo.boundingSphere.center.clone(), s.geo.boundingSphere.radius * 1.5); m.castShadow = m.receiveShadow = true; m.name = 'Skin'; g.add(m); return m; };

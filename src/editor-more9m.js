@@ -4,7 +4,7 @@
    mixes with the main pieces. Files are in packs/<game>/ and are read when
    they are first needed. Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const GLIBS = [['seam', 'Seamrippers', 339]];
+const GLIBS = [['seam', 'Seamrippers', 339], ['hill', 'Plush Hill', 79]];
 const PACK = new Map(), TOY = new Map(); let libGame = '', libAs = 'player', packBin = new Map();
 const AS2 = { player: 'Hero', enemy: 'Enemy', none: 'Friend' };
 try { const v = localStorage.getItem('gds.libgame') || ''; if (GLIBS.some(g => g[0] === v)) libGame = v; } catch (e) {}
@@ -59,7 +59,7 @@ drawGameBar();
 
 /* the same libraries for 3D levels */
 async function toy3(d) {                             // the toy as a model of this game
-  const P = ed3.P, id = 'toy-' + toyKey(d); let r = (P.toys || []).find(t => t.id === id); if (!r) { const p = await toyParts(d).catch(packFail); r = { id: id, name: d.name, from: d.game, tall: d.tall, j: p.head.j, d: await b64of(p.mesh) }; if (d.prop) r.prop = 1; (P.toys || (P.toys = [])).push(r); } GDS3.toy(r); return id;
+  const P = ed3.P, id = 'toy-' + toyKey(d); let r = (P.toys || []).find(t => t.id === id); if (!r) { const p = await toyParts(d).catch(packFail); r = { id: id, name: d.name, from: d.game, tall: d.tall, j: p.head.j, d: await b64of(p.mesh) }; if (p.head.rig) r.rig = p.head.rig; if (d.prop) r.prop = 1; (P.toys || (P.toys = [])).push(r); } GDS3.toy(r); return id;
 }
 function games3(el, pick, note, act) {               // act: { place(id), swap(id, name), P }
   const head = pick('Library', libGame, gameOpts(), setGame); if (!libGame) return [head]; const j = PACK.get(libGame), info = GLIBS.find(x => x[0] === libGame), g = libGame;

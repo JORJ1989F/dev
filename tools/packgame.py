@@ -15,10 +15,11 @@ for i, k in enumerate(order):
     d = have[k]; sheet = base64.b64decode(d['sheet']); mesh = base64.b64decode(d['mesh']) if d.get('mesh') else b''; fw, fh, cols, fn, cx = d['fr']
     im = Image.open(io.BytesIO(sheet)).convert('RGBA'); a = im.crop((0, 0, fw, fh)).getchannel('A').point(lambda v: 255 if v > 90 else 0); x0, y0, x1, y1 = a.getbbox() or (0, 0, fw, fh); H = y1 - y0
     if d.get('prop'): bx = [x0, y0, x1, y1]
+    elif d.get('wide'): w9 = (x1 - x0) * .08; bx = [x0 + w9, y0, x1 - w9, y1]
     else:
         half = max(H * .24, min(H * .36, (x1 - x0) / 2)); c = cx * fw; l = max(0, c - half); r = min(fw, c + half); bx = [l, y0, r, y1]
     anim = d.get('anim') or {'idle': [0, 2], 'walk': [2, 6], 'jump': [8, 1], 'fall': [9, 1], 'hit': [10, 1], 'act': [11, 1]}
-    head = json.dumps({'fr': dict(anim, w=fw, h=fh, c=cols, b=[round(v, 1) for v in bx]), 'j': d.get('j')}, separators=(',', ':')).encode()
+    head = json.dumps({'fr': dict(anim, w=fw, h=fh, c=cols, b=[round(v, 1) for v in bx]), 'j': d.get('j'), **({'rig': d['rig']} if d.get('rig') else {})}, separators=(',', ':')).encode()
     t = Image.open(io.BytesIO(base64.b64decode(d['thumb']))).convert('RGBA'); t.thumbnail((TH, TH), Image.LANCZOS); atlas.paste(t, ((i % COLS) * TH + (TH - t.width) // 2, (i // COLS) * TH + (TH - t.height) // 2))
     if n == per: (out / f'toys-{fi}.bin').write_bytes(buf); buf = b''; n = 0; fi += 1
     name = d.get('n') or k[0].upper() + k[1:]; row = [k, name, of[k], d.get('kind') or '', d.get('sew') or '', fi, len(buf), len(head), len(sheet), len(mesh), round(d.get('tall') or 1.6, 2), round((bx[2] - bx[0]) / H, 3)]
