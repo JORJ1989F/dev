@@ -1,28 +1,4 @@
 /* =====================================================================
-   WEATHER: stateless particles drawn over the whole 3840 x 2160 view.
-   ===================================================================== */
-function drawWeather(c, kind, t, camX, camY) {
-  if (!kind || kind === 'none') return;
-  const wrap = (v, m) => ((v % m) + m) % m;
-  if (kind === 'rain') {
-    c.strokeStyle = 'rgba(200,225,255,.45)'; c.lineWidth = 4; c.beginPath();
-    for (let i = 0; i < 150; i++) { const x = wrap(hash(i, 201) * VW - camX * 0.6 - t * 500, VW + 200) - 100, y = wrap(hash(i, 202) * VH + t * (2600 + hash(i, 203) * 900), VH + 200) - 100; c.moveTo(x, y); c.lineTo(x - 26, y + 110); }
-    c.stroke(); return;
-  }
-  const n = kind === 'fireflies' ? 46 : kind === 'dust' ? 60 : 90;
-  for (let i = 0; i < n; i++) {
-    const r1 = hash(i, 211), r2 = hash(i, 212), r3 = hash(i, 213);
-    let x, y;
-    if (kind === 'snow') { x = wrap(r1 * VW + Math.sin(t * 0.8 + i) * 80 - camX * 0.5, VW); y = wrap(r2 * VH + t * (150 + r3 * 220), VH); const s = 6 + r3 * 10; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x, y, s, s); }
-    else if (kind === 'leaves' || kind === 'petals') { x = wrap(r1 * VW + Math.sin(t * 0.9 + i) * 160 - camX * 0.5 - t * 90, VW); y = wrap(r2 * VH + t * (130 + r3 * 160), VH); c.save(); c.translate(x, y); c.rotate(t * (1 + r3 * 2) + i); c.fillStyle = kind === 'petals' ? (i % 2 ? '#ffc2d4' : '#ffe3ec') : ['#e8792f', '#d9a02f', '#b84f24'][i % 3]; c.beginPath(); c.ellipse(0, 0, 16, 8, 0, 0, TAU); c.fill(); c.restore(); }
-    else if (kind === 'embers') { x = wrap(r1 * VW + Math.sin(t * 1.3 + i) * 70 - camX * 0.4, VW); y = VH - wrap(r2 * VH + t * (220 + r3 * 260), VH); const a = 0.4 + Math.sin(t * 5 + i) * 0.4; c.fillStyle = alpha(i % 3 ? '#ffb13b' : '#ff5a1f', Math.max(0.1, a)); const s = 5 + r3 * 9; c.fillRect(x, y, s, s); }
-    else if (kind === 'fireflies') { x = wrap(r1 * VW + Math.sin(t * 0.5 + i * 2) * 220 - camX * 0.3, VW); y = 300 + r2 * (VH - 500) + Math.cos(t * 0.7 + i) * 120; const a = 0.5 + Math.sin(t * 2.4 + i * 3) * 0.5; c.fillStyle = alpha('#eaff8a', 0.2 * a); c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fill(); c.fillStyle = alpha('#f6ffc4', a); c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); }
-    else if (kind === 'bubbles') { x = wrap(r1 * VW + Math.sin(t + i) * 40 - camX * 0.4, VW); y = VH - wrap(r2 * VH + t * (120 + r3 * 200), VH); c.strokeStyle = 'rgba(220,245,255,.5)'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 8 + r3 * 18, 0, TAU); c.stroke(); }
-    else if (kind === 'dust') { x = wrap(r1 * VW + Math.sin(t * 0.3 + i) * 200 - camX * 0.2, VW); y = wrap(r2 * VH + Math.cos(t * 0.25 + i) * 160, VH); c.fillStyle = alpha('#fff3d0', 0.12 + r3 * 0.2); const s = 5 + r3 * 8; c.fillRect(x, y, s, s); }
-  }
-}
-
-/* =====================================================================
    THE GAME. host = element to fill. opts.standalone shows a title screen.
    ===================================================================== */
 const LIGHTS = { 'sc-torch': 2, 'sc-lamp': 2, 'sc-campfire': 2, 'lv-lava': 1, 'lv-portal': 1, 'sc-neon': 1, 'sc-pumpkin': 1, 't-lavarock': 1, 'mc-laser': 1, 'sc-crystal': 1, 'sc-terminal': 1, 'sc-lighthouse': 2, 'mc-tele': 1 };
@@ -85,7 +61,7 @@ function createGame(host, projectIn, opts) {
   }
 
   /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
-  let is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
+  let wx3 = null, is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
   const share3 = () => { const P = g3 && g3.pl; return P && P.maxHp > 0 && P.hp != null ? clamp(P.hp / P.maxHp, 0, 1) : 1; };
   function load3() {                                 // the first 3D level waits for the engine; later ones start at once
     is3 = true; ents = []; index(); player = null; side = true; RU = {}; zoom = 1; coinsTotal = coinsGot = keys = hits = 0; keyBag = {}; parts = []; pops = []; shots = []; ebul = []; bombs = []; ending = 0; shake = freeze = 0; tLevel = levelTime = timeLeft = 0; jumpTo = -1; score0 = score; acc = 0; msg3 = '';
@@ -101,7 +77,7 @@ function createGame(host, projectIn, opts) {
     const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
     if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
   }
-  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
+  function leave3() { is3 = false; if (wx3) { wx3.done(); wx3 = null; } if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
   function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
   function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
   function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
@@ -111,6 +87,7 @@ function createGame(host, projectIn, opts) {
   }
   function frame3(dt) {
     if (!g3) return; if (state === 'play') { if (cheat.slow) dt *= 0.35; g3.tick(dt); if (cheat.god && g3 && g3.pl && g3.pl.maxHp) g3.pl.hp = g3.pl.maxHp; } else st3.world.tick(dt, g3.pl ? g3.pl.p : { x: 0, y: 0, z: 0 });
+    if (g3 && box3) { if (settings.effects && scene.weather !== 'none') { if (!wx3) wx3 = weather3(box3, st3.world); wx3.draw(scene.weather, scene.wx, tGame, st3.cv.style.filter); } else if (wx3) wx3.hide(); }
     if (g3) { st3.screen.render(dt); st3.screen.pace(dt * 1000); }
   }
 
@@ -1238,6 +1215,7 @@ function createGame(host, projectIn, opts) {
     c.setTransform(bw / VW, 0, 0, bh / VH, 0, 0);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     drawBackdrop(c, scene, camX, camY, tGame);
+    if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY, scene.wx, 'back');
     let sx = 0, sy = 0;
     if (shake > 0) { sx = (Math.random() - 0.5) * 36 * (shake / 0.22); sy = (Math.random() - 0.5) * 36 * (shake / 0.22); }
     const cx = camX + vw / 2, cy = camY + vh / 2, m0 = 460;
@@ -1293,7 +1271,7 @@ function createGame(host, projectIn, opts) {
     if (cheat.boxes) { c.lineWidth = 4; for (const e of ents) { if (!e.alive || e.role === 'none') continue; c.strokeStyle = e === player ? '#ffffff' : e.role === 'enemy' || e.role === 'hazard' ? '#ff5a4d' : blocks(e) && solids.indexOf(e) >= 0 ? '#57c27a' : '#f2b233'; c.strokeRect(e.x - e.hw, e.y + e.hoy - e.hh, e.hw * 2, e.hh * 2); } }
     if (!scene.filter) drawSigns();
     c.restore();
-    if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY);
+    if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY, scene.wx, 'front');
     if (isDark()) {                                // darkness with holes cut by every light
       if (!maskCv) { maskCv = document.createElement('canvas'); maskCv.width = 480; maskCv.height = 270; }
       const m = maskCv.getContext('2d'), k = 480 / VW * zoom;
@@ -1629,6 +1607,7 @@ function createGame(host, projectIn, opts) {
       return api;
     },
     destroy: function () {
+      if (wx3) { wx3.done(); wx3 = null; }
       destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);

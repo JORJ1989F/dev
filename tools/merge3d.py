@@ -165,7 +165,9 @@ cls = lambda t: set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'\{[^}]*\}', '{}',
 shell = (pathlib.Path(__file__).parent.parent / 'src/head.html').read_text(); shell = shell[shell.index('<style>'):shell.index('</style>')]
 both = sorted(cls(shell) & cls(css)); print('classes both halves use:', ' '.join(both))
 theme = (pathlib.Path(__file__).parent / 'theme3d.css').read_text()
-sub(E, "H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass", "H('Filter'), G.shell.filterBox(), H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass")
+sub(E, "H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass", "H('Weather'), G.shell.weatherBox(), H('Filter'), G.shell.filterBox(), H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass")
+# the engine's own few falling things sit in the world itself; the 124 weather effects are drawn over the picture
+sub(E, "pick('Weather', w.weather || 'none'", "pick('Falling in the world', w.weather || 'none'")
 # zoom: closer or further away, set for the level, and by the player where the level lets them
 sub('rt-game.js', "tz = P.p.z, d = s.dist;", "tz = P.p.z, zm = (s.zoom || 1) * (this.uz || 1), d = s.dist / zm; if (s.camera === 'first') c.fov = Math.min(120, s.fov / zm);")
 sub('godot.js', "camera_distance: n4(g.dist),", "camera_distance: n4(g.dist / (g.zoom || 1)),")

@@ -251,6 +251,7 @@ function draw() {
     c.save(); c.translate(i * VW, j * VH); c.beginPath(); c.rect(0, 0, VW + 1, VH + 1); c.clip();
     G.drawBackdrop(c, s, i * VW, j * VH, et, true); c.restore();
   }
+  wxBack(c, s);
   c.restore();
   if (snap && grid * z >= 5) {
     c.beginPath();
@@ -634,7 +635,6 @@ function refreshLevels() {
     field('lv-music', 'Music', refSel('lv-music', s.music, 'song', function (v) { set('music', v); })),
     field('lv-amb', 'Ambience', refSel('lv-amb', s.amb || 'none', 'amb', function (v) { set('amb', v); })),
     [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
-    field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
     [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
     field('lv-time', 'Time limit', h('span', { class: 'two' }, numIn('lv-time', s.timeLimit || 0, function (v) { set('timeLimit', Math.round(v)); }, { min: 0, max: 3600, step: 5 }), h('span', { class: 'note', text: 's, 0 = none' }))),
     s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),

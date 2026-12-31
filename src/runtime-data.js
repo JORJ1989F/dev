@@ -59,7 +59,7 @@ function normObject(o, assets) {
 function norm3(s) {
   const o = { id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(), kind: '3d', name: String(s.name || 'Level').slice(0, 60), w: VW, h: VH, bg: 'night', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', mus: {}, amb: 'none', ambVol: 0.5, weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, rules: {}, objects: [] };
   if (typeof s.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.pic) && s.pic.length < 60000) o.pic = s.pic;
-  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter);
+  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter); if (WEATHER[s.weather]) o.weather = s.weather; o.wx = normWx(s.wx);
   return o;
 }
 function normProject(p) {
@@ -92,7 +92,7 @@ function normProject(p) {
       bgTop: HEX.test(s.bgTop) ? s.bgTop : '#20232a', bgBottom: HEX.test(s.bgBottom) ? s.bgBottom : '#3a3f4a',
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
-      weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
+      weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
       timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
@@ -106,7 +106,7 @@ function normProject(p) {
 /* =====================================================================
    SOUND: every effect and tune is made with the Web Audio API, no files.
    ===================================================================== */
-const WEATHER = { none: 'Clear', rain: 'Rain', snow: 'Snow', leaves: 'Falling leaves', petals: 'Petals', embers: 'Embers', fireflies: 'Fireflies', bubbles: 'Bubbles', dust: 'Dust motes' };
+const WEATHER = { none: 'Clear' };                     // filled in runtime-data5.js
 const SONGS = {
   none: { name: 'No music' },
   hop: { name: 'Hop along', bpm: 124, lead: 'square', bass: 'triangle', every: 2, up: 12, drums: 1, chords: [[36, 64, 67, 72], [43, 62, 67, 71], [45, 64, 69, 72], [41, 65, 69, 72]] },
@@ -184,7 +184,7 @@ const GAME_HTML =
 
 function injectCSS() {
   if (document.getElementById('gds-game-css')) return;
-  const st = document.createElement('style'); st.id = 'gds-game-css'; st.textContent = GAME_CSS + FILTER_CSS;
+  const st = document.createElement('style'); st.id = 'gds-game-css'; st.textContent = GAME_CSS + FILTER_CSS + WX_CSS;
   document.head.appendChild(st);
 }
 

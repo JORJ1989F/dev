@@ -17,6 +17,9 @@ var had := {}
 var result := {}                 ## How the last 3D level ended.
 var filters := []                ## The filter of every level, or null.
 var free := []                   ## Whether the player may zoom, for every level.
+var weathers := []               ## The weather over every 3D level, or null.
+var effects := {}
+var behind: MeshInstance3D
 var near := 0.0                  ## The camera distance the level started with.
 
 
@@ -45,6 +48,8 @@ func go(ix: int, two: Node) -> bool:
 		return false
 	filters = two.data.get("filters", [])
 	free = two.data.get("free", [])
+	weathers = two.data.get("weathers", [])
+	effects = two.data.get("weather", {})
 	var d: Dictionary = worlds[str(ix)]
 	at = ix
 	score = two.score
@@ -53,6 +58,7 @@ func go(ix: int, two: Node) -> bool:
 	had = bag.duplicate() if d.from != "" and d.from == bag_from else {}
 	bag_from = d.from
 	Game.carried = {"items": had.duplicate(), "score": score, "health": 0, "ammo": 0}
+	two.process_mode = Node.PROCESS_MODE_DISABLED
 	suit(true)
 	get_tree().change_scene_to_file.call_deferred(d.scene)
 	return true
@@ -63,6 +69,8 @@ func begun() -> void:
 	if at < 0:
 		return
 	near = Game.main.camera_distance
+	if at < weathers.size() and weathers[at] != null:
+		weather(weathers[at])
 	if at < filters.size() and filters[at] != null:
 		var layer := CanvasLayer.new()
 		layer.layer = 0
@@ -75,6 +83,64 @@ func begun() -> void:
 	if p and "health" in p and "max_health" in p and hearts < full:
 		p.health = maxi(1, roundi(float(p.max_health) * hearts / full))
 	Game.say(Game.main.title + ". " + Game._help(), 6.0)
+
+
+## Weather over a 3D level: one sheet in front, and one far behind the world for rainbows, lightning and stars.
+func weather(w: Dictionary) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not effects.get("w", {}).has(w.id):
+		return
+	var front := CanvasLayer.new()
+	front.layer = -1
+	Game.main.add_child(front)
+	front.add_child(sheet(w, cam, false))
+	if not effects.w[w.id].L.any(func(l): return l.get("back", 0) != 0):
+		return
+	var room := SubViewport.new()
+	room.size = Vector2i(1280, 720)
+	room.transparent_bg = true
+	room.disable_3d = true
+	room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	Game.main.add_child(room)
+	room.add_child(sheet(w, cam, true))
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.disable_fog = true
+	look.disable_receive_shadows = true
+	look.albedo_texture = room.get_texture()
+	look.render_priority = -100
+	var far := MeshInstance3D.new()
+	far.mesh = QuadMesh.new()
+	far.material_override = look
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.extra_cull_margin = 9999.0
+	Game.main.add_child(far)
+	behind = far
+
+
+func sheet(w: Dictionary, cam: Camera3D, back: bool) -> Control:
+	var s := Control.new()
+	s.set_script(load("res://scripts/weather.gd"))
+	s.back = back
+	s.camera = cam
+	s.data = effects
+	s.id = w.id
+	s.own = w.wx
+	return s
+
+
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d() if is_instance_valid(behind) else null
+	if cam == null:
+		return
+	var d := cam.far * 0.9
+	var room := cam.get_viewport().get_visible_rect().size
+	var wide := maxf(1.5, room.x / room.y * 0.85) * 2.0 * d * tan(deg_to_rad(cam.fov) / 2.0)
+	var way := -cam.global_basis.z
+	way.y = 0.0
+	way = way.normalized()
+	behind.global_transform = Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis.from_scale(Vector3(wide, wide * 9.0 / 16.0, 1)), cam.global_position + way * d + Vector3.UP * wide * 9.0 / 16.0 * 0.43)
 
 
 ## The player's own zoom in a 3D level, where the level lets them: the wheel, plus and minus, 0 to go back.

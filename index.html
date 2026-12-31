@@ -195,6 +195,7 @@ body.nofilm #film,body.playing #film{display:none}
 #modeBtn{border:1px solid var(--line);height:26px;max-width:230px;overflow:hidden}#modeBtn>span:last-child{overflow:hidden;text-overflow:ellipsis}#modeBtn .mk{font:700 10px/1 var(--f-num);background:var(--amber);color:#16130a;padding:3px 4px}
 .kinds .card[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}.kindsdlg .gal{max-height:min(46vh,480px)}
 .kindinfo{border:1px solid var(--line);background:#1b1c1f;padding:12px;display:flex;flex-direction:column;gap:10px}.kindinfo b{font-size:17px}.kindinfo p{margin:4px 0 0}.kindinfo .row{flex-wrap:wrap}.kindinfo .row .wide{height:auto;min-height:34px;flex:1 1 170px}
+#wxStage{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wxbox select{flex:1;min-width:0}.wxs{margin:6px 0}.wxtop{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.wxtop input{height:34px}.wxwin{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}.wxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;max-height:min(58vh,620px);overflow:auto;align-content:start;grid-auto-rows:max-content;padding:2px}.wxgrid canvas{width:100%;display:block}.wxside{display:flex;flex-direction:column;gap:6px;min-width:0}.wxside h3{margin:0}@media (max-width:760px){.wxwin{grid-template-columns:1fr}.wxgrid{max-height:44vh}}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:4px;margin-bottom:8px}.ftile{padding:0;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:600 11px/1.15 var(--f-ui);display:flex;flex-direction:column;cursor:pointer;min-height:0;text-align:center}.ftile canvas{width:100%;aspect-ratio:16/9;display:block}.ftile span{padding:4px 2px 5px}.ftile:hover{border-color:var(--dim)}.ftile[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber);color:var(--amber)}
 .fsl{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px;min-height:28px}.fsl span{color:var(--dim)}.fsl b{font:600 12px/1 var(--f-num);text-align:right}.fsl input[type=range]{width:100%;accent-color:var(--amber)}.fsl input[type=color]{width:44px;height:24px;padding:0;border:1px solid var(--line);background:none}
 .chgs{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);background:#141517;padding:8px 10px}.chg{font:400 12.5px/1.7 var(--f-num);white-space:nowrap;border-left:3px solid var(--amber);padding-left:8px;margin:1px 0}.chg.n{border-color:var(--good)}.chg.g{border-color:var(--tally);text-decoration:line-through;color:var(--dim)}
@@ -3808,7 +3809,7 @@ function normObject(o, assets) {
 function norm3(s) {
   const o = { id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(), kind: '3d', name: String(s.name || 'Level').slice(0, 60), w: VW, h: VH, bg: 'night', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', mus: {}, amb: 'none', ambVol: 0.5, weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, rules: {}, objects: [] };
   if (typeof s.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.pic) && s.pic.length < 60000) o.pic = s.pic;
-  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter);
+  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter); if (WEATHER[s.weather]) o.weather = s.weather; o.wx = normWx(s.wx);
   return o;
 }
 function normProject(p) {
@@ -3841,7 +3842,7 @@ function normProject(p) {
       bgTop: HEX.test(s.bgTop) ? s.bgTop : '#20232a', bgBottom: HEX.test(s.bgBottom) ? s.bgBottom : '#3a3f4a',
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
-      weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
+      weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
       timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
@@ -3855,7 +3856,7 @@ function normProject(p) {
 /* =====================================================================
    SOUND: every effect and tune is made with the Web Audio API, no files.
    ===================================================================== */
-const WEATHER = { none: 'Clear', rain: 'Rain', snow: 'Snow', leaves: 'Falling leaves', petals: 'Petals', embers: 'Embers', fireflies: 'Fireflies', bubbles: 'Bubbles', dust: 'Dust motes' };
+const WEATHER = { none: 'Clear' };                     // filled in runtime-data5.js
 const SONGS = {
   none: { name: 'No music' },
   hop: { name: 'Hop along', bpm: 124, lead: 'square', bass: 'triangle', every: 2, up: 12, drums: 1, chords: [[36, 64, 67, 72], [43, 62, 67, 71], [45, 64, 69, 72], [41, 65, 69, 72]] },
@@ -3933,7 +3934,7 @@ const GAME_HTML =
 
 function injectCSS() {
   if (document.getElementById('gds-game-css')) return;
-  const st = document.createElement('style'); st.id = 'gds-game-css'; st.textContent = GAME_CSS + FILTER_CSS;
+  const st = document.createElement('style'); st.id = 'gds-game-css'; st.textContent = GAME_CSS + FILTER_CSS + WX_CSS;
   document.head.appendChild(st);
 }
 
@@ -4487,29 +4488,326 @@ function filterCanvas(cv, f, x, y, w, hh, scale, flat) {
   c.restore();
 }
 /* =====================================================================
-   WEATHER: stateless particles drawn over the whole 3840 x 2160 view.
+   WEATHER: 100 effects for any level, 2D or 3D. Each one is a list of layers of numbers, so the page and Godot draw the same thing.
+   A layer: k shape or special, n how many, s [small, big], c colours, a [least, most] strength, v [across, down] in pixels a second,
+   w how much the wind moves it, sw [distance, speed] side to side, up [distance, speed] up and down, z how far it drifts with the camera,
+   r spin, fx/fy flapping, tw twinkle, y [top, bottom] part of the screen, g glow, len streak length, back: behind the pieces.
+   Produced by Jack Orville Rose Jr.
    ===================================================================== */
-function drawWeather(c, kind, t, camX, camY) {
-  if (!kind || kind === 'none') return;
-  const wrap = (v, m) => ((v % m) + m) % m;
-  if (kind === 'rain') {
-    c.strokeStyle = 'rgba(200,225,255,.45)'; c.lineWidth = 4; c.beginPath();
-    for (let i = 0; i < 150; i++) { const x = wrap(hash(i, 201) * VW - camX * 0.6 - t * 500, VW + 200) - 100, y = wrap(hash(i, 202) * VH + t * (2600 + hash(i, 203) * 900), VH + 200) - 100; c.moveTo(x, y); c.lineTo(x - 26, y + 110); }
-    c.stroke(); return;
-  }
-  const n = kind === 'fireflies' ? 46 : kind === 'dust' ? 60 : 90;
+const WXG = ['Rain', 'Storm and sky', 'Snow and ice', 'Wind and dust', 'Fog and cloud', 'Leaves and flowers', 'Fire and smoke', 'Glow and magic', 'Water', 'Party and fun', 'Spooky', 'Space and machines'];
+/* shapes as polygons in a box from -10 to 10. Colour: 0 its own, 1 darker, 2 lighter, or a colour of its own */
+const SHP = {
+  sq: [[0, [-10, -10, 10, -10, 10, 10, -10, 10]]],
+  leaf: [[0, [0, -10, 4, -6, 6, -1, 5, 5, 0, 10, -5, 5, -6, -1, -4, -6]], [1, [-0.6, -8, 0.6, -8, 0.6, 13, -0.6, 13]]],
+  maple: [[0, [0, -10, 2, -6, 5, -8, 5, -3, 10, -4, 8, 0, 10, 2, 4, 5, 4, 7, 1, 6, 0.7, 11, -0.7, 11, -1, 6, -4, 7, -4, 5, -10, 2, -8, 0, -10, -4, -5, -3, -5, -8, -2, -6]]],
+  petal: [[0, [0, -10, 5, -6, 7, 0, 5, 6, 1, 9, 0, 7, -1, 9, -5, 6, -7, 0, -5, -6]], [2, [0, -7, 2.4, -3, 2.4, 2, 0, 5, -2.4, 2, -2.4, -3]]],
+  heart: [[0, [0, 9, -9, -1, -9.6, -5, -7, -8, -3.6, -8.4, 0, -5, 3.6, -8.4, 7, -8, 9.6, -5, 9, -1]], [2, [-6.6, -4.4, -5.4, -6, -3.8, -6.2, -5, -3.4]]],
+  note: [[0, [-3, -9, 7, -10, 7, 5, 5, 5, 5, -6.4, -1, -5.6, -1, 7, -3, 7]], [0, [-8, 7, -6, 4.8, -2.4, 4.6, -1, 6.6, -2, 9, -5, 10, -7.6, 9]], [0, [0, 5, 2, 2.8, 5.6, 2.6, 7, 4.6, 6, 7, 3, 8, 0.4, 7]]],
+  star: [[0, [0, -10, 2.6, -3.4, 9.6, -3.1, 4, 1.4, 6, 8.2, 0, 4.2, -6, 8.2, -4, 1.4, -9.6, -3.1, -2.6, -3.4]]],
+  spark: [[0, [0, -10, 1.6, -1.6, 10, 0, 1.6, 1.6, 0, 10, -1.6, 1.6, -10, 0, -1.6, -1.6]]],
+  flake: [[0, [-0.8, -10, 0.8, -10, 0.8, -7.4, 3, -9, 3.8, -7.8, 0.8, -5.2, 0.8, -1.4, 4, -3.2, 5, -7, 6.4, -6.6, 5.6, -4, 8.2, -5.8, 9, -4.4, 6.4, -2.9, 9, -2.2, 8.6, -0.8, 4.8, -1.8, 1.6, 0, 4.8, 1.8, 8.6, 0.8, 9, 2.2, 6.4, 2.9, 9, 4.4, 8.2, 5.8, 5.6, 4, 6.4, 6.6, 5, 7, 4, 3.2, 0.8, 1.4, 0.8, 5.2, 3.8, 7.8, 3, 9, 0.8, 7.4, 0.8, 10, -0.8, 10, -0.8, 7.4, -3, 9, -3.8, 7.8, -0.8, 5.2, -0.8, 1.4, -4, 3.2, -5, 7, -6.4, 6.6, -5.6, 4, -8.2, 5.8, -9, 4.4, -6.4, 2.9, -9, 2.2, -8.6, 0.8, -4.8, 1.8, -1.6, 0, -4.8, -1.8, -8.6, -0.8, -9, -2.2, -6.4, -2.9, -9, -4.4, -8.2, -5.8, -5.6, -4, -6.4, -6.6, -5, -7, -4, -3.2, -0.8, -1.4, -0.8, -5.2, -3.8, -7.8, -3, -9, -0.8, -7.4]]],
+  feather: [[0, [0, -10, 3, -7, 4, -2, 3, 4, 0.6, 7, 0.4, 11, -0.4, 11, -0.6, 7, -3, 5, -2, 3, -4, 2, -3.6, -3, -2, -7]], [1, [-0.3, -7, 0.3, -7, 0.3, 7, -0.3, 7]]],
+  fish: [[0, [-10, 0, -6, -4, -1, -5.4, 4, -3, 7, 0, 4, 3, -1, 5.4, -6, 4]], [1, [5, 0, 10, -5, 9, 0, 10, 5]], [1, [-2, -5, 3, -8, 3, -3.4]], ['#ffffff', [-8, -1.6, -6.4, -2.6, -5, -1.6, -6.4, -0.4]], ['#1b1e26', [-7.4, -1.6, -6.6, -2.1, -6, -1.6, -6.6, -1]]],
+  bat: [[0, [0, -3, 1.4, -5, 2, -2.4, 5, -5, 10, -3, 8, -1.4, 7.6, 1.6, 5.6, 0.4, 4, 3, 2.4, 1.6, 0, 5, -2.4, 1.6, -4, 3, -5.6, 0.4, -7.6, 1.6, -8, -1.4, -10, -3, -5, -5, -2, -2.4, -1.4, -5]], ['#ffd34d', [0.5, -2, 1.3, -2.2, 1.1, -1.4]], ['#ffd34d', [-0.5, -2, -1.3, -2.2, -1.1, -1.4]]],
+  ghost: [[0, [0, -10, 5, -8, 7, -3, 7, 9, 4.6, 6.6, 2.4, 9.4, 0, 6.8, -2.4, 9.4, -4.6, 6.6, -7, 9, -7, -3, -5, -8]], ['#2a2d3a', [-3.6, -4, -2.4, -5.4, -1.2, -4, -1.2, -2, -2.4, -1, -3.6, -2]], ['#2a2d3a', [3.6, -4, 2.4, -5.4, 1.2, -4, 1.2, -2, 2.4, -1, 3.6, -2]]],
+  coin: [[1, [0, -10, 5, -8.7, 8.7, -5, 10, 0, 8.7, 5, 5, 8.7, 0, 10, -5, 8.7, -8.7, 5, -10, 0, -8.7, -5, -5, -8.7]], [0, [0, -8, 4, -7, 7, -4, 8, 0, 7, 4, 4, 7, 0, 8, -4, 7, -7, 4, -8, 0, -7, -4, -4, -7]], [2, [-1.6, -5, 1.6, -5, 1.6, 5, -1.6, 5]]],
+  gift: [[0, [-8, -4, 8, -4, 8, 9, -8, 9]], [1, [-9, -6.6, 9, -6.6, 9, -3, -9, -3]], ['#ffe27a', [-1.4, -6.6, 1.4, -6.6, 1.4, 9, -1.4, 9]], ['#ffe27a', [0, -6.6, -6, -10, -7, -6.6]], ['#ffe27a', [0, -6.6, 6, -10, 7, -6.6]]],
+  balloon: [[0, [0, -10, 4.4, -8.6, 6.6, -4.6, 5.6, 0, 1, 4.4, 1.8, 6, -1.8, 6, -1, 4.4, -5.6, 0, -6.6, -4.6, -4.4, -8.6]], [2, [-3.6, -5.4, -2.4, -7.4, -1.2, -7.4, -2.4, -4.6]], ['#dfe3ea', [-0.2, 6, 0.2, 6, 0.8, 12, 0.2, 18, -0.2, 18, 0.3, 12]]],
+  lantern: [[0, [-5, -9, 5, -9, 7, -2, 5, 7, -5, 7, -7, -2]], [2, [-2.4, -4, 2.4, -4, 3, 1, 2, 6, -2, 6, -3, 1]], [1, [-4, 7, 4, 7, 4, 8.6, -4, 8.6]]],
+  butterfly: [[0, [0, -2, 4, -8, 9, -8, 9.6, -3, 5, 0.6, 8, 4, 6, 8, 2, 7, 0, 2, -2, 7, -6, 8, -8, 4, -5, 0.6, -9.6, -3, -9, -8, -4, -8]], [2, [4.4, -6, 7.4, -6, 7, -3.6, 4.4, -2.8]], [2, [-4.4, -6, -7.4, -6, -7, -3.6, -4.4, -2.8]], ['#2b2632', [-0.7, -4, 0.7, -4, 0.7, 6, -0.7, 6]]],
+  candy: [[1, [-5, 0, -10, -4, -9, 0, -10, 4]], [1, [5, 0, 10, -4, 9, 0, 10, 4]], [0, [0, -5.4, 4, -4, 5.6, 0, 4, 4, 0, 5.4, -4, 4, -5.6, 0, -4, -4]], ['#ffffff', [-1, -5.2, 1.6, -5.2, -0.6, 5.2, -3, 4.6]]],
+  clover: [[0, [0, 0, -6, -2, -8, -6, -5, -9, -1.4, -8, 0, -5, 1.4, -8, 5, -9, 8, -6, 6, -2]], [0, [0, 0, 6, 0, 9, 3, 7, 6.6, 3, 6.4, 0.8, 4, 1, 10, -1, 10, -0.8, 4, -3, 6.4, -7, 6.6, -9, 3, -6, 0]], [1, [-0.4, -5, 0.4, -5, 0.4, 3, -0.4, 3]]],
+  daisy: [[0, [0, -3, 2, -9, 4.6, -8, 2.6, -2.4, 8, -5, 9.4, -2.4, 3.2, 0, 9.4, 2.4, 8, 5, 2.6, 2.4, 4.6, 8, 2, 9, 0, 3, -2, 9, -4.6, 8, -2.6, 2.4, -8, 5, -9.4, 2.4, -3.2, 0, -9.4, -2.4, -8, -5, -2.6, -2.4, -4.6, -8, -2, -9]], ['#ffc933', [0, -3.4, 2.4, -2.4, 3.4, 0, 2.4, 2.4, 0, 3.4, -2.4, 2.4, -3.4, 0, -2.4, -2.4]]],
+  needle: [[0, [-0.6, -10, 0.6, -10, 0.9, 10, -0.9, 10]]],
+  seed: [['#ffffff', [0, -10, 1, -4, 6, -8.6, 2.4, -3, 9, -3, 2, -1.4, 0.4, 0, 0.3, 8, -0.3, 8, -0.4, 0, -2, -1.4, -9, -3, -2.4, -3, -6, -8.6, -1, -4]], [0, [0, 6, 1.2, 8.6, 0, 11, -1.2, 8.6]]],
+  plane: [[0, [-10, 0, 10, -5, 2, 3]], [1, [-10, 0, 2, 3, 0, 7]], [2, [-10, 0, 10, -5, 4, 0.4]]],
+  bone: [[0, [-6, -1.4, 6, -1.4, 7, -4, 9.6, -3.6, 9.6, -1, 8.8, 0, 9.6, 1, 9.6, 3.6, 7, 4, 6, 1.4, -6, 1.4, -7, 4, -9.6, 3.6, -9.6, 1, -8.8, 0, -9.6, -1, -9.6, -3.6, -7, -4]]],
+  spider: [['#cfd6e4', [-0.15, -90, 0.15, -90, 0.15, -4, -0.15, -4]], [0, [0, -5, 3, -4, 4.6, 0, 3, 4, 0, 5, -3, 4, -4.6, 0, -3, -4]], [0, [3, -2, 8, -6, 10, -1, 9.4, -0.8, 7.6, -4.6, 3.4, -0.6]], [0, [3.4, 0.4, 8, -1, 9.4, 4, 8.8, 4.2, 7.4, 0.4, 3.4, 1.8]], [0, [2.6, 2.4, 6, 3, 7, 8, 6.4, 8, 5, 4.2, 2, 3.8]], [0, [-3, -2, -8, -6, -10, -1, -9.4, -0.8, -7.6, -4.6, -3.4, -0.6]], [0, [-3.4, 0.4, -8, -1, -9.4, 4, -8.8, 4.2, -7.4, 0.4, -3.4, 1.8]], [0, [-2.6, 2.4, -6, 3, -7, 8, -6.4, 8, -5, 4.2, -2, 3.8]], ['#ff5a4d', [-1.8, 1.6, -0.8, 1, -0.8, 2.4]], ['#ff5a4d', [1.8, 1.6, 0.8, 1, 0.8, 2.4]]],
+  eye: [[0, [-10, 0, -5, -4.4, 0, -5.6, 5, -4.4, 10, 0, 5, 4.4, 0, 5.6, -5, 4.4]], ['#14161d', [0, -5, 1.6, -2.4, 1.6, 2.4, 0, 5, -1.6, 2.4, -1.6, -2.4]]],
+  duck: [[0, [-9, -1, -6, 1, -1, 0, 0, -3, 0, -7, 3, -9.4, 6.4, -8, 7, -5, 5.6, -2, 8, 1, 7, 6, 3, 8.6, -4, 8.6, -8, 5]], ['#ff8a2a', [6.6, -6.6, 10, -5.4, 6.8, -4]], ['#1b1e26', [4, -7.2, 5, -7.6, 5.2, -6.4, 4.2, -6.2]], [1, [-4, 2, 2, 2.4, 0, 6, -4, 5.4]]],
+  frog: [[0, [-6, -4, -5.6, -8, -2.6, -8.4, -1.4, -5.8, 1.4, -5.8, 2.6, -8.4, 5.6, -8, 6, -4, 8, 0, 6, 4, 9, 8, 4, 7.6, 0, 6, -4, 7.6, -9, 8, -6, 4, -8, 0]], ['#ffffff', [-5, -5.4, -4, -7.2, -2.8, -5.4]], ['#ffffff', [5, -5.4, 4, -7.2, 2.8, -5.4]], [1, [-4, -1, 0, 0.6, 4, -1, 0, 1.6]]],
+  crystal: [[0, [0, -10, 4.6, -4, 3.4, 8, 0, 10, -3.4, 8, -4.6, -4]], [2, [0, -10, 1, -3, 0, 10, -3.4, 8, -4.6, -4]]],
+  rune1: [[0, [-5, -10, -3, -10, -3, 10, -5, 10]], [0, [-3, -10, 6, -4, -3, 2, -3, -0.6, 2, -4, -3, -7.4]], [0, [-3, 1, 6, 10, 3.4, 10, -3, 3.8]]],
+  rune2: [[0, [-1, -10, 1, -10, 1, 10, -1, 10]], [0, [-1, -10, -8, -3, -6.4, -2, 0, -7.6, 6.4, -2, 8, -3, 1, -10]], [0, [-6, 5, 6, -0.6, 6, 1.8, -6, 7.4]]],
+  rune3: [[0, [0, -10, 8, 0, 0, 10, -8, 0, -5.4, 0, 0, 6.6, 5.4, 0, 0, -6.6]], [0, [-1.8, 0, 0, -2, 1.8, 0, 0, 2]]],
+  jelly: [[0, [-8, 0, -7, -5, -4, -8.6, 0, -10, 4, -8.6, 7, -5, 8, 0, 5, -1.4, 2.6, 0.4, 0, -1.2, -2.6, 0.4, -5, -1.4]], [2, [-5, -4, -3, -7, -1, -7.6, -2.6, -3.6]], [1, [-5, -0.8, -4, -0.8, -4.6, 5, -3.8, 11, -5.2, 6]], [1, [-1, -0.8, 0, -0.8, 0.6, 6, -0.4, 13, -0.6, 6]], [1, [4, -0.8, 5, -0.8, 5.2, 5, 4, 10, 4.2, 5]]],
+  rock: [[0, [-7, -6, 0, -9.6, 7, -6, 10, 1, 6, 8, -2, 9.4, -9, 4]], [2, [-7, -6, 0, -9.6, 2, -4, -4, -1]], [1, [6, 8, -2, 9.4, 1, 4, 10, 1]]],
+  weed: [[0, [0, -10, 3, -7, 7, -7.6, 6, -4, 10, -1, 7, 1, 9, 5, 5, 5, 4, 9.6, 0, 7, -4, 9.6, -5, 5, -9, 5, -7, 1, -10, -1, -6, -4, -7, -7.6, -3, -7]], [1, [-6, -1, 0, -6, 6, 0, 4, 1, 0, -4, -5, 0.6]], [1, [-5, 3, 0, 0, 5, 3.4, 4, 4.6, 0, 1.6, -4, 4.6]]],
+  ribbon: [[0, [-10, -2, -6, -5, -2, -2, 2, 1, 6, -2, 10, -5, 10, -1, 6, 2, 2, 5, -2, 2, -6, -1, -10, 2]]],
+  corn: [[0, [-3, -9, 1, -9.6, 3, -7, 7, -7, 9, -3, 7, 0, 9.4, 4, 6, 8, 2, 7, -1, 9.6, -5, 8, -5, 4, -9.4, 2, -8.6, -3, -5, -4]], [1, [-2, -2, 2, -3, 3, 1, 0, 3]]],
+  skull: [[0, [0, -10, 5.4, -8.6, 8, -4, 7.6, 1, 5, 3.6, 5, 8.6, -5, 8.6, -5, 3.6, -7.6, 1, -8, -4, -5.4, -8.6]], ['#1b1e26', [-5, -3, -3, -5, -1, -3, -1.4, 0, -4, 0.6]], ['#1b1e26', [5, -3, 3, -5, 1, -3, 1.4, 0, 4, 0.6]], ['#1b1e26', [0, 1, 1, 3, -1, 3]]],
+  paper: [[0, [-7, -9, 6, -9.6, 7.4, 8, 3, 9.6, -2, 8, -7.6, 9.4]], ['#ff7a1f', [7.4, 8, 3, 9.6, -2, 8, -7.6, 9.4, -7.4, 7, -2, 5.8, 3, 7.2, 7.2, 5.6]], [1, [-4, -5, 3.6, -5.4, 3.6, -4.4, -4, -4]], [1, [-4, -1, 3.6, -1.4, 3.6, -0.4, -4, 0]]],
+  junk: [[0, [-9, -4, -2, -8, 3, -4, 9, -5, 6, 1, 8, 6, 0, 4, -4, 8, -6, 2]], [2, [-2, -8, 3, -4, -1, 0, -5, -3]]],
+  one: [[0, [-2, -9, 1.6, -10, 1.6, 8, 4, 8, 4, 10, -4, 10, -4, 8, -1.2, 8, -1.2, -6.4, -4, -5.6, -4, -8]]],
+  zero: [[0, [-6, -10, 6, -10, 6, 10, 3.4, 10, 3.4, -7.4, -3.4, -7.4, -3.4, 7.4, 3.4, 7.4, 3.4, 10, -6, 10]]],
+  kelp: [[0, [0, -10, 3, -6, 1.4, -2, 4, 2, 1.6, 6, 3, 10, -1, 10, -2, 6, 0, 2, -3, -2, -0.6, -6]]],
+  shard: [[0, [0, -10, 3, 2, 0, 10, -2.6, 1]], [2, [0, -10, 0.6, 2, 0, 10, -2.6, 1]]],
+  puff: [[0, [9.6, 0.8, 9.4, 2.2, 8.7, 3.3, 7.4, 4.2, 5.5, 4.3, 3.8, 4.1, 3.3, 4.4, 2.8, 4.4, 2.2, 4.4, 1.5, 4.4, 0.8, 4.4, 0.0, 4.4, -0.8, 4.4, -1.5, 4.4, -2.2, 4.4, -2.8, 4.4, -3.3, 4.4, -4.5, 4.4, -6.1, 4.4, -7.4, 4.2, -8.4, 3.3, -8.9, 2.1, -9.0, 0.8, -8.6, -0.4, -7.8, -1.5, -6.8, -2.3, -6.6, -3.5, -6.2, -4.5, -5.4, -5.5, -4.5, -6.2, -3.4, -6.6, -2.2, -6.8, -1.1, -6.7, -0.0, -7.0, 1.2, -7.5, 2.5, -7.7, 3.8, -7.5, 5.0, -7.0, 6.1, -6.2, 6.9, -5.2, 7.4, -3.9, 7.5, -2.6, 8.3, -1.6, 9.2, -0.5]]]
+};
+const WX = {
+  /* ---- rain ---- */
+  rain: { n: 'Rain', g: 0, amb: 'rain', L: [{ k: 'tint', c: ['#5a7088', '#7a8ea2'], a: [0.2, 0.08] }, { k: 'line', n: 260, s: [4, 7], c: ['#d6e8ff'], a: [0.4, 0.75], v: [-500, 2900], len: 150, z: 0.6 }, { k: 'splash', n: 26, s: [14, 34], c: ['#dcecff'], a: [0.25, 0.5] }] },
+  drizzle: { n: 'Drizzle', g: 0, amb: 'rain', L: [{ k: 'line', n: 220, s: [3, 5], c: ['#dcebfc'], a: [0.35, 0.6], v: [-120, 1300], len: 60, z: 0.6 }, { k: 'tint', c: ['#8fa3b8', '#8fa3b8'], a: [0.12, 0.06] }] },
+  downpour: { n: 'Downpour', g: 0, amb: 'storm', L: [{ k: 'tint', c: ['#1c2a3c', '#2c3c50'], a: [0.34, 0.16] }, { k: 'line', n: 380, s: [5, 8], c: ['#cfe2f8'], a: [0.45, 0.75], v: [-700, 3900], len: 210, z: 0.6 }, { k: 'line', n: 140, s: [3, 4], c: ['#9fb8d6'], a: [0.2, 0.35], v: [-560, 3000], len: 130, z: 0.3 }, { k: 'splash', n: 60, s: [18, 46], c: ['#dcecff'], a: [0.3, 0.6] }] },
+  sunshower: { n: 'Sun shower', g: 0, amb: 'rain', L: [{ k: 'bow', a: [0.4, 0.4], back: 1 }, { k: 'rays', n: 5, c: ['#fff0bf'], a: [0.08, 0.16] }, { k: 'line', n: 180, s: [4, 6], c: ['#f4fbff'], a: [0.5, 0.85], v: [-260, 2300], len: 110, z: 0.6 }] },
+  rainmist: { n: 'Rain and mist', g: 0, amb: 'rain', L: [{ k: 'soft', n: 12, s: [700, 1300], c: ['#c9d6e2'], a: [0.12, 0.24], v: [-60, 0], y: [0.45, 1.05], sy: 0.4, z: 0.5 }, { k: 'line', n: 200, s: [4, 6], c: ['#e4eefa'], a: [0.35, 0.6], v: [-200, 2100], len: 100, z: 0.6 }] },
+  nightrain: { n: 'Night rain', g: 0, amb: 'rain', L: [{ k: 'tint', c: ['#050b1e', '#101a38'], a: [0.5, 0.34] }, { k: 'line', n: 240, s: [4, 6], c: ['#9fbcff', '#c9d9ff'], a: [0.4, 0.7], v: [-420, 2900], len: 130, z: 0.6 }] },
+  drivingrain: { n: 'Driving rain', g: 0, amb: 'storm', L: [{ k: 'line', n: 280, s: [4, 6], c: ['#deebfa'], a: [0.4, 0.7], v: [-2600, 2400], len: 190, z: 0.7 }, { k: 'gust', n: 14, s: [500, 1100], c: ['#e6effa'], a: [0.1, 0.24], v: [-2400, 240] }] },
+  monsoon: { n: 'Monsoon', g: 0, amb: 'storm', L: [{ k: 'tint', c: ['#163a34', '#1c4a3c'], a: [0.32, 0.2] }, { k: 'line', n: 320, s: [4, 7], c: ['#bfe0da'], a: [0.35, 0.6], v: [-300, 3700], len: 190, z: 0.6 }, { k: 'splash', n: 80, s: [20, 52], c: ['#d6f2ea'], a: [0.3, 0.6] }] },
+  acidrain: { n: 'Acid rain', g: 0, amb: 'rain', L: [{ k: 'tint', c: ['#2f4a12', '#4c6a12'], a: [0.26, 0.16] }, { k: 'line', n: 200, s: [4, 6], c: ['#b7ff4a', '#8ee02a'], a: [0.4, 0.75], v: [-200, 2500], len: 90, z: 0.6 }, { k: 'splash', n: 36, s: [14, 34], c: ['#c8ff6a'], a: [0.4, 0.8] }] },
+  goldrain: { n: 'Golden rain', g: 0, amb: 'rain', L: [{ k: 'line', n: 200, s: [6, 9], c: ['#ffcf4a', '#ffedb0'], a: [0.6, 1], v: [-160, 1700], len: 100, z: 0.6 }, { k: 'spark', n: 30, s: [10, 26], c: ['#fff3c4'], a: [0.2, 1], v: [0, 120], tw: 3, z: 0.4 }] },
+  neonrain: { n: 'Neon rain', g: 0, amb: 'city', L: [{ k: 'tint', c: ['#180838', '#2a0840'], a: [0.34, 0.2] }, { k: 'line', n: 220, s: [5, 8], c: ['#ff3df0', '#35e8ff', '#9a7bff'], a: [0.6, 1], v: [-340, 2700], len: 170, z: 0.6 }] },
+  windowrain: { n: 'Rain on the glass', g: 0, amb: 'rain', L: [{ k: 'line', n: 160, s: [4, 6], c: ['#d6e6f8'], a: [0.35, 0.6], v: [-300, 2500], len: 110, z: 0.6 }, { k: 'drop', n: 90, s: [16, 58], c: ['#e8f4ff'], a: [0.35, 0.7], v: [0, 26], z: 0 }] },
+  sleet: { n: 'Sleet', g: 0, amb: 'rain', L: [{ k: 'line', n: 170, s: [4, 6], c: ['#dfebf9'], a: [0.4, 0.65], v: [-600, 2500], len: 90, z: 0.6 }, { k: 'dot', n: 120, s: [9, 18], c: ['#ffffff'], a: [0.8, 1], v: [-440, 1500], z: 0.5 }] },
+  /* ---- storm and sky ---- */
+  thunder: { n: 'Thunderstorm', g: 1, amb: 'storm', L: [{ k: 'tint', c: ['#0d1428', '#232e48'], a: [0.46, 0.22] }, { k: 'bolt', every: 5.5, c: ['#eaf2ff'], a: [1, 1], back: 1 }, { k: 'line', n: 280, s: [4, 7], c: ['#cbdcf6'], a: [0.4, 0.7], v: [-900, 3300], len: 160, z: 0.6 }] },
+  drybolt: { n: 'Dry lightning', g: 1, amb: 'storm', L: [{ k: 'tint', c: ['#24143a', '#6a3a3a'], a: [0.4, 0.14] }, { k: 'bolt', every: 4, c: ['#ffe8ff'], a: [1, 1], back: 1 }, { k: 'dot', n: 40, s: [3, 7], c: ['#d8c2a0'], a: [0.2, 0.5], v: [-420, 40], z: 0.5 }] },
+  twister: { n: 'Twister', g: 1, amb: 'wind', L: [{ k: 'tint', c: ['#3a3f38', '#6b6a55'], a: [0.4, 0.2] }, { k: 'funnel', n: 1, c: ['#6d6a60', '#8f8b7c'], a: [0.5, 0.75], back: 1 }, { k: 'junk', n: 26, s: [12, 30], c: ['#6a5a44', '#8a7a5c', '#4d5a3c'], a: [0.8, 1], v: [-1300, 60], sw: [220, 2], up: [200, 3], r: 5, z: 0.6 }, { k: 'gust', n: 10, s: [500, 900], c: ['#cfcab8'], a: [0.1, 0.22], v: [-2000, 0] }] },
+  hurricane: { n: 'Hurricane', g: 1, amb: 'storm', L: [{ k: 'tint', c: ['#1b2a30', '#3a4c50'], a: [0.42, 0.24] }, { k: 'line', n: 300, s: [4, 6], c: ['#cfdee6'], a: [0.35, 0.6], v: [-3900, 1700], len: 260, z: 0.7 }, { k: 'leaf', n: 34, s: [14, 26], c: ['#4d7a35', '#6d8f3a'], a: [0.9, 1], v: [-2500, 380], up: [160, 4], r: 9, z: 0.7 }, { k: 'gust', n: 18, s: [700, 1500], c: ['#e8f0f4'], a: [0.1, 0.26], v: [-3300, 200] }] },
+  hail: { n: 'Hail', g: 1, amb: 'rain', L: [{ k: 'tint', c: ['#2a3648', '#48566a'], a: [0.28, 0.12] }, { k: 'ball', n: 130, s: [8, 20], c: ['#eef6ff', '#cfe2f6'], a: [0.85, 1], v: [-260, 2900], z: 0.6 }, { k: 'splash', n: 40, s: [12, 28], c: ['#ffffff'], a: [0.4, 0.8] }] },
+  rainbow: { n: 'Rainbow', g: 1, amb: 'birds', L: [{ k: 'bow', a: [0.55, 0.55], back: 1 }, { k: 'dot', n: 40, s: [3, 7], c: ['#ffffff'], a: [0.2, 0.7], v: [-30, 40], tw: 2, z: 0.4 }] },
+  aurora: { n: 'Northern lights', g: 1, amb: 'wind', L: [{ k: 'aurora', n: 3, c: ['#4dffb4', '#5ad0ff', '#b46bff'], a: [0.35, 0.55], back: 1 }, { k: 'dot', n: 70, s: [5, 12], c: ['#ffffff'], a: [0.3, 1], v: [0, 0], y: [0, 0.5], tw: 2, z: 0.05, back: 1 }] },
+  shooting: { n: 'Shooting stars', g: 1, amb: 'crickets', L: [{ k: 'shoot', every: 1.4, n: 5, big: 1.7, c: ['#ffffff', '#cfe6ff'], a: [0.9, 1], back: 1 }, { k: 'dot', n: 100, s: [5, 13], c: ['#ffffff', '#ffe9c4', '#cfe0ff'], a: [0.2, 1], v: [0, 0], y: [0, 0.6], tw: 2.6, z: 0.05, back: 1 }] },
+  meteors: { n: 'Meteor shower', g: 1, amb: 'fire', L: [{ k: 'tint', c: ['#2a0c14', '#5a1c10'], a: [0.34, 0.14] }, { k: 'shoot', every: 1.1, n: 4, big: 3, c: ['#ffb13b', '#ff6a2a'], a: [0.9, 1], back: 1 }, { k: 'dot', n: 60, s: [4, 10], c: ['#ffb13b', '#ff5a1f'], a: [0.3, 0.9], v: [-120, 260], sw: [60, 1.3], tw: 4, z: 0.5 }] },
+  eclipse: { n: 'Eclipse', g: 1, amb: 'wind', L: [{ k: 'tint', c: ['#07040f', '#1c1230'], a: [0.62, 0.42] }, { k: 'eclipse', c: ['#ffd9a0'], a: [1, 1], back: 1 }, { k: 'dot', n: 70, s: [5, 11], c: ['#ffffff'], a: [0.3, 1], v: [0, 0], y: [0, 0.5], tw: 2, z: 0.05, back: 1 }] },
+  sunbeams: { n: 'Sunbeams', g: 1, amb: 'birds', L: [{ k: 'rays', n: 8, c: ['#fff2c0'], a: [0.1, 0.22] }, { k: 'dot', n: 70, s: [3, 8], c: ['#fff6d6'], a: [0.15, 0.6], v: [-16, 14], sw: [120, 0.4], tw: 1.4, z: 0.4 }] },
+  /* ---- snow and ice ---- */
+  snow: { n: 'Snow', g: 2, amb: 'wind', L: [{ k: 'dot', n: 160, s: [10, 24], c: ['#ffffff'], a: [0.8, 1], v: [-20, 260], sw: [80, 0.8], z: 0.5 }, { k: 'dot', n: 130, s: [5, 11], c: ['#f2f8ff'], a: [0.55, 0.85], v: [-10, 150], sw: [50, 0.6], z: 0.25 }] },
+  flurries: { n: 'Light flurries', g: 2, L: [{ k: 'dot', n: 80, s: [9, 20], c: ['#ffffff'], a: [0.75, 1], v: [-60, 170], sw: [160, 0.9], z: 0.5 }] },
+  heavysnow: { n: 'Heavy snow', g: 2, amb: 'wind', L: [{ k: 'tint', c: ['#dfe9f6', '#eef4fb'], a: [0.18, 0.28] }, { k: 'dot', n: 270, s: [12, 30], c: ['#ffffff'], a: [0.85, 1], v: [-90, 420], sw: [90, 0.9], z: 0.6 }, { k: 'dot', n: 170, s: [4, 9], c: ['#eaf3ff'], a: [0.45, 0.75], v: [-50, 240], sw: [60, 0.6], z: 0.3 }] },
+  blizzard: { n: 'Blizzard', g: 2, amb: 'wind', L: [{ k: 'tint', c: ['#dbe6f2', '#eef4fb'], a: [0.36, 0.46] }, { k: 'dot', n: 300, s: [10, 24], c: ['#ffffff'], a: [0.7, 1], v: [-2300, 560], up: [70, 3], z: 0.7 }, { k: 'gust', n: 20, s: [600, 1400], c: ['#ffffff'], a: [0.14, 0.34], v: [-2700, 160] }] },
+  bigflakes: { n: 'Big snowflakes', g: 2, L: [{ k: 'flake', n: 46, s: [30, 70], c: ['#ffffff', '#dff0ff'], a: [0.7, 0.95], v: [-24, 170], sw: [110, 0.7], r: 0.6, z: 0.5 }, { k: 'dot', n: 60, s: [4, 9], c: ['#ffffff'], a: [0.5, 0.8], v: [-16, 200], sw: [60, 0.8], z: 0.3 }] },
+  powder: { n: 'Blowing powder', g: 2, amb: 'wind', L: [{ k: 'soft', n: 16, s: [420, 900], c: ['#ffffff'], a: [0.16, 0.34], v: [-900, 0], y: [0.72, 1.02], sy: 0.24, z: 0.8 }, { k: 'dot', n: 200, s: [7, 16], c: ['#ffffff'], a: [0.7, 1], v: [-1300, 60], y: [0.5, 1], up: [40, 3], z: 0.8 }] },
+  frost: { n: 'Frosty edges', g: 2, L: [{ k: 'edge', c: ['#dff2ff'], a: [0.75, 0.75] }, { k: 'spark', n: 34, s: [8, 24], c: ['#ffffff'], a: [0, 0.9], v: [0, 0], tw: 1.8, z: 0 }] },
+  diamonddust: { n: 'Diamond dust', g: 2, L: [{ k: 'spark', n: 170, s: [14, 40], c: ['#ffffff', '#cfeaff', '#ffe6fb'], a: [0, 1], v: [-14, 44], sw: [40, 0.4], tw: 3.4, z: 0.4 }] },
+  icefog: { n: 'Freezing fog', g: 2, amb: 'wind', L: [{ k: 'tint', c: ['#b4cbe0', '#dcebf8'], a: [0.3, 0.44] }, { k: 'soft', n: 14, s: [800, 1500], c: ['#eaf5ff'], a: [0.16, 0.32], v: [-50, 0], sy: 0.36, z: 0.4 }, { k: 'spark', n: 40, s: [6, 16], c: ['#ffffff'], a: [0, 0.9], v: [-20, 26], tw: 2.6, z: 0.4 }] },
+  moonsnow: { n: 'Moonlit snow', g: 2, amb: 'wind', L: [{ k: 'tint', c: ['#081434', '#1c2c5c'], a: [0.52, 0.32] }, { k: 'dot', n: 160, s: [9, 22], c: ['#e6efff', '#c4d8ff'], a: [0.6, 0.95], v: [-20, 200], sw: [80, 0.7], z: 0.5 }] },
+  iceshards: { n: 'Ice shards', g: 2, amb: 'wind', L: [{ k: 'shard', n: 70, s: [26, 60], c: ['#7fcaf6', '#b4e4ff'], a: [0.7, 0.95], v: [-420, 1500], tilt: 1, z: 0.6 }, { k: 'dot', n: 60, s: [3, 7], c: ['#ffffff'], a: [0.5, 0.9], v: [-300, 600], z: 0.4 }] },
+  /* ---- wind and dust ---- */
+  dust: { n: 'Dust motes', g: 3, L: [{ k: 'dot', n: 100, s: [10, 26], c: ['#fff3d0'], a: [0.35, 0.7], v: [0, 0], sw: [200, 0.3], up: [160, 0.25], z: 0.2 }] },
+  breeze: { n: 'Breeze', g: 3, amb: 'wind', L: [{ k: 'gust', n: 13, s: [400, 900], c: ['#ffffff'], a: [0.4, 0.75], v: [-900, 0], curl: 1 }, { k: 'leaf', n: 12, s: [22, 36], c: ['#7fae4a', '#a7c25a'], a: [0.9, 1], v: [-620, 60], up: [90, 1.6], r: 3, z: 0.6 }] },
+  gale: { n: 'Gale', g: 3, amb: 'wind', L: [{ k: 'gust', n: 30, s: [700, 1600], c: ['#ffffff'], a: [0.4, 0.75], v: [-2700, 0], curl: 1 }, { k: 'dot', n: 100, s: [8, 18], c: ['#e8dfc8'], a: [0.4, 0.8], v: [-2200, 60], up: [60, 3], z: 0.7 }] },
+  sandstorm: { n: 'Sandstorm', g: 3, amb: 'wind', L: [{ k: 'tint', c: ['#c08a44', '#d9a860'], a: [0.42, 0.5] }, { k: 'soft', n: 16, s: [700, 1400], c: ['#e0b878', '#c8965a'], a: [0.2, 0.42], v: [-1300, 0], sy: 0.4, z: 0.6 }, { k: 'line', n: 170, s: [3, 5], c: ['#f4d9a8'], a: [0.3, 0.6], v: [-3000, 120], len: 110, z: 0.8 }] },
+  dustdevil: { n: 'Dust devils', g: 3, amb: 'wind', L: [{ k: 'funnel', n: 2, small: 1, c: ['#d8b484', '#c09a68'], a: [0.3, 0.5] }, { k: 'dot', n: 60, s: [4, 9], c: ['#e8cfa4'], a: [0.3, 0.6], v: [-260, 0], y: [0.6, 1], up: [60, 1], z: 0.6 }] },
+  tumbleweeds: { n: 'Tumbleweeds', g: 3, amb: 'wind', L: [{ k: 'weed', n: 5, s: [60, 110], c: ['#a8814e', '#8f6d42'], a: [1, 1], v: [-620, 0], y: [0.78, 0.9], up: [50, 3.4], roll: 1, z: 1 }, { k: 'dot', n: 60, s: [3, 8], c: ['#e4c690'], a: [0.25, 0.55], v: [-700, 0], y: [0.5, 1], up: [30, 2], z: 0.7 }] },
+  heat: { n: 'Heat haze', g: 3, amb: 'crickets', L: [{ k: 'tint', c: ['#ffb45a', '#ffdf9a'], a: [0.14, 0.24] }, { k: 'wave', n: 9, s: [10, 24], c: ['#fff4d8'], a: [0.08, 0.2], y: [0.5, 1] }] },
+  pollen: { n: 'Pollen', g: 3, amb: 'birds', L: [{ k: 'dot', n: 130, s: [10, 20], c: ['#ffdc3a', '#ffee90'], a: [0.6, 1], v: [-70, 20], sw: [120, 0.6], up: [70, 0.5], g: 2.4, z: 0.5 }] },
+  dandelion: { n: 'Dandelion seeds', g: 3, amb: 'birds', L: [{ k: 'seed', n: 40, s: [32, 62], c: ['#6a4e2e'], a: [0.85, 1], v: [-160, 40], sw: [120, 0.7], up: [70, 0.8], rock: [0.4, 1.1], z: 0.5 }] },
+  feathers: { n: 'Falling feathers', g: 3, L: [{ k: 'feather', n: 36, s: [40, 78], c: ['#ffffff', '#eef2fa', '#dfe6f2'], a: [0.9, 1], v: [-30, 130], sw: [200, 0.9], rock: [1, 0.9], z: 0.5 }] },
+  haboob: { n: 'Wall of dust', g: 3, amb: 'wind', L: [{ k: 'tint', c: ['#7a4a20', '#a86a34'], a: [0.5, 0.62] }, { k: 'soft', n: 24, s: [800, 1700], c: ['#b07840', '#8e5a2c', '#caa068'], a: [0.3, 0.55], v: [-560, 0], sy: 0.7, z: 0.7 }, { k: 'dot', n: 110, s: [4, 10], c: ['#f0d2a0'], a: [0.4, 0.8], v: [-1500, 40], up: [60, 2], z: 0.8 }] },
+  /* ---- fog and cloud ---- */
+  fog: { n: 'Fog', g: 4, L: [{ k: 'tint', c: ['#c4ccd4', '#dde3e8'], a: [0.24, 0.4] }, { k: 'soft', n: 16, s: [800, 1600], c: ['#e6ebf0'], a: [0.18, 0.36], v: [-60, 0], sy: 0.4, z: 0.5 }] },
+  mist: { n: 'Morning mist', g: 4, amb: 'birds', L: [{ k: 'rays', n: 4, c: ['#ffe9c0'], a: [0.06, 0.12] }, { k: 'soft', n: 12, s: [700, 1400], c: ['#fff4e4', '#ffe6d4'], a: [0.14, 0.28], v: [-34, 0], y: [0.5, 1], sy: 0.3, z: 0.5 }] },
+  groundfog: { n: 'Ground fog', g: 4, L: [{ k: 'soft', n: 18, s: [600, 1200], c: ['#e8eef4'], a: [0.24, 0.46], v: [-50, 0], y: [0.82, 1.05], sy: 0.26, z: 0.8 }] },
+  thickfog: { n: 'Thick fog', g: 4, L: [{ k: 'tint', c: ['#b8c0c8', '#ccd3da'], a: [0.56, 0.68] }, { k: 'soft', n: 20, s: [900, 1700], c: ['#dfe5ea', '#c2cad2'], a: [0.22, 0.44], v: [-80, 0], sy: 0.5, z: 0.5 }] },
+  smog: { n: 'City smog', g: 4, amb: 'city', L: [{ k: 'tint', c: ['#8a7a4a', '#a4935c'], a: [0.36, 0.42] }, { k: 'soft', n: 14, s: [700, 1400], c: ['#b8a870', '#94865a'], a: [0.18, 0.34], v: [-40, -6], sy: 0.4, z: 0.4 }] },
+  seafog: { n: 'Sea fog', g: 4, amb: 'sea', L: [{ k: 'tint', c: ['#7fa6b4', '#b4d0d8'], a: [0.26, 0.36] }, { k: 'soft', n: 16, s: [900, 1700], c: ['#d4e8ee'], a: [0.18, 0.36], v: [-160, 0], y: [0.3, 1], sy: 0.3, z: 0.6 }] },
+  cloudshade: { n: 'Passing clouds', g: 4, amb: 'wind', L: [{ k: 'soft', n: 5, s: [1500, 2600], c: ['#16202e'], a: [0.36, 0.56], v: [-190, 0], sy: 0.5, z: 1 }, { k: 'puff', n: 5, s: [260, 460], c: ['#ffffff', '#f2f6fb'], a: [0.5, 0.8], v: [-90, 0], y: [0.03, 0.26], z: 0.15, back: 1 }] },
+  pinkmist: { n: 'Dream mist', g: 4, L: [{ k: 'tint', c: ['#ff9ad0', '#b48cff'], a: [0.2, 0.28] }, { k: 'soft', n: 14, s: [700, 1400], c: ['#ffd0ea', '#d9c6ff'], a: [0.18, 0.36], v: [-40, -8], sy: 0.5, z: 0.4 }, { k: 'spark', n: 34, s: [10, 26], c: ['#ffffff'], a: [0, 0.9], v: [0, -20], tw: 2, z: 0.4 }] },
+  swampgas: { n: 'Swamp gas', g: 4, amb: 'crickets', L: [{ k: 'soft', n: 16, s: [500, 1000], c: ['#9fd05a', '#6fae4a'], a: [0.16, 0.34], v: [-24, -20], y: [0.6, 1.05], sy: 0.4, z: 0.7 }, { k: 'ring', n: 34, s: [8, 24], c: ['#c8f08a'], a: [0.4, 0.8], v: [0, -130], sw: [30, 1.4], y: [0.5, 1.05], z: 0.8 }] },
+  /* ---- leaves and flowers ---- */
+  leaves: { n: 'Falling leaves', g: 5, amb: 'wind', L: [{ k: 'leaf', n: 90, s: [24, 42], c: ['#e8792f', '#d9a02f', '#b84f24'], a: [0.95, 1], v: [-90, 210], sw: [160, 0.9], r: 1.6, fx: [1.7, 0.2], z: 0.5 }] },
+  greenleaves: { n: 'Green leaves', g: 5, amb: 'wind', L: [{ k: 'leaf', n: 80, s: [24, 42], c: ['#5a9e3a', '#7fbf4a', '#3f7d34'], a: [0.95, 1], v: [-240, 170], sw: [140, 1], r: 2, fx: [1.7, 0.2], z: 0.5 }] },
+  maple: { n: 'Maple leaves', g: 5, amb: 'wind', L: [{ k: 'maple', n: 58, s: [34, 62], c: ['#d9381e', '#f0702a', '#b3261a'], a: [0.95, 1], v: [-60, 180], sw: [200, 0.7], r: 0.9, fx: [1.2, 0.25], z: 0.5 }] },
+  petals: { n: 'Petals', g: 5, L: [{ k: 'petal', n: 100, s: [20, 36], c: ['#ffc2d4', '#ffe3ec', '#ffadc6'], a: [0.95, 1], v: [-90, 190], sw: [160, 0.9], r: 1.4, fx: [1.6, 0.2], z: 0.5 }] },
+  blossomstorm: { n: 'Blossom storm', g: 5, amb: 'wind', L: [{ k: 'petal', n: 210, s: [20, 36], c: ['#ffb7cf', '#ffd9e6', '#ff9cbe'], a: [0.95, 1], v: [-1100, 260], up: [110, 1.8], r: 3, fx: [2.4, 0.2], z: 0.6 }, { k: 'gust', n: 8, s: [500, 1000], c: ['#fff0f6'], a: [0.12, 0.26], v: [-1500, 40], curl: 1 }] },
+  roses: { n: 'Rose petals', g: 5, L: [{ k: 'petal', n: 66, s: [26, 48], c: ['#c4122f', '#e23a52', '#8e0c22'], a: [0.95, 1], v: [-30, 150], sw: [140, 0.7], r: 1, fx: [1.2, 0.2], z: 0.5 }] },
+  daisies: { n: 'Daisies', g: 5, amb: 'birds', L: [{ k: 'daisy', n: 50, s: [34, 58], c: ['#ffffff', '#ffe6f2', '#fff6cf'], a: [0.95, 1], v: [-50, 160], sw: [120, 0.8], r: 1.1, z: 0.5 }] },
+  pineneedles: { n: 'Pine needles', g: 5, amb: 'wind', L: [{ k: 'needle', n: 150, s: [22, 40], c: ['#3f6b3a', '#5a8a44', '#8a6a3c'], a: [0.9, 1], v: [-120, 330], sw: [60, 1], r: 2.2, z: 0.5 }] },
+  clovers: { n: 'Lucky clovers', g: 5, L: [{ k: 'clover', n: 52, s: [34, 58], c: ['#3fae4a', '#5ccb5a', '#2f8a3e'], a: [0.95, 1], v: [-30, 170], sw: [110, 0.8], r: 1.1, z: 0.5 }] },
+  spores: { n: 'Mushroom spores', g: 5, amb: 'cave', L: [{ k: 'dot', n: 100, s: [12, 26], c: ['#7af0d0', '#b48cff', '#5ad0ff'], a: [0.3, 1], v: [-10, -46], sw: [90, 0.5], tw: 1.6, g: 3, z: 0.5 }] },
+  /* ---- fire and smoke ---- */
+  embers: { n: 'Embers', g: 6, amb: 'fire', L: [{ k: 'dot', n: 130, s: [9, 22], c: ['#ffb13b', '#ff5a1f', '#ffd27a'], a: [0.3, 1], v: [0, -350], sw: [70, 1.3], tw: 5, g: 2.2, z: 0.4 }] },
+  ash: { n: 'Falling ash', g: 6, amb: 'wind', L: [{ k: 'tint', c: ['#3a3634', '#5c5550'], a: [0.26, 0.2] }, { k: 'junk', n: 130, s: [9, 20], c: ['#c8c2bc', '#8f8984', '#d6d0ca'], a: [0.6, 0.95], v: [-50, 140], sw: [90, 0.7], r: 1, z: 0.5 }] },
+  volcano: { n: 'Volcanic ash', g: 6, amb: 'fire', L: [{ k: 'tint', c: ['#2a0e08', '#6a2010'], a: [0.5, 0.26] }, { k: 'junk', n: 150, s: [10, 24], c: ['#4a4442', '#2c2826', '#6a625e'], a: [0.8, 1], v: [-160, 320], sw: [60, 0.9], r: 1.6, z: 0.5 }, { k: 'dot', n: 70, s: [5, 12], c: ['#ff7a1f', '#ffb13b'], a: [0.2, 1], v: [-60, -260], sw: [70, 1.2], tw: 5, g: 2.4, z: 0.6 }] },
+  smoke: { n: 'Smoke', g: 6, amb: 'fire', L: [{ k: 'soft', n: 34, s: [800, 1700], c: ['#4a4a4e', '#6a6a70', '#38383c'], a: [0.18, 0.4], v: [-60, -130], sy: 0.9, z: 0.6 }] },
+  firestorm: { n: 'Firestorm', g: 6, amb: 'fire', L: [{ k: 'tint', c: ['#5a0f04', '#c8380a'], a: [0.34, 0.36] }, { k: 'line', n: 90, s: [6, 11], c: ['#ffb13b', '#ff6a1f', '#ffe08a'], a: [0.5, 1], v: [-1700, -420], len: 90, z: 0.7 }, { k: 'dot', n: 120, s: [6, 14], c: ['#ffb13b', '#ff5a1f'], a: [0.2, 1], v: [-900, -300], up: [70, 3], tw: 5, g: 2.2, z: 0.6 }] },
+  sparks: { n: 'Sparks', g: 6, amb: 'machine', L: [{ k: 'line', n: 110, s: [6, 10], c: ['#fff0b0', '#ffc24a', '#ffffff'], a: [0.4, 1], v: [80, 1500], len: 46, sw: [30, 5], tw: 8, z: 0.7 }, { k: 'spark', n: 24, s: [12, 30], c: ['#fff6cf'], a: [0, 1], v: [0, 0], tw: 5, z: 0.6 }] },
+  firerain: { n: 'Rain of fire', g: 6, amb: 'fire', L: [{ k: 'tint', c: ['#3a0a08', '#7a1e0a'], a: [0.4, 0.24] }, { k: 'streak', n: 46, s: [12, 24], c: ['#ff8a2a', '#ffb13b', '#ff5a1f'], a: [0.8, 1], v: [-420, 1500], len: 220, z: 0.6 }, { k: 'splash', n: 24, s: [20, 50], c: ['#ffb13b'], a: [0.5, 0.9] }] },
+  lavaglow: { n: 'Lava glow', g: 6, amb: 'fire', L: [{ k: 'under', c: ['#ff5a14'], a: [0.4, 0.62] }, { k: 'wave', n: 5, s: [10, 22], c: ['#ffd9a0'], a: [0.08, 0.18], y: [0.6, 1] }, { k: 'dot', n: 60, s: [6, 14], c: ['#ffb13b', '#ff7a1f'], a: [0.2, 1], v: [0, -240], sw: [60, 1.4], tw: 4, g: 2.6, y: [0.3, 1.05], z: 0.6 }] },
+  burntpaper: { n: 'Burning pages', g: 6, amb: 'fire', L: [{ k: 'paper', n: 30, s: [28, 52], c: ['#e8dcc0', '#d8c8a4'], a: [0.95, 1], v: [-60, -150], sw: [140, 0.8], r: 0.9, fx: [1.4, 0.3], z: 0.5 }, { k: 'dot', n: 70, s: [4, 11], c: ['#ffb13b', '#ff5a1f'], a: [0.2, 1], v: [-20, -300], sw: [60, 1.4], tw: 5, g: 2, z: 0.5 }] },
+  /* ---- glow and magic ---- */
+  fireflies: { n: 'Fireflies', g: 7, amb: 'crickets', L: [{ k: 'dot', n: 56, s: [13, 20], c: ['#f5ffc4', '#eaff8a'], a: [0, 1], v: [0, 0], sw: [220, 0.5], up: [120, 0.7], y: [0.14, 0.92], tw: 2.4, g: 4.4, z: 0.3 }] },
+  fairydust: { n: 'Fairy dust', g: 7, L: [{ k: 'spark', n: 170, s: [18, 46], c: ['#ffd84a', '#ff9ae8', '#8ae0ff', '#ffffff'], a: [0, 1], v: [-20, 90], sw: [90, 0.8], tw: 4, z: 0.5 }] },
+  stardust: { n: 'Stardust', g: 7, amb: 'space', L: [{ k: 'dot', n: 170, s: [7, 18], c: ['#ffffff', '#ffd9a0', '#a8c8ff', '#e6b0ff'], a: [0.1, 1], v: [-50, 30], sw: [60, 0.4], tw: 3, g: 2.6, z: 0.5 }] },
+  orbs: { n: 'Glowing orbs', g: 7, L: [{ k: 'dot', n: 26, s: [22, 54], c: ['#7ad0ff', '#b48cff', '#7affc8'], a: [0.35, 0.8], v: [-14, -34], sw: [140, 0.4], up: [90, 0.5], tw: 1.2, g: 3, z: 0.4 }] },
+  runes: { n: 'Floating runes', g: 7, amb: 'cave', L: [{ k: 'rune1', n: 13, s: [30, 56], c: ['#7ae8ff', '#a8b8ff'], a: [0.1, 0.9], v: [0, -70], sw: [50, 0.6], rock: [0.2, 0.7], tw: 1.6, z: 0.4 }, { k: 'rune2', n: 13, s: [30, 56], c: ['#7ae8ff', '#c8a8ff'], a: [0.1, 0.9], v: [0, -60], sw: [60, 0.5], rock: [0.2, 0.6], tw: 1.4, z: 0.4 }, { k: 'rune3', n: 13, s: [30, 56], c: ['#a8fff0', '#a8b8ff'], a: [0.1, 0.9], v: [0, -80], sw: [40, 0.7], rock: [0.2, 0.8], tw: 1.8, z: 0.4 }] },
+  crystals: { n: 'Drifting crystals', g: 7, amb: 'cave', L: [{ k: 'crystal', n: 46, s: [32, 68], c: ['#5ac8f4', '#b47aff', '#ff9ad8'], a: [0.75, 1], v: [-20, 90], sw: [70, 0.6], rock: [0.5, 0.6], z: 0.5 }, { k: 'spark', n: 40, s: [10, 26], c: ['#ffffff'], a: [0, 1], v: [0, 40], tw: 3, z: 0.4 }] },
+  spirits: { n: 'Little spirits', g: 7, amb: 'wind', L: [{ k: 'comet', n: 20, s: [26, 48], c: ['#a8f0ff', '#c8ffd8', '#e0d0ff'], a: [0.5, 1], v: [-130, -30], sw: [160, 0.8], up: [150, 1.1], len: 200, g: 3, z: 0.5 }] },
+  heavenly: { n: 'Heavenly light', g: 7, L: [{ k: 'under', top: 1, c: ['#fff0b8'], a: [0.34, 0.46] }, { k: 'rays', n: 9, c: ['#fff6d0'], a: [0.12, 0.26] }, { k: 'feather', n: 12, s: [26, 46], c: ['#ffffff'], a: [0.9, 1], v: [0, 100], sw: [160, 0.7], rock: [0.9, 0.8], z: 0.4 }] },
+  moonbeams: { n: 'Moonbeams', g: 7, amb: 'crickets', L: [{ k: 'tint', c: ['#0a1436', '#141c48'], a: [0.4, 0.3] }, { k: 'rays', n: 6, c: ['#bcd4ff'], a: [0.1, 0.2] }, { k: 'dot', n: 60, s: [3, 8], c: ['#dbe8ff'], a: [0.1, 0.8], v: [-8, 12], sw: [80, 0.4], tw: 1.6, z: 0.4 }] },
+  mana: { n: 'Rising magic', g: 7, L: [{ k: 'line', n: 70, s: [5, 8], c: ['#8a6bff', '#5ad0ff', '#c8a8ff'], a: [0.2, 0.9], v: [0, -560], len: 90, tw: 2, w: 0.2, z: 0.6 }, { k: 'dot', n: 60, s: [6, 13], c: ['#b49cff', '#8ae0ff'], a: [0.2, 1], v: [0, -240], sw: [40, 1], tw: 2.4, g: 3, w: 0.2, z: 0.6 }] },
+  /* ---- water ---- */
+  bubbles: { n: 'Bubbles', g: 8, amb: 'sea', L: [{ k: 'ring', n: 90, s: [14, 46], c: ['#eefaff'], a: [0.6, 0.95], v: [0, -220], sw: [40, 1], z: 0.4 }] },
+  underwater: { n: 'Under water', g: 8, amb: 'sea', L: [{ k: 'tint', c: ['#0a5a9a', '#06305e'], a: [0.32, 0.5] }, { k: 'rays', n: 8, c: ['#a8e8ff'], a: [0.08, 0.2] }, { k: 'ring', n: 60, s: [8, 28], c: ['#dcf5ff'], a: [0.45, 0.8], v: [0, -240], sw: [40, 1.1], z: 0.5 }, { k: 'dot', n: 60, s: [3, 7], c: ['#cfeaff'], a: [0.2, 0.5], v: [-16, 14], sw: [80, 0.4], z: 0.4 }] },
+  plankton: { n: 'Glowing plankton', g: 8, amb: 'sea', L: [{ k: 'dot', n: 150, s: [9, 22], c: ['#5affe0', '#5ab4ff', '#a0ffb8'], a: [0, 1], v: [-26, -14], sw: [110, 0.5], up: [80, 0.6], tw: 2, g: 3.4, z: 0.5 }] },
+  fishes: { n: 'Schools of fish', g: 8, amb: 'sea', L: [{ k: 'fish', n: 30, s: [40, 70], c: ['#ff9a3a', '#ffd23a', '#3f8fe8'], a: [0.95, 1], v: [-260, 0], up: [60, 1.2], fy: [6, 0.8], dir: 1, z: 0.4 }, { k: 'ring', n: 26, s: [8, 20], c: ['#dcf5ff'], a: [0.4, 0.7], v: [0, -200], sw: [30, 1], z: 0.4 }] },
+  jellies: { n: 'Jellyfish', g: 8, amb: 'sea', L: [{ k: 'jelly', n: 18, s: [60, 120], c: ['#ff9ad8', '#9ab8ff', '#b4f0ff'], a: [0.55, 0.85], v: [-24, -56], sw: [70, 0.5], fy: [1.8, 0.82], rock: [0.2, 0.7], z: 0.4 }] },
+  seaweed: { n: 'Drifting seaweed', g: 8, amb: 'sea', L: [{ k: 'kelp', n: 38, s: [42, 84], c: ['#3f8a4a', '#5aa85a', '#2f6e50'], a: [0.85, 1], v: [-130, 30], up: [70, 0.7], rock: [0.8, 0.6], z: 0.5 }, { k: 'dot', n: 50, s: [3, 7], c: ['#cfeaff'], a: [0.2, 0.6], v: [-40, 10], sw: [60, 0.5], z: 0.4 }] },
+  seaspray: { n: 'Sea spray', g: 8, amb: 'sea', L: [{ k: 'soft', n: 10, s: [500, 900], c: ['#ffffff'], a: [0.14, 0.3], v: [-340, -30], y: [0.7, 1.05], sy: 0.4, z: 0.8 }, { k: 'dot', n: 180, s: [8, 20], c: ['#ffffff', '#d8f2ff'], a: [0.6, 1], v: [-560, 120], up: [160, 2.2], y: [0.4, 1.05], z: 0.8 }] },
+  /* ---- party and fun ---- */
+  confetti: { n: 'Confetti', g: 9, amb: 'crowd', L: [{ k: 'sq', n: 190, s: [14, 25], c: ['#ff4d6a', '#ffd23a', '#3ad0ff', '#6ae05a', '#b46bff'], a: [1, 1], v: [-30, 330], sw: [90, 1.2], r: 4, fx: [5, 0.1], z: 0.5 }] },
+  streamers: { n: 'Streamers', g: 9, amb: 'crowd', L: [{ k: 'ribbon', n: 70, s: [48, 96], c: ['#ff4d6a', '#ffd23a', '#3ad0ff', '#6ae05a', '#ff8a3a'], a: [1, 1], v: [-20, 260], sw: [120, 1], r: 1.4, fy: [4, 0.3], z: 0.5 }] },
+  balloons: { n: 'Balloons', g: 9, L: [{ k: 'balloon', n: 26, s: [66, 120], c: ['#ff4d5e', '#ffc93a', '#3aa8ff', '#5fd06a', '#c06bff'], a: [0.95, 1], v: [-26, -210], sw: [60, 0.8], rock: [0.12, 0.9], z: 0.5 }] },
+  hearts: { n: 'Hearts', g: 9, L: [{ k: 'heart', n: 56, s: [30, 66], c: ['#ff4d74', '#ff8aa8', '#e8264e'], a: [0.8, 1], v: [0, -170], sw: [80, 0.9], rock: [0.3, 1], z: 0.5 }] },
+  notes: { n: 'Music notes', g: 9, L: [{ k: 'note', n: 50, s: [36, 70], c: ['#ffd23a', '#ff6ab0', '#5ad0ff', '#ffffff'], a: [0.9, 1], v: [-60, -150], sw: [90, 1], rock: [0.35, 1.2], z: 0.5 }] },
+  fallingstars: { n: 'Falling stars', g: 9, L: [{ k: 'star', n: 70, s: [28, 60], c: ['#ffd23a', '#ffe98a', '#fff6cf'], a: [0.9, 1], v: [-50, 240], sw: [60, 0.9], r: 1.6, z: 0.5 }] },
+  candyrain: { n: 'Candy rain', g: 9, L: [{ k: 'candy', n: 70, s: [36, 60], c: ['#ff5a8a', '#5ac8ff', '#ffc83a', '#7ade6a'], a: [1, 1], v: [-30, 420], r: 2.2, z: 0.5 }] },
+  coinrain: { n: 'Coin rain', g: 9, L: [{ k: 'coin', n: 80, s: [28, 46], c: ['#ffc933', '#ffdb6a'], a: [1, 1], v: [0, 760], fx: [5, 0.12], z: 0.5 }, { k: 'spark', n: 24, s: [12, 30], c: ['#fff6cf'], a: [0, 1], v: [0, 300], tw: 4, z: 0.5 }] },
+  gifts: { n: 'Falling presents', g: 9, L: [{ k: 'gift', n: 28, s: [48, 84], c: ['#e23a4a', '#3a8ae2', '#3fae5a', '#a05ad8'], a: [1, 1], v: [-20, 260], sw: [50, 0.8], rock: [0.4, 1], z: 0.5 }, { k: 'dot', n: 60, s: [5, 11], c: ['#ffffff'], a: [0.6, 0.9], v: [-20, 200], sw: [60, 0.8], z: 0.3 }] },
+  lanterns: { n: 'Sky lanterns', g: 9, amb: 'crickets', L: [{ k: 'tint', c: ['#0a0c2a', '#2a1a3c'], a: [0.38, 0.24] }, { k: 'lantern', n: 30, s: [40, 84], c: ['#ff9a3a', '#ffb45a', '#ff7a4a'], a: [0.9, 1], v: [-34, -100], sw: [50, 0.5], rock: [0.1, 0.8], g: 2.6, z: 0.4 }] },
+  fireworks: { n: 'Fireworks', g: 9, amb: 'crowd', L: [{ k: 'burst', every: 1.3, n: 4, c: ['#ff5a6a', '#ffd23a', '#5ad0ff', '#7af08a', '#d08aff'], a: [1, 1], y: [0.1, 0.5], back: 1 }] },
+  popcorn: { n: 'Popcorn', g: 9, amb: 'crowd', L: [{ k: 'corn', n: 90, s: [26, 46], c: ['#fff2c8', '#ffe9a4', '#ffffff'], a: [1, 1], v: [-20, 460], sw: [40, 1.4], r: 2.6, z: 0.5 }] },
+  butterflies: { n: 'Butterflies', g: 9, amb: 'birds', L: [{ k: 'butterfly', n: 30, s: [36, 64], c: ['#ff9a3a', '#3fa0ff', '#ffd84a', '#e07aff'], a: [1, 1], v: [-90, -10], sw: [160, 0.9], up: [130, 1.3], fx: [9, 0.2], rock: [0.3, 1.2], z: 0.5 }] },
+  paperplanes: { n: 'Paper planes', g: 9, L: [{ k: 'plane', n: 22, s: [56, 100], c: ['#ffffff', '#dff0ff', '#ffeec8'], a: [1, 1], v: [-430, 24], up: [110, 0.9], rock: [0.25, 0.9], dir: 1, z: 0.5 }] },
+  ducks: { n: 'Raining ducks', g: 9, amb: 'rain', L: [{ k: 'line', n: 110, s: [3, 5], c: ['#d4e8ff'], a: [0.3, 0.5], v: [-200, 2500], len: 100, z: 0.6 }, { k: 'duck', n: 30, s: [44, 78], c: ['#ffd23a', '#ffe06a'], a: [1, 1], v: [-30, 520], rock: [0.6, 1.4], z: 0.5 }] },
+  frogs: { n: 'Raining frogs', g: 9, amb: 'rain', L: [{ k: 'line', n: 110, s: [3, 5], c: ['#d4ecdf'], a: [0.3, 0.5], v: [-200, 2500], len: 100, z: 0.6 }, { k: 'frog', n: 32, s: [42, 74], c: ['#5abf4a', '#8ad05a', '#3f9e5a'], a: [1, 1], v: [-20, 620], r: 1.4, z: 0.5 }] },
+  /* ---- spooky ---- */
+  bats: { n: 'Bats', g: 10, amb: 'cave', L: [{ k: 'bat', n: 34, s: [46, 88], c: ['#1c1826', '#2c2438'], a: [1, 1], v: [-420, 0], sw: [90, 1.6], up: [130, 2.2], fy: [13, 0.3], y: [0.02, 0.62], z: 0.5 }] },
+  ghosts: { n: 'Ghosts', g: 10, amb: 'wind', L: [{ k: 'tint', c: ['#0c1424', '#1c2a3c'], a: [0.3, 0.2] }, { k: 'ghost', n: 16, s: [66, 130], c: ['#eaf2ff', '#d0e2ff'], a: [0.15, 0.7], v: [-90, -10], sw: [90, 0.7], up: [80, 0.9], tw: 0.8, rock: [0.12, 0.9], z: 0.4 }] },
+  redrain: { n: 'Red rain', g: 10, amb: 'rain', L: [{ k: 'tint', c: ['#2a0408', '#4a0a10'], a: [0.4, 0.24] }, { k: 'line', n: 190, s: [4, 6], c: ['#c8142a', '#e83a4a'], a: [0.45, 0.85], v: [-300, 2700], len: 120, z: 0.6 }] },
+  blackfeathers: { n: 'Black feathers', g: 10, amb: 'wind', L: [{ k: 'feather', n: 46, s: [38, 76], c: ['#1a1a22', '#2a2a36'], a: [0.95, 1], v: [-70, 150], sw: [180, 0.9], rock: [1, 0.9], z: 0.5 }] },
+  spiders: { n: 'Dangling spiders', g: 10, amb: 'cave', L: [{ k: 'spider', n: 14, s: [44, 76], c: ['#17151d', '#2a2430'], a: [1, 1], v: [0, 0], up: [260, 0.7], y: [0.12, 0.5], sw: [14, 0.9], w: 0, z: 0.7 }] },
+  eyes: { n: 'Eyes in the dark', g: 10, amb: 'cave', L: [{ k: 'tint', c: ['#020308', '#070a14'], a: [0.56, 0.5] }, { k: 'eye', n: 26, s: [38, 70], c: ['#ffd23a', '#ff6a3a', '#b8ff5a'], a: [0.9, 1], v: [0, 0], blink: 0.5, w: 0, z: 0.3 }] },
+  hauntedmist: { n: 'Haunted mist', g: 10, amb: 'wind', L: [{ k: 'tint', c: ['#141a30', '#22384a'], a: [0.4, 0.34] }, { k: 'soft', n: 18, s: [600, 1300], c: ['#7ac0b0', '#6a8ac8'], a: [0.14, 0.32], v: [-70, 0], y: [0.45, 1.05], sy: 0.36, z: 0.7 }, { k: 'comet', n: 8, s: [14, 24], c: ['#a8ffe0'], a: [0.3, 0.8], v: [-90, 0], sw: [140, 0.7], up: [120, 1], len: 160, g: 3, z: 0.5 }] },
+  bones: { n: 'Falling bones', g: 10, amb: 'cave', L: [{ k: 'bone', n: 38, s: [40, 72], c: ['#f0e8d4', '#d8ccb0'], a: [1, 1], v: [-20, 440], r: 2.4, z: 0.5 }, { k: 'skull', n: 12, s: [46, 72], c: ['#f0e8d4'], a: [1, 1], v: [-10, 380], r: 1.4, z: 0.5 }] },
+  swarm: { n: 'Swarm of flies', g: 10, amb: 'crickets', L: [{ k: 'dot', n: 200, s: [8, 16], c: ['#15151a', '#2a2a30'], a: [0.9, 1], v: [-60, 0], sw: [130, 3.1], up: [110, 3.7], z: 0.7 }] },
+  /* ---- space and machines ---- */
+  starfield: { n: 'Star field', g: 11, amb: 'space', L: [{ k: 'dot', n: 150, s: [5, 11], c: ['#ffffff', '#cfe0ff'], a: [0.4, 1], v: [-60, 0], tw: 1.6, w: 0, z: 0.1, back: 1 }, { k: 'dot', n: 70, s: [11, 20], c: ['#ffffff', '#ffe6c4'], a: [0.6, 1], v: [-220, 0], tw: 1.2, w: 0, z: 0.3, back: 1 }] },
+  warp: { n: 'Warp speed', g: 11, amb: 'space', L: [{ k: 'warp', n: 190, s: [5, 18], c: ['#ffffff', '#a8d0ff', '#d0b8ff'], a: [0.4, 1], speed: 0.55 }] },
+  asteroids: { n: 'Asteroid dust', g: 11, amb: 'space', L: [{ k: 'rock', n: 34, s: [12, 44], c: ['#8a7e74', '#6d645e', '#a4968a'], a: [1, 1], v: [-300, 30], up: [30, 0.5], r: 0.9, z: 0.5 }, { k: 'dot', n: 80, s: [2, 6], c: ['#d8ccc0'], a: [0.4, 0.8], v: [-420, 10], z: 0.4 }] },
+  code: { n: 'Falling code', g: 11, amb: 'machine', L: [{ k: 'tint', c: ['#021408', '#032010'], a: [0.4, 0.4] }, { k: 'code', n: 44, s: [20, 26], c: ['#5aff8a'], a: [0.2, 1], v: [0, 620], len: 12, w: 0, z: 0.2 }] },
+  static: { n: 'Static', g: 11, amb: 'machine', L: [{ k: 'noise', n: 260, s: [10, 60], c: ['#ffffff', '#101014'], a: [0.12, 0.34] }, { k: 'scan', n: 3, c: ['#ffffff'], a: [0.06, 0.12] }] },
+  spacejunk: { n: 'Space junk', g: 11, amb: 'space', L: [{ k: 'junk', n: 30, s: [16, 46], c: ['#b8c4d0', '#8a96a4', '#d8b45a'], a: [1, 1], v: [-170, 20], up: [40, 0.4], r: 0.8, z: 0.5 }, { k: 'dot', n: 60, s: [2, 6], c: ['#ffffff'], a: [0.2, 1], v: [-60, 0], tw: 2, z: 0.2 }] },
+  solarwind: { n: 'Solar wind', g: 11, amb: 'space', L: [{ k: 'under', top: 1, c: ['#ff9a3a'], a: [0.2, 0.32] }, { k: 'streak', n: 70, s: [5, 10], c: ['#ffd27a', '#ff8a4a', '#ffeec0'], a: [0.4, 0.95], v: [-1500, 460], len: 260, z: 0.5 }] },
+  pixelrain: { n: 'Pixel rain', g: 11, amb: 'machine', L: [{ k: 'sq', n: 200, s: [14, 30], c: ['#35e8ff', '#ff3df0', '#ffe83a', '#5aff8a'], a: [0.6, 1], v: [0, 900], step: 40, w: 0.3, z: 0.4 }] }
+};
+for (const k in WX) WEATHER[k] = WX[k].n;
+/* the maker's own settings: amount, speed, wind, size, how strong, and whether it comes and goes */
+const WXO = { n: ['Amount', 0.2, 3, 1, 0.1], s: ['Speed', 0.1, 3, 1, 0.1], w: ['Wind', -3, 3, 0, 0.1], z: ['Size', 0.3, 3, 1, 0.1], a: ['Strength', 0.1, 1, 1, 0.05], cyc: ['Comes and goes', 0, 60, 0, 2] };
+function normWx(o) { if (!o || typeof o !== 'object') return null; const r = {}; for (const k in WXO) { const q = WXO[k], v = num(o[k], q[3], q[1], q[2]); if (v !== q[3]) r[k] = v; } return Object.keys(r).length ? r : null; }
+/* what a Godot project needs for the effects a game uses */
+function weatherData(ids) { const w = {}, s = {}; for (const id of ids) if (WX[id]) { w[id] = { L: WX[id].L }; for (const l of WX[id].L) { if (SHP[l.k]) s[l.k] = SHP[l.k]; if (l.k === 'code') { s.one = SHP.one; s.zero = SHP.zero; } } } return { w: w, s: s }; }
+/* =====================================================================
+   WEATHER, DRAWN. No memory: every drop's place comes from its number and the time, so any moment can be drawn on its own.
+   godot-weather.gd does the same sums. Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const wxR = (i, j) => hash(i * 1019 + j * 37, j * 523 + i * 17), wxWrap = (v, m) => ((v % m) + m) % m, wxMix = (a, b, k) => a + (b - a) * k, wxSprites = new Map();
+function wxSprite(key, w, hh, paint) { let s = wxSprites.get(key); if (!s) { s = document.createElement('canvas'); s.width = w; s.height = hh; paint(s.getContext('2d')); wxSprites.set(key, s); } return s; }
+/* a shape in one colour, 8 pixels to the unit; .cx .cy is where its middle sits */
+function wxShape(k, col) {
+  const P = SHP[k]; let x0 = -10, x1 = 10, y0 = -10, y1 = 10; for (const q of P) for (let i = 0; i < q[1].length; i += 2) { x0 = Math.min(x0, q[1][i]); x1 = Math.max(x1, q[1][i]); y0 = Math.min(y0, q[1][i + 1]); y1 = Math.max(y1, q[1][i + 1]); }
+  const s = wxSprite(k + col, Math.ceil((x1 - x0) * 8) + 4, Math.ceil((y1 - y0) * 8) + 4, c => { c.scale(8, 8); c.translate(0.25 - x0, 0.25 - y0); for (const q of P) { pg(c, q[1]); c.fillStyle = q[0] === 0 ? col : q[0] === 1 ? lit(col, -0.24) : q[0] === 2 ? lit(col, 0.4) : q[0]; c.fill(); } }); s.cx = 2 - x0 * 8; s.cy = 2 - y0 * 8; return s;
+}
+const wxDisc = col => wxSprite('disc' + col, 64, 64, c => { c.fillStyle = col; el(c, 32, 32, 31, 31); c.fill(); });
+const wxSoft = col => wxSprite('soft' + col, 128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, alpha(col, Math.pow(1 - i / 8, 1.7))); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+const wxFade = col => wxSprite('fade' + col, 4, 128, c => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, col); g.addColorStop(1, alpha(col, 0)); c.fillStyle = g; c.fillRect(0, 0, 4, 128); });
+const wxCurtain = col => wxSprite('curt' + col, 4, 128, c => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, alpha(col, 0)); g.addColorStop(0.72, alpha(col, 0.75)); g.addColorStop(0.86, col); g.addColorStop(1, alpha(col, 0)); c.fillStyle = g; c.fillRect(0, 0, 4, 128); });
+/* frost: thick at the corners, eaten away towards the middle */
+function wxFrostAt(x, y) { const e = Math.max(Math.abs(x - 120) / 120, Math.abs(y - 67.5) / 67.5), k = (Math.abs(x - 120) / 120) * (Math.abs(y - 67.5) / 67.5); let n = 0; for (const q of [[17, 0.5], [7, 0.3], [2, 0.2]]) { const a = x / q[0], b = y / q[0], i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j; n += q[1] * wxMix(wxMix(hash(i, j + 901), hash(i + 1, j + 901), u), wxMix(hash(i, j + 902), hash(i + 1, j + 902), u), v); } return clamp((e * 0.62 + k * 0.7 + n * 0.62 - 0.92) * 2.6, 0, 1); }
+const wxFrost = col => wxSprite('frost' + col, 240, 135, c => { const d = c.createImageData(240, 135), q = rgb(col); for (let y = 0; y < 135; y++) for (let x = 0; x < 240; x++) { const i = (y * 240 + x) * 4; d.data[i] = q[0]; d.data[i + 1] = q[1]; d.data[i + 2] = q[2]; d.data[i + 3] = wxFrostAt(x, y) * 255; } c.putImageData(d, 0, 0); });
+
+const WXBIG = { bow: 1, eclipse: 1, burst: 1 };          // over a 3D level the far sheet stands on the horizon: o.low keeps everything in its lower half
+function drawWeather(c, id, t, camX, camY, o, part) {
+  const W = WX[id]; if (!W) return; o = o || {}; const cyc = o.cyc > 0 ? clamp((0.5 - 0.5 * Math.cos(t * TAU / o.cyc)) * 1.6 - 0.2, 0, 1) : 1, all = (o.a || 1) * cyc; if (all < 0.01) return;
+  const E = { t: t, T: t * (o.s || 1), am: o.n || 1, wind: (o.w || 0) * 520, sz: o.z || 1, all: all, camX: camX || 0, camY: camY || 0 };
+  c.save(); W.L.forEach(function (L, li) { if (part && (part === 'back') !== !!L.back) return; c.save(); if (o.low) { if (WXBIG[L.k]) { c.translate(VW / 4, VH / 2); c.scale(0.5, 0.5); } else { c.translate(0, VH / 2); c.scale(1, 0.5); } } (WXF[L.k] || wxPieces)(c, L, E, li * 16 + 211); c.restore(); }); c.restore();
+}
+/* where piece i is: x, y, size, strength, speed */
+const wxP = { x: 0, y: 0, s: 0, a: 0, vx: 0, vy: 0, r3: 0, r4: 0 };
+function wxPlace(L, E, i, j) {
+  const T = E.T, r1 = wxR(i, j), r2 = wxR(i, j + 1), r3 = wxR(i, j + 2), r4 = wxR(i, j + 3), v = L.v || [0, 0], q = 0.75 + 0.5 * r3, z = L.z || 0, p = wxP; p.r3 = r3; p.r4 = r4;
+  p.s = wxMix(L.s[0], L.s[1], r3) * E.sz; p.vx = (v[0] + E.wind * (L.w == null ? 1 : L.w)) * q; p.vy = v[1] * q;
+  const pad = p.s * 2 + (L.len || 0) * E.sz + (L.k === 'spider' ? 0 : 20), f1 = L.sw ? L.sw[1] * (0.7 + 0.6 * r4) : 0, f2 = L.up ? L.up[1] * (0.7 + 0.6 * r3) : 0, sx = L.sw ? Math.sin(T * f1 + i * 1.7) * L.sw[0] : 0, sy = L.up ? Math.sin(T * f2 + i * 2.9) * L.up[0] : 0;
+  p.x = wxWrap(r1 * (VW + 2 * pad) + p.vx * T + sx - E.camX * z, VW + 2 * pad) - pad; let ed = 1;
+  if (L.y) { const H = (L.y[1] - L.y[0]) * VH, u = wxWrap(r2 * H + p.vy * T, H); if (p.vy) ed = clamp(Math.min(u, H - u) / H * 7, 0, 1); p.y = L.y[0] * VH + u + sy; } else p.y = wxWrap(r2 * (VH + 2 * pad) + p.vy * T - E.camY * z, VH + 2 * pad) - pad + sy;
+  p.a = wxMix(L.a[0], L.a[1], L.tw ? 0.5 + 0.5 * Math.sin(T * L.tw * (0.7 + 0.6 * r3) + i * 2.3) : r4) * E.all * ed;
+  if (L.sw) p.vx += Math.cos(T * f1 + i * 1.7) * L.sw[0] * f1; if (L.up) p.vy += Math.cos(T * f2 + i * 2.9) * L.up[0] * f2;
+  if (L.step) { p.x = Math.floor(p.x / L.step) * L.step; p.y = Math.floor(p.y / L.step) * L.step; }
+  return p;
+}
+/* dots, and every shape made of polygons */
+function wxPieces(c, L, E, j) {
+  const n = Math.round(L.n * E.am), T = E.T, dot = L.k === 'dot';
   for (let i = 0; i < n; i++) {
-    const r1 = hash(i, 211), r2 = hash(i, 212), r3 = hash(i, 213);
-    let x, y;
-    if (kind === 'snow') { x = wrap(r1 * VW + Math.sin(t * 0.8 + i) * 80 - camX * 0.5, VW); y = wrap(r2 * VH + t * (150 + r3 * 220), VH); const s = 6 + r3 * 10; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x, y, s, s); }
-    else if (kind === 'leaves' || kind === 'petals') { x = wrap(r1 * VW + Math.sin(t * 0.9 + i) * 160 - camX * 0.5 - t * 90, VW); y = wrap(r2 * VH + t * (130 + r3 * 160), VH); c.save(); c.translate(x, y); c.rotate(t * (1 + r3 * 2) + i); c.fillStyle = kind === 'petals' ? (i % 2 ? '#ffc2d4' : '#ffe3ec') : ['#e8792f', '#d9a02f', '#b84f24'][i % 3]; c.beginPath(); c.ellipse(0, 0, 16, 8, 0, 0, TAU); c.fill(); c.restore(); }
-    else if (kind === 'embers') { x = wrap(r1 * VW + Math.sin(t * 1.3 + i) * 70 - camX * 0.4, VW); y = VH - wrap(r2 * VH + t * (220 + r3 * 260), VH); const a = 0.4 + Math.sin(t * 5 + i) * 0.4; c.fillStyle = alpha(i % 3 ? '#ffb13b' : '#ff5a1f', Math.max(0.1, a)); const s = 5 + r3 * 9; c.fillRect(x, y, s, s); }
-    else if (kind === 'fireflies') { x = wrap(r1 * VW + Math.sin(t * 0.5 + i * 2) * 220 - camX * 0.3, VW); y = 300 + r2 * (VH - 500) + Math.cos(t * 0.7 + i) * 120; const a = 0.5 + Math.sin(t * 2.4 + i * 3) * 0.5; c.fillStyle = alpha('#eaff8a', 0.2 * a); c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fill(); c.fillStyle = alpha('#f6ffc4', a); c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); }
-    else if (kind === 'bubbles') { x = wrap(r1 * VW + Math.sin(t + i) * 40 - camX * 0.4, VW); y = VH - wrap(r2 * VH + t * (120 + r3 * 200), VH); c.strokeStyle = 'rgba(220,245,255,.5)'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 8 + r3 * 18, 0, TAU); c.stroke(); }
-    else if (kind === 'dust') { x = wrap(r1 * VW + Math.sin(t * 0.3 + i) * 200 - camX * 0.2, VW); y = wrap(r2 * VH + Math.cos(t * 0.25 + i) * 160, VH); c.fillStyle = alpha('#fff3d0', 0.12 + r3 * 0.2); const s = 5 + r3 * 8; c.fillRect(x, y, s, s); }
+    const p = wxPlace(L, E, i, j), col = L.c[i % L.c.length], s = p.s; if (p.a < 0.01) continue;
+    if (L.g) { const r = (dot ? s * 0.6 : s) * L.g; c.globalAlpha = p.a * 0.55; c.drawImage(wxSoft(col), p.x - r, p.y - r, r * 2, r * 2); }
+    c.globalAlpha = p.a; if (dot) { const r = s * 0.6; c.drawImage(wxDisc(col), p.x - r, p.y - r, r * 2, r * 2); continue; }
+    let ang = 0, sx = s / 10, sy = s / 10;
+    if (L.roll) ang = p.x / s; else if (L.tilt) ang = Math.atan2(-p.vx, p.vy); else if (L.r) ang = T * L.r * (0.6 + 0.8 * p.r3) * (p.r4 < 0.5 ? -1 : 1) + i; else if (L.rock) ang = Math.sin(T * L.rock[1] * (0.8 + 0.4 * p.r3) + i) * L.rock[0];
+    if (L.fx) sx *= L.fx[1] + (1 - L.fx[1]) * Math.abs(Math.sin(T * L.fx[0] * (0.8 + 0.4 * p.r4) + i)); if (L.fy) sy *= L.fy[1] + (1 - L.fy[1]) * Math.abs(Math.sin(T * L.fy[0] * (0.8 + 0.4 * p.r4) + i));
+    if (L.blink) sy *= clamp(Math.sin(T * L.blink * (0.7 + 0.6 * p.r3) + i * 2.1) * 6 + 1.6, 0, 1); if (L.dir && p.vx > 0) { sx = -sx; }
+    if (Math.abs(sy) < 0.01) continue; const q = wxShape(L.k, col); c.save(); c.translate(p.x, p.y); if (ang) c.rotate(ang); c.scale(sx / 8, sy / 8); c.drawImage(q, -q.cx, -q.cy); c.restore();
   }
 }
-
+const WXF = {
+  line(c, L, E, j) {                                 // streaks along the way they fall, a few strokes for all of them
+    const n = Math.round(L.n * E.am), m = L.c.length, B = Array.from({ length: m * 4 }, () => []); for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j), v = Math.hypot(p.vx, p.vy) || 1, l = L.len * (0.7 + 0.6 * p.r3) * E.sz / v, q = E.all > 0 ? (p.a / E.all - L.a[0]) / Math.max(0.01, L.a[1] - L.a[0]) : 0; B[(i % m) * 4 + clamp(Math.floor(q * 4), 0, 3)].push(p.x, p.y, p.x - p.vx * l, p.y - p.vy * l); }
+    c.lineCap = 'butt'; B.forEach(function (a, b) { if (!a.length) return; const q = (b % 4 + 0.5) / 4; c.globalAlpha = wxMix(L.a[0], L.a[1], q) * E.all; c.strokeStyle = L.c[b >> 2]; c.lineWidth = wxMix(L.s[0], L.s[1], q) * E.sz; c.beginPath(); for (let i = 0; i < a.length; i += 4) { c.moveTo(a[i], a[i + 1]); c.lineTo(a[i + 2], a[i + 3]); } c.stroke(); });
+  },
+  streak(c, L, E, j) { const n = Math.round(L.n * E.am); for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j), col = L.c[i % L.c.length], v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v, l = L.len * (0.6 + 0.8 * p.r4) * E.sz, r = p.s * 0.6; for (let q = 0; q < 3; q++) { c.globalAlpha = p.a * (0.26 + q * 0.16); c.fillStyle = col; pg(c, [p.x - uy * r, p.y + ux * r, p.x + uy * r, p.y - ux * r, p.x - ux * l * (1 - q * 0.3), p.y - uy * l * (1 - q * 0.3)]); c.fill(); } if (L.g) { c.globalAlpha = p.a * 0.45; const g = r * L.g; c.drawImage(wxSoft(col), p.x - g, p.y - g, g * 2, g * 2); } c.globalAlpha = p.a; c.drawImage(wxDisc(lit(col, 0.4)), p.x - r, p.y - r, r * 2, r * 2); } },
+  soft(c, L, E, j) { const n = Math.round(L.n * E.am); for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j), w = p.s * 0.9, h2 = w * (L.sy || 1); c.globalAlpha = clamp(p.a * 1.25, 0, 1); c.drawImage(wxSoft(L.c[i % L.c.length]), p.x - w, p.y - h2, w * 2, h2 * 2); } },
+  ring(c, L, E, j) { const n = Math.round(L.n * E.am); c.lineCap = 'round'; for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j); c.globalAlpha = p.a; c.strokeStyle = L.c[i % L.c.length]; c.lineWidth = 3 + p.s * 0.06; el(c, p.x, p.y, p.s, p.s); c.stroke(); c.beginPath(); c.arc(p.x, p.y, p.s * 0.62, 3.5, 4.5); c.stroke(); c.globalAlpha = p.a * 0.14; c.fillStyle = L.c[i % L.c.length]; el(c, p.x, p.y, p.s, p.s); c.fill(); } },
+  ball(c, L, E, j) { const n = Math.round(L.n * E.am); for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j), r = p.s * 0.6, col = L.c[i % L.c.length]; c.globalAlpha = p.a; c.drawImage(wxDisc(lit(col, -0.24)), p.x - r, p.y - r, r * 2, r * 2); c.drawImage(wxDisc(col), p.x - r * 0.95, p.y - r * 0.95, r * 1.7, r * 1.7); } },
+  splash(c, L, E, j) {                               // rings and two drops where the rain lands, low in the picture
+    const n = Math.round(L.n * E.am); c.lineCap = 'round'; for (let i = 0; i < n; i++) { const u = E.T * (1.5 + hash(i, j)) + hash(i, j + 1) * 9, k = Math.floor(u), p = u - k, x = wxWrap(hash(i * 31 + k, j + 2) * VW - E.camX, VW), y = VH * (0.8 + 0.19 * hash(i * 31 + k, j + 3)), s = wxMix(L.s[0], L.s[1], hash(i, j + 4)) * E.sz, a = wxMix(L.a[0], L.a[1], hash(i, j + 5)) * (1 - p) * E.all; c.globalAlpha = a; c.strokeStyle = L.c[i % L.c.length]; c.lineWidth = 4; el(c, x, y, s * (0.3 + p), s * (0.3 + p) * 0.32); c.stroke(); const f = s * (1.5 * p - 1.7 * p * p); c.fillStyle = c.strokeStyle; for (const d of [-0.7, 0.8]) { el(c, x + d * s * p, y - f * 1.6, 4, 4); c.fill(); } }
+  },
+  drop(c, L, E, j) { const n = Math.round(L.n * E.am); for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j), s = p.s, h2 = s * (1.05 + 0.3 * p.r4), col = L.c[0]; c.globalAlpha = p.a * 0.3; c.fillStyle = col; el(c, p.x, p.y, s, h2); c.fill(); c.globalAlpha = p.a * 0.6; c.strokeStyle = '#3a4a5e'; c.lineWidth = s * 0.12; c.beginPath(); c.ellipse(p.x, p.y, s * 0.92, h2 * 0.92, 0, 3.4, 6); c.stroke(); c.globalAlpha = p.a; c.strokeStyle = col; c.lineWidth = s * 0.16; c.lineCap = 'round'; c.beginPath(); c.ellipse(p.x, p.y, s * 0.72, h2 * 0.72, 0, 0.5, 1.8); c.stroke(); el(c, p.x - s * 0.34, p.y - h2 * 0.36, s * 0.14, s * 0.14); c.fillStyle = '#ffffff'; c.fill(); } },
+  tint(c, L, E) { c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, alpha(L.c[0], +(L.a[0] * E.all).toFixed(3))); g.addColorStop(1, alpha(L.c[1], +(L.a[1] * E.all).toFixed(3))); c.fillStyle = g; c.fillRect(0, 0, VW, VH); },
+  under(c, L, E) { c.globalAlpha = wxMix(L.a[0], L.a[1], 0.5 + 0.5 * Math.sin(E.T * 1.7)) * E.all; const s = wxFade(L.c[0]), h2 = VH * 0.55; if (L.top) c.drawImage(s, 0, 0, VW, h2); else { c.save(); c.translate(0, VH); c.scale(1, -1); c.drawImage(s, 0, 0, VW, h2); c.restore(); } },
+  bow(c, L, E) { const C = ['#ff4d4d', '#ff9a3a', '#ffe14a', '#5ad86a', '#4aa8ff', '#5a6aff', '#a85aff'], x = VW * 0.6 - wxWrap(E.camX * 0.03 + VW / 2, VW) + VW / 2, y = VH * 1.12; c.globalAlpha = L.a[0] * E.all * (0.85 + 0.15 * Math.sin(E.T * 0.5)); c.lineWidth = 36; C.forEach(function (q, i) { c.strokeStyle = q; c.beginPath(); c.arc(x, y, VW * 0.44 - i * 35, Math.PI, TAU); c.stroke(); }); },
+  rays(c, L, E, j) { const s = wxFade(L.c[0]); for (let i = 0; i < L.n; i++) { const w = (130 + 230 * hash(i, j)) * E.sz, x = (i + 0.5 + 0.5 * hash(i, j + 1)) / L.n * VW * 1.5 - VW * 0.02 + Math.sin(E.T * 0.17 + i * 1.9) * 110; c.globalAlpha = wxMix(L.a[0], L.a[1], 0.5 + 0.5 * Math.sin(E.T * 0.5 + i * 2.1)) * E.all; c.save(); c.transform(1, 0, -0.42, 1, x, 0); for (const k of [1, 0.6]) c.drawImage(s, -w * k / 2, 0, w * k, VH * 1.02); c.restore(); } },
+  aurora(c, L, E) { const n = 120, w = VW / n; for (let q = 0; q < L.n; q++) { const s = wxCurtain(L.c[q % L.c.length]); for (let i = 0; i < n; i++) { const u = i / n * 6.2, top = VH * (0.03 + 0.05 * q) + Math.sin(u * 1.3 + E.T * 0.32 + q * 1.7) * 130 + Math.sin(u * 3.1 - E.T * 0.21) * 60, h2 = VH * (0.34 + 0.12 * Math.sin(u * 2.3 + E.T * 0.4 + q)); c.globalAlpha = clamp(wxMix(L.a[0], L.a[1], 0.5 + 0.5 * Math.sin(u * 5.3 - E.T * 0.9 + q * 2)) * E.all, 0, 1); c.drawImage(s, i * w, top, w + 1, h2); } } },
+  gust(c, L, E, j) { const n = Math.round(L.n * E.am), T = E.T; c.lineCap = 'round'; c.lineJoin = 'round'; for (let i = 0; i < n; i++) { const p = wxPlace(L, E, i, j), d = p.vx < 0 ? -1 : 1, l = p.s, lf = wxWrap(T * 0.3 + p.r4, 1); c.globalAlpha = p.a * Math.sin(lf * Math.PI); c.strokeStyle = L.c[i % L.c.length]; c.lineWidth = 7; c.beginPath(); for (let q = 0; q <= 14; q++) { const u = q / 14, x = p.x - d * l * u, y = p.y + Math.sin(u * 5 + i) * 26; if (q) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); if (L.curl && i % 2) { const y0 = p.y + Math.sin(i) * 26; c.beginPath(); for (let q = 0; q <= 12; q++) { const g = q / 12 * 4.6, r = 74 * (1 - q / 15); const x = p.x + d * Math.sin(g) * r, y = y0 - 74 + Math.cos(g) * r; if (q) c.lineTo(x, y); else c.moveTo(p.x, y0); } c.stroke(); } } },
+  bolt(c, L, E, j) {                                 // one soft flash with each bolt, at least a second and a half apart
+    const ev = Math.max(2.5, L.every / E.am), k = Math.floor(E.t / ev), age = E.t - k * ev - hash(k, j) * ev * 0.4; if (age < 0 || age > 0.5) return; const f = 1 - age / 0.5, col = L.c[0]; c.globalAlpha = 0.2 * f * f * E.all; c.fillStyle = col; c.fillRect(0, 0, VW, VH);
+    c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; const go = function (x, y, dx, len, n, w, s) { const P = [x, y]; for (let i = 1; i <= n; i++) P.push(x + dx * i / n + (hash(k * 13 + i, s) - 0.5) * 210 * E.sz, y + len * i / n); for (const q of [[w * 5, 0.16], [w * 2.4, 0.3], [w, 1]]) { c.globalAlpha = q[1] * f * E.all; c.lineWidth = q[0]; c.beginPath(); c.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) c.lineTo(P[i], P[i + 1]); c.stroke(); } return P; };
+    const P = go(VW * (0.12 + 0.76 * hash(k, j + 1)), -20, (hash(k, j + 2) - 0.5) * 700, VH * (0.6 + 0.25 * hash(k, j + 3)), 12, 11 * E.sz, j + 4); for (let b = 0; b < 3; b++) { const i = 2 + Math.floor(hash(k, j + 6 + b) * 7); go(P[i * 2], P[i * 2 + 1], (hash(k, j + 9 + b) - 0.5) * 1100, VH * (0.14 + 0.14 * hash(k, j + 12 + b)), 6, 6 * E.sz, j + 20 + b); }
+  },
+  funnel(c, L, E, j) {
+    const T = E.T; for (let q = 0; q < L.n; q++) { const sm = L.small ? 0.36 : 1, bx = L.small ? wxWrap(hash(q, j) * (VW + 900) - 130 * T - E.camX * 0.6, VW + 900) - 450 : VW * (0.5 + 0.3 * Math.sin(T * 0.12 + q * 2.5)), by = VH * 0.95, H = VH * (L.small ? 0.42 : 1.02) * (L.small ? E.sz : 1), n = 60;
+      for (let i = n; i >= 0; i--) { const u = i / n, r = (46 + 520 * Math.pow(u, 1.7)) * sm * E.sz, x = bx + Math.sin(u * 5 - T * 2.2 + q) * 110 * u * sm, y = by - u * H; c.globalAlpha = wxMix(L.a[1], L.a[0], u) * E.all * 0.4; c.fillStyle = L.c[i % L.c.length]; el(c, x, y, r, r * 0.2 + 22 * sm); c.fill(); c.globalAlpha *= 1.3; c.strokeStyle = lit(L.c[i % L.c.length], 0.4); c.lineWidth = 7 * sm; c.beginPath(); const a = T * 5 + i * 0.8; c.ellipse(x, y, r * 0.96, r * 0.2 + 14 * sm, 0, a, a + 1.5); c.stroke(); } }
+  },
+  shoot(c, L, E, j) { const n = Math.round(L.n * E.am), b = (L.big || 1) * E.sz; for (let i = 0; i < n; i++) { const u = E.T / (L.every * 2.4) + hash(i, j), k = Math.floor(u), p = (u - k) / 0.42; if (p > 1) continue; const q = i * 37 + k, x0 = VW * (0.15 + 1.0 * hash(q, j + 1)), y0 = VH * (0.45 * hash(q, j + 2) - 0.06), ux = -0.86, uy = 0.51, d = p * 1500, x = x0 + ux * d, y = y0 + uy * d, l = 420 * b * Math.min(1, p * 4) * (0.5 + 0.5 * (1 - p)), r = 7 * b, a = Math.sin(Math.min(1, p) * Math.PI) * E.all, col = L.c[i % L.c.length]; for (let w = 0; w < 3; w++) { c.globalAlpha = a * (0.22 + w * 0.2); c.fillStyle = col; pg(c, [x - uy * r, y + ux * r, x + uy * r, y - ux * r, x - ux * l * (1 - w * 0.3), y - uy * l * (1 - w * 0.3)]); c.fill(); } c.globalAlpha = a * 0.6; const g = r * 4; c.drawImage(wxSoft(col), x - g, y - g, g * 2, g * 2); c.globalAlpha = a; c.drawImage(wxDisc('#ffffff'), x - r, y - r, r * 2, r * 2); } },
+  eclipse(c, L, E) { const x = VW * 0.72, y = VH * 0.25, r = 180 * E.sz, col = L.c[0], g = r * (3.5 + 0.2 * Math.sin(E.T * 0.8)); c.globalAlpha = 0.8 * E.all; c.drawImage(wxSoft(col), x - g, y - g, g * 2, g * 2); c.globalAlpha = 0.4 * E.all; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + E.T * 0.03, l = r * (1.7 + 0.6 * Math.sin(i * 2.7 + E.T * 0.6)); c.fillStyle = col; pg(c, [x + Math.cos(a - 0.09) * r, y + Math.sin(a - 0.09) * r, x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.09) * r, y + Math.sin(a + 0.09) * r]); c.fill(); } c.globalAlpha = E.all; c.fillStyle = '#05030a'; el(c, x, y, r, r); c.fill(); c.strokeStyle = '#fff4dc'; c.lineWidth = 7; el(c, x, y, r, r); c.stroke(); },
+  edge(c, L, E) { c.globalAlpha = L.a[0] * E.all; c.imageSmoothingEnabled = true; c.drawImage(wxFrost(L.c[0]), 0, 0, VW, VH); },
+  wave(c, L, E, j) { const n = Math.round(L.n * E.am), y0 = (L.y || [0, 1])[0], y1 = (L.y || [0, 1])[1]; c.lineCap = 'butt'; for (let i = 0; i < n; i++) { const y = VH * wxMix(y0, y1, wxWrap((i + hash(i, j)) / n - E.T * 0.02, 1)); c.globalAlpha = wxMix(L.a[0], L.a[1], 0.5 + 0.5 * Math.sin(E.T * 0.9 + i * 2.3)) * E.all; c.strokeStyle = L.c[0]; c.lineWidth = wxMix(L.s[0], L.s[1], hash(i, j + 1)) * E.sz; c.beginPath(); for (let q = 0; q <= 48; q++) { const x = q * 80, yy = y + Math.sin(x * 0.0043 + E.T * 1.5 + i * 1.3) * 18 + Math.sin(x * 0.011 - E.T * 2.3 + i) * 9; if (q) c.lineTo(x, yy); else c.moveTo(x, yy); } c.stroke(); } },
+  comet(c, L, E, j) { WXF.streak(c, L, E, j); },
+  burst(c, L, E, j) {                                // fireworks: up, then out
+    const n = Math.round(L.n * E.am); for (let i = 0; i < n; i++) { const u = E.T / (L.every * 2.2) + hash(i, j), k = Math.floor(u), p = u - k, q = i * 41 + k, x = VW * (0.1 + 0.8 * hash(q, j + 1)), y = VH * wxMix(L.y[0], L.y[1], hash(q, j + 2)), col = L.c[Math.floor(hash(q, j + 3) * L.c.length)], R = (320 + 260 * hash(q, j + 4)) * E.sz;
+      if (p < 0.24) { const v = p / 0.24, yy = wxMix(VH * 0.9, y, 1 - (1 - v) * (1 - v)); c.fillStyle = '#ffe9b0'; for (let w = 0; w < 5; w++) { c.globalAlpha = (0.9 - w * 0.17) * E.all; el(c, x, yy + w * 24, 7 - w, 7 - w); c.fill(); } continue; }
+      const v = (p - 0.24) / 0.76, g = 1 - Math.exp(-4 * v), a = Math.pow(1 - v, 1.3) * E.all; for (let w = 0; w < 34; w++) { const an = w / 34 * TAU + hash(q, w) * 0.3, l = R * (w % 3 === 2 ? 0.58 : 1) * (0.85 + 0.15 * hash(q, w + 50)), px = x + Math.cos(an) * l * g, py = y + Math.sin(an) * l * g + 260 * v * v, r = 9 * (1 - v * 0.5) * E.sz; c.globalAlpha = a * 0.5; c.drawImage(wxSoft(col), px - r * 3, py - r * 3, r * 6, r * 6); c.globalAlpha = a; c.drawImage(wxDisc(w % 3 === 2 ? '#ffffff' : lit(col, 0.4)), px - r, py - r, r * 2, r * 2); }
+      if (v < 0.12) { const r = 260 * E.sz; c.globalAlpha = (1 - v / 0.12) * 0.5 * E.all; c.drawImage(wxSoft(col), x - r, y - r, r * 2, r * 2); } }
+  },
+  warp(c, L, E, j) { const n = Math.round(L.n * E.am); c.lineCap = 'round'; for (let i = 0; i < n; i++) { const p = wxWrap(hash(i, j) + E.T * L.speed * (0.6 + 0.8 * hash(i, j + 1)), 1), a = hash(i, j + 2) * TAU, d = 90 + Math.pow(p, 2.4) * VW * 0.66, e = d * (1.06 + 0.3 * p), x = VW / 2, y = VH / 2; c.globalAlpha = wxMix(L.a[0], L.a[1], hash(i, j + 3)) * Math.min(1, p * 2) * E.all; c.strokeStyle = L.c[i % L.c.length]; c.lineWidth = wxMix(L.s[0], L.s[1], p) * E.sz; c.beginPath(); c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); c.lineTo(x + Math.cos(a) * e, y + Math.sin(a) * e); c.stroke(); } },
+  code(c, L, E, j) { const n = Math.round(L.n * E.am), st = 58 * E.sz, H = VH + (L.len + 2) * st; for (let i = 0; i < n; i++) { const v = L.v[1] * (0.6 + 0.8 * hash(i, j + 1)), row = Math.floor(wxWrap(hash(i, j) * H * 1.6 + v * E.T, H * 1.4) / st), x = (i + 0.5) / n * VW, s = wxMix(L.s[0], L.s[1], hash(i, j + 2)) * E.sz * 0.1 / 8; for (let q = 0; q < L.len; q++) { const y = (row - q) * st; if (y < -st || y > VH + st) continue; const g = wxShape(hash(row - q, i * 7 + Math.floor(E.T * 2.5 + i)) < 0.5 ? 'one' : 'zero', q ? L.c[0] : '#eafff0'); c.globalAlpha = wxMix(L.a[1], L.a[0], q / L.len) * E.all; c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(g, -g.cx, -g.cy); c.restore(); } } },
+  noise(c, L, E, j) { const n = Math.round(L.n * E.am), q = Math.floor(E.t * 12); for (let i = 0; i < n; i++) { const w = wxMix(L.s[0], L.s[1], hash(i, q * 7 + j)) * E.sz; c.globalAlpha = wxMix(L.a[0], L.a[1], hash(i, q * 7 + j + 1)) * E.all; c.fillStyle = L.c[i % L.c.length]; c.fillRect(hash(i, q * 7 + j + 2) * VW, hash(i, q * 7 + j + 3) * VH, w * 2.4, 7); } },
+  scan(c, L, E) { for (let i = 0; i < L.n; i++) { c.globalAlpha = wxMix(L.a[0], L.a[1], i / L.n) * E.all; c.fillStyle = L.c[0]; c.fillRect(0, wxWrap(E.T * (150 + i * 70) + i * 700, VH + 200) - 200, VW, 90 + i * 40); } }
+};
+/* The same weather over a 3D level: one sheet in front of the picture, and one far behind the world for rainbows, lightning and stars. */
+function weather3(host, world) {
+  let cv = null, back = null, tex = null, mesh = null, yaw = 0, last = null;
+  const paint = function (k, w, hh, id, t, x, y, o, part) { const c = k.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, hh); const s = Math.max(w / VW, hh / VH); c.setTransform(s, 0, 0, s, (w - VW * s) / 2, (hh - VH * s) / 2); drawWeather(c, id, t, x, y, o, part); };
+  return {
+    get sheet() { return cv; },
+    draw(id, o, t, look) {
+      const W = WX[id], hw = host.clientWidth || 960, hh = host.clientHeight || 540; if (!W) return this.hide();
+      if (!cv) { cv = document.createElement('canvas'); cv.className = 'gds-wx'; } if (cv.parentNode !== host) { const a = host.querySelector('canvas'); if (a) a.after(cv); else host.prepend(cv); } cv.hidden = false; cv.style.filter = look || '';
+      const w = Math.min(1600, Math.round(hw * Math.min(1.5, window.devicePixelRatio || 1))), h2 = Math.round(w * hh / hw); if (cv.width !== w || cv.height !== h2) { cv.width = w; cv.height = h2; }
+      const cam = world.cam, e = cam.matrixWorld.elements, dx = -e[8], dy = -e[9], dz = -e[10], a = Math.atan2(dx, -dz); if (last != null) { let d = a - last; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; yaw += d; } last = a;
+      const vf = cam.fov * Math.PI / 180, x = yaw * VH / vf * 1.6, y = -Math.asin(clamp(dy, -1, 1)) * VH / vf * 1.6; paint(cv, w, h2, id, t, x, y, o, 'front');
+      if (!W.L.some(l => l.back)) { if (mesh) mesh.visible = false; return; }
+      const s = 2 * cam.far * 0.9 * Math.tan(vf / 2), d = cam.far * 0.9, wide = Math.max(1.5, cam.aspect * 0.85) * s, tall = wide * 9 / 16;
+      if (!mesh) { back = document.createElement('canvas'); back.width = 1280; back.height = 720; tex = new THREE.CanvasTexture(back); tex.colorSpace = THREE.SRGBColorSpace; mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false })); mesh.renderOrder = -5; mesh.frustumCulled = false; mesh.raycast = function () {}; }
+      if (mesh.parent !== world.scene) world.scene.add(mesh); mesh.visible = true; paint(back, 1280, 720, id, t, x, 0, Object.assign({}, o, { low: 1 }), 'back'); tex.needsUpdate = true;
+      const fl = Math.hypot(dx, dz) || 1; mesh.position.set(e[12] + dx / fl * d, e[13] + tall * 0.43, e[14] + dz / fl * d); mesh.rotation.set(0, Math.atan2(-dx, -dz), 0); mesh.scale.set(wide, tall, 1);
+    },
+    hide() { if (cv) cv.hidden = true; if (mesh) mesh.visible = false; },
+    drop() { if (mesh) { if (mesh.parent) mesh.parent.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); tex.dispose(); mesh = null; } },
+    done() { this.drop(); if (cv) cv.remove(); cv = null; }
+  };
+}
+const WX_CSS = '.gds-wx{position:absolute!important;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:0}.gds-wx[hidden]{display:none!important}';
 /* =====================================================================
    THE GAME. host = element to fill. opts.standalone shows a title screen.
    ===================================================================== */
@@ -4573,7 +4871,7 @@ function createGame(host, projectIn, opts) {
   }
 
   /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
-  let is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
+  let wx3 = null, is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
   const share3 = () => { const P = g3 && g3.pl; return P && P.maxHp > 0 && P.hp != null ? clamp(P.hp / P.maxHp, 0, 1) : 1; };
   function load3() {                                 // the first 3D level waits for the engine; later ones start at once
     is3 = true; ents = []; index(); player = null; side = true; RU = {}; zoom = 1; coinsTotal = coinsGot = keys = hits = 0; keyBag = {}; parts = []; pops = []; shots = []; ebul = []; bombs = []; ending = 0; shake = freeze = 0; tLevel = levelTime = timeLeft = 0; jumpTo = -1; score0 = score; acc = 0; msg3 = '';
@@ -4589,7 +4887,7 @@ function createGame(host, projectIn, opts) {
     const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
     if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
   }
-  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
+  function leave3() { is3 = false; if (wx3) { wx3.done(); wx3 = null; } if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
   function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
   function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
   function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
@@ -4599,6 +4897,7 @@ function createGame(host, projectIn, opts) {
   }
   function frame3(dt) {
     if (!g3) return; if (state === 'play') { if (cheat.slow) dt *= 0.35; g3.tick(dt); if (cheat.god && g3 && g3.pl && g3.pl.maxHp) g3.pl.hp = g3.pl.maxHp; } else st3.world.tick(dt, g3.pl ? g3.pl.p : { x: 0, y: 0, z: 0 });
+    if (g3 && box3) { if (settings.effects && scene.weather !== 'none') { if (!wx3) wx3 = weather3(box3, st3.world); wx3.draw(scene.weather, scene.wx, tGame, st3.cv.style.filter); } else if (wx3) wx3.hide(); }
     if (g3) { st3.screen.render(dt); st3.screen.pace(dt * 1000); }
   }
 
@@ -5726,6 +6025,7 @@ function createGame(host, projectIn, opts) {
     c.setTransform(bw / VW, 0, 0, bh / VH, 0, 0);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     drawBackdrop(c, scene, camX, camY, tGame);
+    if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY, scene.wx, 'back');
     let sx = 0, sy = 0;
     if (shake > 0) { sx = (Math.random() - 0.5) * 36 * (shake / 0.22); sy = (Math.random() - 0.5) * 36 * (shake / 0.22); }
     const cx = camX + vw / 2, cy = camY + vh / 2, m0 = 460;
@@ -5781,7 +6081,7 @@ function createGame(host, projectIn, opts) {
     if (cheat.boxes) { c.lineWidth = 4; for (const e of ents) { if (!e.alive || e.role === 'none') continue; c.strokeStyle = e === player ? '#ffffff' : e.role === 'enemy' || e.role === 'hazard' ? '#ff5a4d' : blocks(e) && solids.indexOf(e) >= 0 ? '#57c27a' : '#f2b233'; c.strokeRect(e.x - e.hw, e.y + e.hoy - e.hh, e.hw * 2, e.hh * 2); } }
     if (!scene.filter) drawSigns();
     c.restore();
-    if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY);
+    if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY, scene.wx, 'front');
     if (isDark()) {                                // darkness with holes cut by every light
       if (!maskCv) { maskCv = document.createElement('canvas'); maskCv.width = 480; maskCv.height = 270; }
       const m = maskCv.getContext('2d'), k = 480 / VW * zoom;
@@ -6117,6 +6417,7 @@ function createGame(host, projectIn, opts) {
       return api;
     },
     destroy: function () {
+      if (wx3) { wx3.done(); wx3 = null; }
       destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
@@ -6142,10 +6443,10 @@ function createGame(host, projectIn, opts) {
 function renderStill(canvas, project, scene, camX, camY, t) {
   const c = canvas.getContext('2d');
   c.setTransform(canvas.width / VW, 0, 0, canvas.height / VH, 0, 0);
-  drawBackdrop(c, scene, camX, camY, t || 0);
+  drawBackdrop(c, scene, camX, camY, t || 0); const wx = scene.weather && scene.weather !== 'none' && !canvas._plain; if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'back');
   c.save(); c.translate(-camX, -camY);
   for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
-  c.restore();
+  c.restore(); if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'front');
   c.setTransform(1, 0, 0, 1, 0, 0); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
 }
 
@@ -6169,7 +6470,7 @@ function boot(host, project) { return createGame(host, project, { standalone: tr
 return {
   VW: VW, VH: VH, MAXW: MAXW, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
   CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
-  uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
+  uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, WX: WX, WXG: WXG, WXO: WXO, normWx: normWx, weatherData: weatherData, weather3: weather3, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
   LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
   FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
@@ -6662,7 +6963,7 @@ func _ready() -> void:
 	R.hushed.connect(func(all): snd.quiet() if all else snd.stop_music())
 	R.rumbled.connect(func(ms, power): for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, power * 0.6, power, ms / 1000.0))
 	R.ended.connect(func(kind): show_menu(kind))
-	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Look/Filter, $Touch/Buttons]:
+	for n in [hud, fx, $Sky/Picture, $Sky/Weather, $Over/Weather, $Over/Dark, $Look/Filter, $Touch/Buttons]:
 		n.game = self
 	if run and run.come_back(self):
 		return
@@ -11164,6 +11465,9 @@ var had := {}
 var result := {}                 ## How the last 3D level ended.
 var filters := []                ## The filter of every level, or null.
 var free := []                   ## Whether the player may zoom, for every level.
+var weathers := []               ## The weather over every 3D level, or null.
+var effects := {}
+var behind: MeshInstance3D
 var near := 0.0                  ## The camera distance the level started with.
 
 
@@ -11192,6 +11496,8 @@ func go(ix: int, two: Node) -> bool:
 		return false
 	filters = two.data.get("filters", [])
 	free = two.data.get("free", [])
+	weathers = two.data.get("weathers", [])
+	effects = two.data.get("weather", {})
 	var d: Dictionary = worlds[str(ix)]
 	at = ix
 	score = two.score
@@ -11200,6 +11506,7 @@ func go(ix: int, two: Node) -> bool:
 	had = bag.duplicate() if d.from != "" and d.from == bag_from else {}
 	bag_from = d.from
 	Game.carried = {"items": had.duplicate(), "score": score, "health": 0, "ammo": 0}
+	two.process_mode = Node.PROCESS_MODE_DISABLED
 	suit(true)
 	get_tree().change_scene_to_file.call_deferred(d.scene)
 	return true
@@ -11210,6 +11517,8 @@ func begun() -> void:
 	if at < 0:
 		return
 	near = Game.main.camera_distance
+	if at < weathers.size() and weathers[at] != null:
+		weather(weathers[at])
 	if at < filters.size() and filters[at] != null:
 		var layer := CanvasLayer.new()
 		layer.layer = 0
@@ -11222,6 +11531,64 @@ func begun() -> void:
 	if p and "health" in p and "max_health" in p and hearts < full:
 		p.health = maxi(1, roundi(float(p.max_health) * hearts / full))
 	Game.say(Game.main.title + ". " + Game._help(), 6.0)
+
+
+## Weather over a 3D level: one sheet in front, and one far behind the world for rainbows, lightning and stars.
+func weather(w: Dictionary) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not effects.get("w", {}).has(w.id):
+		return
+	var front := CanvasLayer.new()
+	front.layer = -1
+	Game.main.add_child(front)
+	front.add_child(sheet(w, cam, false))
+	if not effects.w[w.id].L.any(func(l): return l.get("back", 0) != 0):
+		return
+	var room := SubViewport.new()
+	room.size = Vector2i(1280, 720)
+	room.transparent_bg = true
+	room.disable_3d = true
+	room.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	Game.main.add_child(room)
+	room.add_child(sheet(w, cam, true))
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.disable_fog = true
+	look.disable_receive_shadows = true
+	look.albedo_texture = room.get_texture()
+	look.render_priority = -100
+	var far := MeshInstance3D.new()
+	far.mesh = QuadMesh.new()
+	far.material_override = look
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.extra_cull_margin = 9999.0
+	Game.main.add_child(far)
+	behind = far
+
+
+func sheet(w: Dictionary, cam: Camera3D, back: bool) -> Control:
+	var s := Control.new()
+	s.set_script(load("res://scripts/weather.gd"))
+	s.back = back
+	s.camera = cam
+	s.data = effects
+	s.id = w.id
+	s.own = w.wx
+	return s
+
+
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d() if is_instance_valid(behind) else null
+	if cam == null:
+		return
+	var d := cam.far * 0.9
+	var room := cam.get_viewport().get_visible_rect().size
+	var wide := maxf(1.5, room.x / room.y * 0.85) * 2.0 * d * tan(deg_to_rad(cam.fov) / 2.0)
+	var way := -cam.global_basis.z
+	way.y = 0.0
+	way = way.normalized()
+	behind.global_transform = Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis.from_scale(Vector3(wide, wide * 9.0 / 16.0, 1)), cam.global_position + way * d + Vector3.UP * wide * 9.0 / 16.0 * 0.43)
 
 
 ## The player's own zoom in a 3D level, where the level lets them: the wheel, plus and minus, 0 to go back.
@@ -11917,25 +12284,75 @@ func _draw() -> void:
 </script>
 <script type="text/plain" id="godot-weather">
 extends Control
-## Rain, snow, leaves, petals, embers, fireflies, bubbles and dust over the whole view.
+## The weather of a level: rain, snow, storms, leaves, confetti and the rest, and the darker corners of a 2D level.
+## An effect is a list of layers of numbers in game.json, under "weather". Nothing is remembered between frames:
+## where each drop is comes from its number and the time.
 ## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
 
-var game = null
+const W := 3840.0
+const H := 2160.0
+
+@export var back := false        ## Draw the layers that go behind the pieces: rainbows, lightning, stars.
+var game = null                  ## The 2D game, or null when this lies over a 3D level.
+var data := {}                   ## The effects and shapes this project uses.
+var id := "none"
+var own := {}                    ## The maker's settings: n amount, s speed, w wind, z size, a strength, cyc comes and goes.
+var camera: Camera3D             ## Set over a 3D level: the weather drifts as it turns.
 var t := 0.0
-var r := PackedFloat32Array()
-
-
-func _ready() -> void:
-	seed(7)
-	for i in 480:
-		r.append(randf())
-	randomize()
-
-
 var edges := GradientTexture2D.new()
+var disc: Texture2D
+var soft: Texture2D
+var fade: Texture2D
+var curtain: Texture2D
+var frost: Texture2D
+var meshes := {}
+var rnd := {}
+var yaw := 0.0
+var last := INF
+# what the layers read
+var T := 0.0
+var am := 1.0
+var wind := 0.0
+var sz := 1.0
+var all := 1.0
+var cam := Vector2.ZERO
+var n := 0
+var base := Transform2D.IDENTITY  ## Over a 3D level the far sheet stands on the horizon and keeps everything in its lower half.
+var px := 0.0
+var py := 0.0
+var ps := 0.0
+var pa := 0.0
+var vx := 0.0
+var vy := 0.0
+var r3 := 0.0
+var r4 := 0.0
+
+
+func ramp(stops: Array, down: bool, w: int, h: int) -> GradientTexture2D:
+	var g := Gradient.new()
+	var o := PackedFloat32Array()
+	var c := PackedColorArray()
+	for q in stops:
+		o.append(q[0])
+		c.append(Color(1, 1, 1, q[1]))
+	g.offsets = o
+	g.colors = c
+	var x := GradientTexture2D.new()
+	x.gradient = g
+	x.width = w
+	x.height = h
+	if down:
+		x.fill_from = Vector2(0, 0)
+		x.fill_to = Vector2(0, 1)
+	else:
+		x.fill = GradientTexture2D.FILL_RADIAL
+		x.fill_from = Vector2(0.5, 0.5)
+		x.fill_to = Vector2(1.0, 0.5)
+	return x
 
 
 func _enter_tree() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
 	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0.04, 0.42)])
@@ -11945,6 +12362,24 @@ func _enter_tree() -> void:
 	edges.fill_to = Vector2(1.12, 0.5)
 	edges.width = 320
 	edges.height = 180
+	disc = ramp([[0.0, 1.0], [0.94, 1.0], [1.0, 0.0]], false, 64, 64)
+	var s := []
+	for i in 9:
+		s.append([i / 8.0, pow(1.0 - i / 8.0, 1.7)])
+	soft = ramp(s, false, 128, 128)
+	fade = ramp([[0.0, 1.0], [1.0, 0.0]], true, 4, 128)
+	curtain = ramp([[0.0, 0.0], [0.72, 0.75], [0.86, 1.0], [1.0, 0.0]], true, 4, 128)
+
+
+## The same number from 0 to 1 for the same two whole numbers, every time.
+func hash2(i: int, j: int) -> float:
+	var q := (i * 374761393 + j * 668265263) & 0xffffffff
+	q = ((q ^ (q >> 13)) * 1274126177) & 0xffffffff
+	return float(q ^ (q >> 16)) / 4294967296.0
+
+
+func many(i: int, j: int) -> float:
+	return hash2(i * 1019 + j * 37, j * 523 + i * 17)
 
 
 func _process(dt: float) -> void:
@@ -11953,47 +12388,473 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
-	if game == null or game.level == null:
+	if game != null:
+		if game.level == null:
+			return
+		if not back:
+			draw_texture_rect(edges, Rect2(Vector2.ZERO, size), false)          # darker towards the corners
+		id = str(game.opts.get("weather", "none"))
+		own = game.opts.get("wx", {}) if game.opts.get("wx") is Dictionary else {}
+		data = game.data.get("weather", {})
+		cam = game.view_box().position
+	elif camera != null:
+		var d := -camera.global_basis.z
+		var a := atan2(d.x, -d.z)
+		if last != INF:
+			yaw += wrapf(a - last, -PI, PI)
+		last = a
+		var v := deg_to_rad(camera.fov)
+		cam = Vector2(yaw, 0.0 if back else -asin(clampf(d.y, -1, 1))) * H / v * 1.6
+		var room := get_viewport_rect().size
+		scale = Vector2.ONE * maxf(room.x / W, room.y / H)
+		position = (room - Vector2(W, H) * scale) / 2.0
+	if not data.has("w") or not data.w.has(id):
 		return
-	draw_texture_rect(edges, Rect2(Vector2.ZERO, size), false)          # darker towards the corners
-	var kind := str(game.opts.get("weather", "none"))
-	var cam: float = game.view_box().position.x
-	var w := size.x
-	var h := size.y
-	match kind:
-		"rain":
-			for i in 150:
-				var at := Vector2(fposmod(r[i * 3] * w - cam * 0.6 - t * 500, w + 200) - 100, fposmod(r[i * 3 + 1] * h + t * (2600 + r[i * 3 + 2] * 900), h + 200) - 100)
-				draw_line(at, at + Vector2(-26, 110), Color(0.78, 0.88, 1, 0.45), 4)
-		"snow":
-			for i in 90:
-				var s := 6 + r[i * 3 + 2] * 10
-				draw_rect(Rect2(fposmod(r[i * 3] * w + sin(t * 0.8 + i) * 80 - cam * 0.5, w), fposmod(r[i * 3 + 1] * h + t * (150 + r[i * 3 + 2] * 220), h), s, s), Color(1, 1, 1, 0.85))
-		"leaves", "petals":
-			var tint := [Color("e8792f"), Color("d9a02f"), Color("b84f24")] if kind == "leaves" else [Color("ffc2d4"), Color("ffe3ec"), Color("ffc2d4")]
-			for i in 90:
-				draw_set_transform(Vector2(fposmod(r[i * 3] * w + sin(t * 0.9 + i) * 160 - cam * 0.5 - t * 90, w), fposmod(r[i * 3 + 1] * h + t * (130 + r[i * 3 + 2] * 160), h)), t * (1 + r[i * 3 + 2] * 2) + i, Vector2(1, 0.5))
-				draw_circle(Vector2.ZERO, 16, tint[i % 3])
-			draw_set_transform(Vector2.ZERO)
-		"embers":
-			for i in 90:
-				var c := Color("ffb13b") if i % 3 else Color("ff5a1f")
-				c.a = maxf(0.1, 0.4 + sin(t * 5 + i) * 0.4)
-				var s := 5 + r[i * 3 + 2] * 9
-				draw_rect(Rect2(fposmod(r[i * 3] * w + sin(t * 1.3 + i) * 70 - cam * 0.4, w), h - fposmod(r[i * 3 + 1] * h + t * (220 + r[i * 3 + 2] * 260), h), s, s), c)
-		"fireflies":
-			for i in 46:
-				var at := Vector2(fposmod(r[i * 3] * w + sin(t * 0.5 + i * 2) * 220 - cam * 0.3, w), 300 + r[i * 3 + 1] * (h - 500) + cos(t * 0.7 + i) * 120)
-				var a := 0.5 + sin(t * 2.4 + i * 3) * 0.5
-				draw_circle(at, 30, Color(0.92, 1, 0.54, 0.2 * a))
-				draw_circle(at, 8, Color(0.96, 1, 0.77, a))
-		"bubbles":
-			for i in 90:
-				draw_arc(Vector2(fposmod(r[i * 3] * w + sin(t + i) * 40 - cam * 0.4, w), h - fposmod(r[i * 3 + 1] * h + t * (120 + r[i * 3 + 2] * 200), h)), 8 + r[i * 3 + 2] * 18, 0, TAU, 16, Color(0.86, 0.96, 1, 0.5), 4)
-		"dust":
-			for i in 60:
-				var s := 5 + r[i * 3 + 2] * 8
-				draw_rect(Rect2(fposmod(r[i * 3] * w + sin(t * 0.3 + i) * 200 - cam * 0.2, w), fposmod(r[i * 3 + 1] * h + cos(t * 0.25 + i) * 160, h), s, s), Color(1, 0.95, 0.82, 0.12 + r[i * 3 + 2] * 0.2))
+	var cyc := float(own.get("cyc", 0.0))
+	all = float(own.get("a", 1.0)) * (clampf((0.5 - 0.5 * cos(t * TAU / cyc)) * 1.6 - 0.2, 0, 1) if cyc > 0 else 1.0)
+	if all < 0.01:
+		return
+	T = t * float(own.get("s", 1.0))
+	am = float(own.get("n", 1.0))
+	wind = float(own.get("w", 0.0)) * 520.0
+	sz = float(own.get("z", 1.0))
+	var li := 0
+	for L in data.w[id].L:
+		if (L.get("back", 0) != 0) == back:
+			if camera != null and back:
+				base = Transform2D(0, Vector2.ONE * 0.5, 0, Vector2(W / 4, H / 2)) if L.k in ["bow", "eclipse", "burst"] else Transform2D(0, Vector2(1, 0.5), 0, Vector2(0, H / 2))
+			put()
+			layer(L, li * 16 + 211)
+		li += 1
+	base = Transform2D.IDENTITY
+	put()
+
+
+## Where piece i is, how big, how strong, how fast.
+func place(L: Dictionary, i: int, j: int) -> void:
+	var key := j * 100003 + n
+	if not rnd.has(key):
+		var a := PackedFloat32Array()
+		for k in n:
+			for q in 4:
+				a.append(many(k, j + q))
+		rnd[key] = a
+	var R: PackedFloat32Array = rnd[key]
+	var r2 := R[i * 4 + 1]
+	r3 = R[i * 4 + 2]
+	r4 = R[i * 4 + 3]
+	var v: Array = L.get("v", [0, 0])
+	var q := 0.75 + 0.5 * r3
+	var z := float(L.get("z", 0.0))
+	ps = lerpf(L.s[0], L.s[1], r3) * sz
+	vx = (v[0] + wind * float(L.get("w", 1.0))) * q
+	vy = v[1] * q
+	var pad: float = ps * 2.0 + float(L.get("len", 0.0)) * sz + (0.0 if L.k == "spider" else 20.0)
+	var f1 := 0.0
+	var f2 := 0.0
+	var sx := 0.0
+	var sy := 0.0
+	if L.has("sw"):
+		f1 = L.sw[1] * (0.7 + 0.6 * r4)
+		sx = sin(T * f1 + i * 1.7) * L.sw[0]
+	if L.has("up"):
+		f2 = L.up[1] * (0.7 + 0.6 * r3)
+		sy = sin(T * f2 + i * 2.9) * L.up[0]
+	px = fposmod(R[i * 4] * (W + 2 * pad) + vx * T + sx - cam.x * z, W + 2 * pad) - pad
+	var ed := 1.0
+	if L.has("y"):
+		var hh: float = (L.y[1] - L.y[0]) * H
+		var u := fposmod(r2 * hh + vy * T, hh)
+		if vy != 0.0:
+			ed = clampf(minf(u, hh - u) / hh * 7.0, 0, 1)
+		py = L.y[0] * H + u + sy
+	else:
+		py = fposmod(r2 * (H + 2 * pad) + vy * T - cam.y * z, H + 2 * pad) - pad + sy
+	pa = lerpf(L.a[0], L.a[1], 0.5 + 0.5 * sin(T * L.tw * (0.7 + 0.6 * r3) + i * 2.3) if L.has("tw") else r4) * all * ed
+	if f1 != 0.0:
+		vx += cos(T * f1 + i * 1.7) * L.sw[0] * f1
+	if f2 != 0.0:
+		vy += cos(T * f2 + i * 2.9) * L.up[0] * f2
+	if L.has("step"):
+		px = floorf(px / L.step) * L.step
+		py = floorf(py / L.step) * L.step
+
+
+func put(at := Vector2.ZERO, turn := 0.0, by := Vector2.ONE) -> void:
+	draw_set_transform_matrix(base * Transform2D(turn, by, 0, at))
+
+
+func ink(c: String, a: float) -> Color:
+	var q := Color(c)
+	q.a = clampf(a, 0, 1)
+	return q
+
+
+func pale(c: String, k: float, a: float) -> Color:
+	var q := Color(c).lerp(Color.WHITE if k > 0 else Color.BLACK, absf(k))
+	q.a = clampf(a, 0, 1)
+	return q
+
+
+func blob(x: Texture2D, at: Vector2, r: Vector2, c: Color) -> void:
+	draw_texture_rect(x, Rect2(at - r, r * 2.0), false, c)
+
+
+## A shape of polygons as one small mesh in its colours.
+func shape(k: String, col: String) -> ArrayMesh:
+	var key := k + col
+	if meshes.has(key):
+		return meshes[key]
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var ix := PackedInt32Array()
+	for q in data.s[k]:
+		var p := PackedVector2Array()
+		for i in range(0, q[1].size(), 2):
+			p.append(Vector2(q[1][i], q[1][i + 1]))
+		var c := Color(q[0]) if q[0] is String else pale(col, [0.0, -0.24, 0.4][int(q[0])], 1.0)
+		var base := pts.size()
+		for i in Geometry2D.triangulate_polygon(p):
+			ix.append(base + i)
+		pts.append_array(p)
+		for i in p.size():
+			cols.append(c)
+	var A := []
+	A.resize(Mesh.ARRAY_MAX)
+	A[Mesh.ARRAY_VERTEX] = pts
+	A[Mesh.ARRAY_COLOR] = cols
+	A[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	meshes[key] = m
+	return m
+
+
+func layer(L: Dictionary, j: int) -> void:
+	n = roundi(float(L.get("n", 1)) * am)
+	var C: Array = L.get("c", [])
+	match L.k:
+		"line":
+			lines(L, j)
+		"streak", "comet":
+			for i in n:
+				place(L, i, j)
+				tail(Vector2(px, py), Vector2(vx, vy).normalized(), float(L.len) * (0.6 + 0.8 * r4) * sz, ps * 0.6, C[i % C.size()], pa, [0.26, 0.42, 0.58], float(L.get("g", 0.0)), pale(C[i % C.size()], 0.4, pa))
+		"soft":
+			for i in n:
+				place(L, i, j)
+				blob(soft, Vector2(px, py), Vector2(1, float(L.get("sy", 1.0))) * ps * 0.9, ink(C[i % C.size()], pa * 1.25))
+		"ring":
+			for i in n:
+				place(L, i, j)
+				var c: String = C[i % C.size()]
+				draw_arc(Vector2(px, py), ps, 0, TAU, 28, ink(c, pa), 3 + ps * 0.06)
+				draw_arc(Vector2(px, py), ps * 0.62, 3.5, 4.5, 8, ink(c, pa), 3 + ps * 0.06)
+				blob(disc, Vector2(px, py), Vector2.ONE * ps, ink(c, pa * 0.14))
+		"ball":
+			for i in n:
+				place(L, i, j)
+				var r := ps * 0.6
+				blob(disc, Vector2(px, py), Vector2.ONE * r, pale(C[i % C.size()], -0.24, pa))
+				blob(disc, Vector2(px, py) - Vector2.ONE * r * 0.1, Vector2.ONE * r * 0.85, ink(C[i % C.size()], pa))
+		"splash":
+			for i in n:
+				var u := T * (1.5 + hash2(i, j)) + hash2(i, j + 1) * 9.0
+				var k := floori(u)
+				var p := u - k
+				var at := Vector2(fposmod(hash2(i * 31 + k, j + 2) * W - cam.x, W), H * (0.8 + 0.19 * hash2(i * 31 + k, j + 3)))
+				var s := lerpf(L.s[0], L.s[1], hash2(i, j + 4)) * sz
+				var col := ink(C[i % C.size()], lerpf(L.a[0], L.a[1], hash2(i, j + 5)) * (1 - p) * all)
+				put(at, 0, Vector2(1, 0.32))
+				draw_arc(Vector2.ZERO, s * (0.3 + p), 0, TAU, 24, col, 6)
+				put()
+				var f := s * (1.5 * p - 1.7 * p * p)
+				for d in [-0.7, 0.8]:
+					draw_circle(at + Vector2(d * s * p, -f * 1.6), 4, col)
+		"drop":
+			for i in n:
+				place(L, i, j)
+				var tall := 1.05 + 0.3 * r4
+				blob(disc, Vector2(px, py), Vector2(ps, ps * tall), ink(C[0], pa * 0.3))
+				put(Vector2(px, py), 0, Vector2(1, tall))
+				draw_arc(Vector2.ZERO, ps * 0.92, 3.4, 6.0, 16, ink("#3a4a5e", pa * 0.6), ps * 0.12)
+				draw_arc(Vector2.ZERO, ps * 0.72, 0.5, 1.8, 10, ink(C[0], pa), ps * 0.16)
+				draw_circle(Vector2(-0.34, -0.36) * ps, ps * 0.14, Color(1, 1, 1, pa))
+				put()
+		"tint":
+			var a := ink(C[0], L.a[0] * all)
+			var b := ink(C[1], L.a[1] * all)
+			draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(W, 0), Vector2(W, H), Vector2(0, H)]), PackedColorArray([a, a, b, b]))
+		"under":
+			var c := ink(C[0], lerpf(L.a[0], L.a[1], 0.5 + 0.5 * sin(T * 1.7)) * all)
+			if L.has("top"):
+				draw_texture_rect(fade, Rect2(0, 0, W, H * 0.55), false, c)
+			else:
+				put(Vector2(0, H), 0, Vector2(1, -1))
+				draw_texture_rect(fade, Rect2(0, 0, W, H * 0.55), false, c)
+				put()
+		"bow":
+			var at := Vector2(W * 0.6 - fposmod(cam.x * 0.03 + W / 2, W) + W / 2, H * 1.12)
+			var i := 0
+			for c in ["#ff4d4d", "#ff9a3a", "#ffe14a", "#5ad86a", "#4aa8ff", "#5a6aff", "#a85aff"]:
+				draw_arc(at, W * 0.44 - i * 35, PI, TAU, 96, ink(c, L.a[0] * all * (0.85 + 0.15 * sin(T * 0.5))), 36)
+				i += 1
+		"rays":
+			for i in int(L.n):
+				var w := (130 + 230 * hash2(i, j)) * sz
+				var x: float = (i + 0.5 + 0.5 * hash2(i, j + 1)) / L.n * W * 1.5 - W * 0.02 + sin(T * 0.17 + i * 1.9) * 110
+				var c := ink(C[0], lerpf(L.a[0], L.a[1], 0.5 + 0.5 * sin(T * 0.5 + i * 2.1)) * all)
+				draw_set_transform_matrix(base * Transform2D(Vector2(1, 0), Vector2(-0.42, 1), Vector2(x, 0)))
+				for k in [1.0, 0.6]:
+					draw_texture_rect(fade, Rect2(-w * k / 2, 0, w * k, H * 1.02), false, c)
+			put()
+		"aurora":
+			for q in int(L.n):
+				for i in 120:
+					var u := i / 120.0 * 6.2
+					var top := H * (0.03 + 0.05 * q) + sin(u * 1.3 + T * 0.32 + q * 1.7) * 130 + sin(u * 3.1 - T * 0.21) * 60
+					draw_texture_rect(curtain, Rect2(i * W / 120, top, W / 120, H * (0.34 + 0.12 * sin(u * 2.3 + T * 0.4 + q))), false, ink(C[q % C.size()], lerpf(L.a[0], L.a[1], 0.5 + 0.5 * sin(u * 5.3 - T * 0.9 + q * 2)) * all))
+		"gust":
+			for i in n:
+				place(L, i, j)
+				gust(L, i, ink(C[i % C.size()], pa * sin(fposmod(T * 0.3 + r4, 1.0) * PI)))
+		"bolt":
+			bolt(L, j)
+		"funnel":
+			funnel(L, j)
+		"shoot":
+			for i in n:
+				var u: float = T / (L.every * 2.4) + hash2(i, j)
+				var k := floori(u)
+				var p: float = (u - k) / 0.42
+				if p <= 1.0:
+					var q := i * 37 + k
+					var b := float(L.get("big", 1.0)) * sz
+					var way := Vector2(-0.86, 0.51)
+					var at: Vector2 = Vector2(W * (0.15 + hash2(q, j + 1)), H * (0.45 * hash2(q, j + 2) - 0.06)) + way * p * 1500
+					tail(at, way, 420 * b * minf(1, p * 4) * (0.5 + 0.5 * (1 - p)), 7 * b, C[i % C.size()], sin(p * PI) * all, [0.22, 0.42, 0.62], 4.0, Color(1, 1, 1, sin(p * PI) * all))
+		"eclipse":
+			var at := Vector2(W * 0.72, H * 0.25)
+			var r := 180 * sz
+			blob(soft, at, Vector2.ONE * r * (3.5 + 0.2 * sin(T * 0.8)), ink(C[0], 0.8 * all))
+			for i in 14:
+				var a := i / 14.0 * TAU + T * 0.03
+				draw_colored_polygon(PackedVector2Array([at + Vector2.from_angle(a - 0.09) * r, at + Vector2.from_angle(a) * r * (1.7 + 0.6 * sin(i * 2.7 + T * 0.6)), at + Vector2.from_angle(a + 0.09) * r]), ink(C[0], 0.4 * all))
+			draw_circle(at, r, ink("#05030a", all))
+			draw_arc(at, r, 0, TAU, 64, ink("#fff4dc", all), 7)
+		"edge":
+			if frost == null:
+				frost = ice()
+			draw_texture_rect(frost, Rect2(0, 0, W, H), false, ink(C[0], L.a[0] * all))
+		"wave":
+			var y0: float = L.get("y", [0, 1])[0]
+			var y1: float = L.get("y", [0, 1])[1]
+			for i in n:
+				var y := H * lerpf(y0, y1, fposmod((i + hash2(i, j)) / n - T * 0.02, 1.0))
+				var p := PackedVector2Array()
+				for q in 49:
+					var x := q * 80.0
+					p.append(Vector2(x, y + sin(x * 0.0043 + T * 1.5 + i * 1.3) * 18 + sin(x * 0.011 - T * 2.3 + i) * 9))
+				draw_polyline(p, ink(C[0], lerpf(L.a[0], L.a[1], 0.5 + 0.5 * sin(T * 0.9 + i * 2.3)) * all), lerpf(L.s[0], L.s[1], hash2(i, j + 1)) * sz)
+		"burst":
+			burst(L, j)
+		"warp":
+			for i in n:
+				var p := fposmod(hash2(i, j) + T * L.speed * (0.6 + 0.8 * hash2(i, j + 1)), 1.0)
+				var way := Vector2.from_angle(hash2(i, j + 2) * TAU)
+				var d := 90 + pow(p, 2.4) * W * 0.66
+				draw_line(Vector2(W, H) / 2 + way * d, Vector2(W, H) / 2 + way * d * (1.06 + 0.3 * p), ink(C[i % C.size()], lerpf(L.a[0], L.a[1], hash2(i, j + 3)) * minf(1, p * 2) * all), lerpf(L.s[0], L.s[1], p) * sz)
+		"code":
+			var st := 58 * sz
+			var hh: float = H + (L.len + 2) * st
+			for i in n:
+				var row := floori(fposmod(hash2(i, j) * hh * 1.6 + L.v[1] * (0.6 + 0.8 * hash2(i, j + 1)) * T, hh * 1.4) / st)
+				var s := lerpf(L.s[0], L.s[1], hash2(i, j + 2)) * sz * 0.1
+				for q in int(L.len):
+					var y := (row - q) * st
+					if y > -st and y < H + st:
+						draw_mesh(shape("one" if hash2(row - q, i * 7 + floori(T * 2.5 + i)) < 0.5 else "zero", C[0] if q else "#eafff0"), null, Transform2D(0, Vector2(s, s), 0, Vector2((i + 0.5) / n * W, y)), Color(1, 1, 1, lerpf(L.a[1], L.a[0], q / float(L.len)) * all))
+		"noise":
+			var q := floori(t * 12)
+			for i in n:
+				draw_rect(Rect2(hash2(i, q * 7 + j + 2) * W, hash2(i, q * 7 + j + 3) * H, lerpf(L.s[0], L.s[1], hash2(i, q * 7 + j)) * sz * 2.4, 7), ink(C[i % C.size()], lerpf(L.a[0], L.a[1], hash2(i, q * 7 + j + 1)) * all))
+		"scan":
+			for i in int(L.n):
+				draw_rect(Rect2(0, fposmod(T * (150 + i * 70) + i * 700, H + 200) - 200, W, 90 + i * 40), ink(C[0], lerpf(L.a[0], L.a[1], i / float(L.n)) * all))
+		_:
+			pieces(L, j)
+
+
+## Dots, and every shape made of polygons.
+func pieces(L: Dictionary, j: int) -> void:
+	var C: Array = L.c
+	var dot: bool = L.k == "dot"
+	for i in n:
+		place(L, i, j)
+		if pa < 0.01:
+			continue
+		var col: String = C[i % C.size()]
+		var at := Vector2(px, py)
+		if L.has("g"):
+			blob(soft, at, Vector2.ONE * (ps * 0.6 if dot else ps) * L.g, ink(col, pa * 0.55))
+		if dot:
+			blob(disc, at, Vector2.ONE * ps * 0.6, ink(col, pa))
+			continue
+		var a := 0.0
+		var s := Vector2.ONE * ps / 10.0
+		if L.has("roll"):
+			a = px / ps
+		elif L.has("tilt"):
+			a = atan2(-vx, vy)
+		elif L.has("r"):
+			a = T * L.r * (0.6 + 0.8 * r3) * (-1 if r4 < 0.5 else 1) + i
+		elif L.has("rock"):
+			a = sin(T * L.rock[1] * (0.8 + 0.4 * r3) + i) * L.rock[0]
+		if L.has("fx"):
+			s.x *= L.fx[1] + (1 - L.fx[1]) * absf(sin(T * L.fx[0] * (0.8 + 0.4 * r4) + i))
+		if L.has("fy"):
+			s.y *= L.fy[1] + (1 - L.fy[1]) * absf(sin(T * L.fy[0] * (0.8 + 0.4 * r4) + i))
+		if L.has("blink"):
+			s.y *= clampf(sin(T * L.blink * (0.7 + 0.6 * r3) + i * 2.1) * 6 + 1.6, 0, 1)
+		if L.has("dir") and vx > 0:
+			s.x = -s.x
+		if absf(s.y) > 0.01:
+			draw_mesh(shape(L.k, col), null, Transform2D(Vector2(cos(a), sin(a)) * s.x, Vector2(-sin(a), cos(a)) * s.y, at), Color(1, 1, 1, pa))
+
+
+## Streaks along the way they fall, sorted into a few strengths so each lot is drawn at once.
+func lines(L: Dictionary, j: int) -> void:
+	var m: int = L.c.size()
+	var B := []
+	for i in m * 4:
+		B.append(PackedVector2Array())
+	for i in n:
+		place(L, i, j)
+		var way: Vector2 = Vector2(vx, vy).normalized() * L.len * (0.7 + 0.6 * r3) * sz
+		var q := (i % m) * 4 + clampi(floori((pa / all - L.a[0]) / maxf(0.01, L.a[1] - L.a[0]) * 4), 0, 3)
+		B[q].append(Vector2(px, py))
+		B[q].append(Vector2(px, py) - way)
+	for b in B.size():
+		if B[b].size():
+			var q := (b % 4 + 0.5) / 4.0
+			draw_multiline(B[b], ink(L.c[b >> 2], lerpf(L.a[0], L.a[1], q) * all), lerpf(L.s[0], L.s[1], q) * sz)
+
+
+func tail(at: Vector2, way: Vector2, long: float, r: float, col: String, a: float, steps: Array, glow: float, head: Color) -> void:
+	var side := Vector2(-way.y, way.x) * r
+	if a < 0.01 or r < 0.5 or long < 1:
+		return
+	for q in 3:
+		draw_colored_polygon(PackedVector2Array([at + side, at - side, at - way * long * (1 - q * 0.3)]), ink(col, a * steps[q]))
+	if glow > 0:
+		blob(soft, at, Vector2.ONE * r * glow, ink(col, a * 0.5))
+	blob(disc, at, Vector2.ONE * r, head)
+
+
+func gust(L: Dictionary, i: int, c: Color) -> void:
+	var d := -1.0 if vx < 0 else 1.0
+	var p := PackedVector2Array()
+	for q in 15:
+		var u := q / 14.0
+		p.append(Vector2(px - d * ps * u, py + sin(u * 5 + i) * 26))
+	draw_polyline(p, c, 7)
+	if L.has("curl") and i % 2:
+		var y := py + sin(i) * 26
+		p = PackedVector2Array([Vector2(px, y)])
+		for q in range(1, 13):
+			var g := q / 12.0 * 4.6
+			var r := 74 * (1 - q / 15.0)
+			p.append(Vector2(px + d * sin(g) * r, y - 74 + cos(g) * r))
+		draw_polyline(p, c, 7)
+
+
+## One soft flash with each bolt, at least a second and a half apart.
+func bolt(L: Dictionary, j: int) -> void:
+	var ev := maxf(2.5, L.every / am)
+	var k := floori(t / ev)
+	var age := t - k * ev - hash2(k, j) * ev * 0.4
+	if age < 0 or age > 0.5:
+		return
+	var f := 1 - age / 0.5
+	draw_rect(Rect2(0, 0, W, H), ink(L.c[0], 0.2 * f * f * all))
+	var p := strike(k, Vector2(W * (0.12 + 0.76 * hash2(k, j + 1)), -20), (hash2(k, j + 2) - 0.5) * 700, H * (0.6 + 0.25 * hash2(k, j + 3)), 12, 11 * sz, j + 4, f, L.c[0])
+	for b in 3:
+		strike(k, p[2 + floori(hash2(k, j + 6 + b) * 7)], (hash2(k, j + 9 + b) - 0.5) * 1100, H * (0.14 + 0.14 * hash2(k, j + 12 + b)), 6, 6 * sz, j + 20 + b, f, L.c[0])
+
+
+func strike(k: int, at: Vector2, dx: float, long: float, m: int, w: float, s: int, f: float, col: String) -> PackedVector2Array:
+	var p := PackedVector2Array([at])
+	for i in range(1, m + 1):
+		p.append(at + Vector2(dx * i / m + (hash2(k * 13 + i, s) - 0.5) * 210 * sz, long * i / m))
+	for q in [[w * 5, 0.16], [w * 2.4, 0.3], [w, 1.0]]:
+		draw_polyline(p, ink(col, q[1] * f * all), q[0])
+	return p
+
+
+func funnel(L: Dictionary, j: int) -> void:
+	var small: bool = L.has("small")
+	var sm := 0.36 if small else 1.0
+	for q in int(L.n):
+		var bx := fposmod(hash2(q, j) * (W + 900) - 130 * T - cam.x * 0.6, W + 900) - 450 if small else W * (0.5 + 0.3 * sin(T * 0.12 + q * 2.5))
+		var hh := H * 0.42 * sz if small else H * 1.02
+		for i in range(60, -1, -1):
+			var u := i / 60.0
+			var r := (46 + 520 * pow(u, 1.7)) * sm * sz
+			var at := Vector2(bx + sin(u * 5 - T * 2.2 + q) * 110 * u * sm, H * 0.95 - u * hh)
+			var a := lerpf(L.a[1], L.a[0], u) * all * 0.4
+			var c: String = L.c[i % L.c.size()]
+			blob(disc, at, Vector2(r, r * 0.2 + 22 * sm), ink(c, a))
+			put(at, 0, Vector2(1, 0.2 + 14 * sm / r))
+			var g := T * 5 + i * 0.8
+			draw_arc(Vector2.ZERO, r * 0.96, g, g + 1.5, 14, pale(c, 0.4, a * 1.3), 12 * sm)
+			put()
+
+
+## Fireworks: up, then out.
+func burst(L: Dictionary, j: int) -> void:
+	for i in n:
+		var u: float = T / (L.every * 2.2) + hash2(i, j)
+		var k := floori(u)
+		var p: float = u - k
+		var q := i * 41 + k
+		var at := Vector2(W * (0.1 + 0.8 * hash2(q, j + 1)), H * lerpf(L.y[0], L.y[1], hash2(q, j + 2)))
+		var col: String = L.c[floori(hash2(q, j + 3) * L.c.size())]
+		var R := (320 + 260 * hash2(q, j + 4)) * sz
+		if p < 0.24:
+			var v: float = p / 0.24
+			var y := lerpf(H * 0.9, at.y, 1 - (1 - v) * (1 - v))
+			for w in 5:
+				draw_circle(Vector2(at.x, y + w * 24), 7 - w, ink("#ffe9b0", (0.9 - w * 0.17) * all))
+			continue
+		var v: float = (p - 0.24) / 0.76
+		var g := 1 - exp(-4 * v)
+		var a := pow(1 - v, 1.3) * all
+		for w in 34:
+			var inner := w % 3 == 2
+			var to := at + Vector2.from_angle(w / 34.0 * TAU + hash2(q, w) * 0.3) * R * (0.58 if inner else 1.0) * (0.85 + 0.15 * hash2(q, w + 50)) * g + Vector2(0, 260 * v * v)
+			var r: float = 9 * (1 - v * 0.5) * sz
+			blob(soft, to, Vector2.ONE * r * 3, ink(col, a * 0.5))
+			blob(disc, to, Vector2.ONE * r, Color(1, 1, 1, a) if inner else pale(col, 0.4, a))
+		if v < 0.12:
+			blob(soft, at, Vector2.ONE * 260 * sz, ink(col, (1 - v / 0.12) * 0.5 * all))
+
+
+## Frost: thick at the corners, eaten away towards the middle.
+func ice() -> Texture2D:
+	var im := Image.create(240, 135, false, Image.FORMAT_RGBA8)
+	for y in 135:
+		for x in 240:
+			var dx := absf(x - 120) / 120.0
+			var dy := absf(y - 67.5) / 67.5
+			var m := 0.0
+			for q in [[17.0, 0.5], [7.0, 0.3], [2.0, 0.2]]:
+				var a: float = x / q[0]
+				var b: float = y / q[0]
+				var i := floori(a)
+				var k := floori(b)
+				m += q[1] * lerpf(lerpf(hash2(i, k + 901), hash2(i + 1, k + 901), a - i), lerpf(hash2(i, k + 902), hash2(i + 1, k + 902), a - i), b - k)
+			im.set_pixel(x, y, Color(1, 1, 1, clampf((maxf(dx, dy) * 0.62 + dx * dy * 0.7 + m * 0.62 - 0.92) * 2.6, 0, 1)))
+	return ImageTexture.create_from_image(im)
 </script>
 <script id="gds-editor">
 /* 4K Game Dev Studio: the editor. Produced by Jack Orville Rose Jr. */
@@ -12249,6 +13110,7 @@ function draw() {
     c.save(); c.translate(i * VW, j * VH); c.beginPath(); c.rect(0, 0, VW + 1, VH + 1); c.clip();
     G.drawBackdrop(c, s, i * VW, j * VH, et, true); c.restore();
   }
+  wxBack(c, s);
   c.restore();
   if (snap && grid * z >= 5) {
     c.beginPath();
@@ -12632,7 +13494,6 @@ function refreshLevels() {
     field('lv-music', 'Music', refSel('lv-music', s.music, 'song', function (v) { set('music', v); })),
     field('lv-amb', 'Ambience', refSel('lv-amb', s.amb || 'none', 'amb', function (v) { set('amb', v); })),
     [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
-    field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
     [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
     field('lv-time', 'Time limit', h('span', { class: 'two' }, numIn('lv-time', s.timeLimit || 0, function (v) { set('timeLimit', Math.round(v)); }, { min: 0, max: 3600, step: 5 }), h('span', { class: 'note', text: 's, 0 = none' }))),
     s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),
@@ -15214,7 +16075,7 @@ async function godotEntries(src, step, three) {
     say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si]; if (s.kind === '3d') { const c = three && await three.cover(si, add), f = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + f); add(f, '[gd_scene load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/level.gd" id="1"]\n' + (c ? '[ext_resource type="Texture2D" path="res://' + c + '" id="2"]\n' : '') + '\n[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\n' + (c ? 'backdrop = ExtResource("2")\n' : '') + 'options = {"music": "none", "cover": true}\n'); continue; } const cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam]); let sky = skies.get(bk);
 if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } skies.set(bk, sky); }
     const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky.file]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; };
-    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol, cam: s.cam || {} };
+    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', wx: s.wx || {}, start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol, cam: s.cam || {} };
     let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\n' + (sky.layers.length ? 'layer_art = Array[Texture2D]([' + sky.layers.map(l => ref('Texture2D', 'res://' + l.file)).join(', ') + '])\nlayer_info = ' + gdVal(sky.layers.map(l => [l.k, l.x, l.y, 1])) + '\n' : '') + 'options = ' + gdVal(opt) + '\n', n = 0;
     for (const o of s.objects) {
       const seen = o.role !== 'camera' && !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, P = Object.assign({}, o.p);
@@ -15246,12 +16107,12 @@ if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 
   }
   for (const r of ambRefs) { const q = G.ambSamples(r), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, true, false)); files['amb:' + r] = { file: f, vol: 1 }; }
   add('sound/sources.json', JSON.stringify(SRCS, null, 1));
-  add('game.json', JSON.stringify({ worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, accent: p.accent, lives: p.lives, levels: levels, music: p.scenes.map(s => s.music || 'none'), filters: p.scenes.map(s => G.filterOf(s.filter)), free: p.scenes.map(s => !!((s.d3 && s.d3.cam) || {}).free), kit: kit, roles: roles, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay == null ? 3 : A.stay, events: G.EVENTS, own_events: A.events || {}, sounds: sounds, files: files } }, null, 1));
+  add('game.json', JSON.stringify({ worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, accent: p.accent, lives: p.lives, levels: levels, music: p.scenes.map(s => s.music || 'none'), filters: p.scenes.map(s => G.filterOf(s.filter)), weather: G.weatherData(p.scenes.map(s => s.weather)), weathers: p.scenes.map(s => s.kind === '3d' && s.weather && s.weather !== 'none' ? { id: s.weather, wx: s.wx || {} } : null), free: p.scenes.map(s => !!((s.d3 && s.d3.cam) || {}).free), kit: kit, roles: roles, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay == null ? 3 : A.stay, events: G.EVENTS, own_events: A.events || {}, sounds: sounds, files: files } }, null, 1));
   for (const k of ['game', 'rules', 'rules_base', 'thing', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'filter', 'touch']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
   const col = 'Color(' + [1, 3, 5].map(i => gdNum(parseInt(p.accent.slice(i, i + 2), 16) / 255)).join(', ') + ', 1)';
   const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch', 'filter'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
   add('main.tscn', '[gd_scene load_steps=' + (ids.length + 1) + ' format=3]\n\n' + ids.map((k, i) => '[ext_resource type="Script" path="res://scripts/' + k + '.gd" id="' + (i + 1) + '"]').join('\n') + '\n' + node('Game', 'Node2D', '', sc('game')) + node('Camera', 'Camera2D', '.') + node('Effects', 'Node2D', '.', 'z_index = 50\n' + sc('effects')) + node('Sound', 'Node', '.', sc('sound')) +
-    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Look', 'CanvasLayer', '.', 'layer = 3\n') + node('Filter', 'ColorRect', 'Look', 'visible = false\n' + full + sc('filter')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
+    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Weather', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('weather') + 'back = true\n') + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Look', 'CanvasLayer', '.', 'layer = 3\n') + node('Filter', 'ColorRect', 'Look', 'visible = false\n' + full + sc('filter')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
     node('Menu', 'CanvasLayer', '.', 'layer = 10\n') + node('Panel', 'ColorRect', 'Menu', full.replace('mouse_filter = 2\n', '') + 'color = Color(0.05, 0.055, 0.07, 0.78)\n') + node('Box', 'VBoxContainer', 'Menu/Panel', 'layout_mode = 1\n' + full.replace('mouse_filter = 2\n', '') + 'alignment = 1\ntheme_override_constants/separation = 48\n') + node('Title', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 200\ntheme_override_colors/font_color = ' + col + '\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Text', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 64\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Buttons', 'VBoxContainer', 'Menu/Panel/Box', 'layout_mode = 2\nsize_flags_horizontal = 4\ntheme_override_constants/separation = 24\n'));
   add('project.godot', '; Godot 4 project made with 4K Game Dev Studio. ' + p.credits.replace(/[\r\n]+/g, ' ') + '\n\nconfig_version=5\n\n[application]\n\nconfig/name=' + gdText(p.name) + '\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("4.2")\nboot_splash/bg_color=Color(0, 0, 0, 1)\nconfig/icon="res://icon.png"\n\n[display]\n\nwindow/size/viewport_width=3840\nwindow/size/viewport_height=2160\nwindow/size/window_width_override=1600\nwindow/size/window_height_override=900\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="keep"\n\n[physics]\n\ncommon/physics_ticks_per_second=120\n\n[rendering]\n\ntextures/canvas_textures/default_texture_filter=2\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n');
   const ib = await iconBlob(512, p); add('icon.png', new Uint8Array(await ib.arrayBuffer())); add('.gitignore', '.godot/\n');
@@ -15277,7 +16138,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '5.9';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '6.0';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   dialog('The studio has been updated', [h('p', { text: 'This page was open while a new version came in, so its 3D half does not fit any more. Your game is saved. Reload the page to go on.' })], [['Later'], ['Reload', go, 'primary']]); return new Promise(function () {});
@@ -16067,6 +16928,7 @@ function putStep(o, title, words) {                  // pick it in the Library, 
     done: () => !!mine() && !ptr.mode, after: function () { const s = S(); s.objects = s.objects.filter(q => known.has(q.id)); s.objects.push(copy); $('libSearch').value = ''; sel = new Set([copy.id]); setTool('select'); commit(); refreshAll(); }, auto: function () { arm(o.a); S().objects.push(G.makeObject(o.a, o.x, o.y)); } };
 }
 const pickStep = (title, say, tab, id, get, value) => { let was; return { t: title, say: say, enter: function () { open9(tab, id); was = get(); }, at: () => el9('#' + id), done: () => get() !== was, auto: () => set9(id, typeof value === 'function' ? value() : value) }; };
+const WX9 = { platformer: 'leaves', runner: 'neonrain', tower: 'cloudshade', swim: 'underwater', tricks: 'sparks', shmup: 'starfield', explore: 'fireflies', boss: 'thunder', waves: 'moonbeams', hunt: 'spores', story: 'petals', topshoot: 'neonrain', dungeon: 'embers', puzzle: 'dust', racing: 'breeze', spooky: 'ghosts', blank2: 'dandelion', mixed: 'confetti' };
 function steps2(m, G2) {
   const s = () => S(), me = G2.me, out = [], look = LOOKS9[m.id] || LOOKS9.platformer, sk = SKILL9[m.id] || SKILL9.platformer, hero = () => hero9(S()), lose = G2.goal || G2.rest[0] || me;
   out.push({ t: 'Your first ' + m.name.toLowerCase() + ' game', say: 'The ground is ready and everything else is up to you. ' + m.play + ' We place the pieces, set the look, the sound, the camera and the rules, and then you play it.', next: 'Start' });
@@ -16093,6 +16955,9 @@ function steps2(m, G2) {
   if (G2.was.scroll) out.push(pickStep('Make the level move', 'Auto-scroll pushes the level along by itself. 300 is a steady pace.', 'levels', 'lv-scroll', () => S().scroll, G2.was.scroll));
   out.push(pickStep('Pick the music', 'Every level has its own song. Choose one and press the arrow beside it to hear it. You can also import MIDI, Guitar Pro, Power Tab and MP3 files on the Sound tab.', 'levels', 'lv-music', () => S().music, look[1]));
   out.push(pickStep('Change a sound', 'The Sound tab has every sound of the game. Give "Collect" a new one. The Edit button beside it opens the sound maker.', 'sound', 'fx-coin', () => project.audio.sounds.coin, 'x_chime'));
+  { const wx = WX9[m.id] || (G2.was.weather !== 'none' && G2.was.weather) || 'breeze'; out.push(pickStep('Add weather', 'There are ' + Object.keys(G.WX).length + ' effects, from rain to confetti. Try "' + G.WX[wx].n + '". "See all" shows every one of them moving, and the sliders set the amount, speed, wind and size.', 'levels', 'lv-weather', () => S().weather || 'none', wx)); }
+  out.push({ t: 'Give it a look', say: 'A filter changes the colors of the whole level. Pick any of the 31. "None" takes it off again, and I take it off after this step so you see your own colors.', enter: function () { open9('levels'); S().filter = null; const b = document.querySelector('#pane-levels .ftile[data-f="sepia"]'); if (b) b.scrollIntoView({ block: 'center' }); }, at: () => el9('#pane-levels .ftile[data-f="sepia"]'), done: () => !!S().filter, auto: () => { const b = document.querySelector('#pane-levels .ftile[data-f="sepia"]'); if (b) b.click(); }, after: function () { setTimeout(function () { if (!guide) return; setFilter(null); refreshLevels(); }, 1200); } });
+  { let z0; out.push({ t: 'Set the zoom', say: 'Zoom decides how much of the level the player sees. Drag the slider and watch the dashed frame. Normal is 100%.', enter: function () { open9('levels'); z0 = S().zoom || 1; const e = $('lv-zoom'); if (e) e.scrollIntoView({ block: 'center' }); }, at: () => el9('#lv-zoom'), done: () => (S().zoom || 1) !== z0, auto: () => { const e = $('lv-zoom'); if (e) { e.value = -0.25; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } } }); }
   if (m.id === 'boss' || m.id === 'explore') out.push(pickStep('Set the camera', 'Choose "Screen by screen": the camera holds still and jumps when the hero walks out of the picture.', 'levels', 'cm-how', () => (S().cam || {}).follow || 'smooth', 'screens'));
   else out.push({ t: 'Add a camera', say: 'Press "Opening shot". The level starts there, then glides to the hero. The Cameras group in the Library has eight more.', enter: function () { see9(lose.x, lose.y); open9('levels'); const b = txt9('#pane-levels button', 'Opening shot'); if (b) b.scrollIntoView({ block: 'center' }); }, at: () => txt9('#pane-levels button', 'Opening shot'), done: () => S().objects.some(o => o.role === 'camera' && o.p && o.p.shot === 'start'), auto: () => addCamera('start') });
   const R = G2.was.rules, k = Object.keys(R).find(isGoal) || (R.peaceful ? 'peaceful' : 'par'), v = R[k] || 60, RT = { goalCoins: 'Set "Collect" to ' + v + ', and the level is won when all are found.', survive: 'Set "Survive" to ' + v + ' seconds. Last that long and the level is won.', clearFoes: 'Tick "Finish when every enemy is beaten".', peaceful: 'Tick "Peaceful", and nothing can hurt the hero.', par: 'Set a par time of 60 seconds. Finishing faster pays 500 points.' };
@@ -16142,6 +17007,7 @@ function steps3(m, X) {
   out.push({ t: 'Layers', say: 'Layers lists every object. The eye hides one while you work, and the lock keeps it from being moved. Lock your hero.', enter: function () { ed3.select([]); go3('objects'); const i = $('objSearch'); if (i && hero()) { i.value = hero().name; i.dispatchEvent(new Event('input')); } }, at: () => el9('#lbody3 [aria-label^="Lock "]'), done: () => P().objects.some(o => o.lock), auto: () => { const b = document.querySelector('#lbody3 [aria-label^="Lock "]'); if (b) b.click(); }, after: function () { const i = $('objSearch'); if (i) { i.value = ''; i.dispatchEvent(new Event('input')); } } });
   const skyN = (GDS3.SKIES[X.was.sky.sky] || {}).name || 'Golden hour', skyB = () => { const b = [...document.querySelectorAll('#lbody3 button')].find(q => q.textContent.trim() === skyN); if (b) { const d = b.closest('details'); if (d) d.open = true; } return b && b.getClientRects().length ? b : null; };
   out.push({ t: 'Choose the sky', say: 'World holds the sky, the weather, the grass, the water and the land. There are 62 skies. "' + skyN + '" suits this game.', enter: function () { go3('world'); was = P().world.sky; const b = skyB(); if (b) b.scrollIntoView({ block: 'center' }); }, at: skyB, done: () => P().world.sky !== was, auto: () => { const b = skyB(); if (b) b.click(); }, after: function () { Object.assign(P().world, copyOf(X.was.sky)); ed3.world.applyWorld(); ed3.commit(); } });
+  { let w0; out.push({ t: 'Add weather', say: 'World, Weather. There are ' + Object.keys(G.WX).length + ' effects. Choose "Falling leaves", or press "See all" to see every one of them moving.', enter: function () { go3('world'); w0 = S().weather || 'none'; const e = $('lv-weather'); if (e) e.scrollIntoView({ block: 'center' }); }, at: () => el9('#lbody3 #lv-weather') || el9('#lbody3'), done: () => (S().weather || 'none') !== w0, auto: () => { const e = document.querySelector('#lbody3 #lv-weather'); if (e) { e.value = 'leaves'; e.dispatchEvent(new Event('change')); } } }); }
   out.push({ t: 'Shape the land', say: 'The Land tool raises, digs, smooths and paints the ground with 40 kinds of earth. The Road tool draws roads. Try them any time.', enter: () => ed3.setTab('add'), at: () => txt9('#tools3 button', 'Land'), next: 'Next' });
   const song3 = () => ((P().cam || {}).music || P().game.music); const song = () => { const L = [...document.querySelectorAll('#lbody3 select')]; return L.find(q => [...q.options].some(o => o.value === 'none') && q.options.length > 40) || null; };
   out.push({ t: 'Pick the music', say: 'Sound, "This level". There are 78 songs, and you can import your own or take one from the 2D side.', enter: function () { go3('sound'); was = song3(); const e = song(); if (e) e.scrollIntoView({ block: 'center' }); }, at: song, done: () => song3() !== was, auto: () => { const e = song(), all = [...e.options].map(o => o.value).filter(q => q !== 'none' && q), v = all.indexOf(X.was.music) >= 0 ? X.was.music : all[3]; e.value = v; e.dispatchEvent(new Event('change')); } });
@@ -16278,6 +17144,61 @@ OPT9.filter = ['Show the filter while building', () => showFilter, v => { showFi
 MENUS.View = (old => () => { const L = old(); L.splice(L.length - 2, 0, flip9('filter')); return L; })(MENUS.View);
 const zoomNow = () => { if (!in3d()) return S().zoom || 1; const c = (ed3 && ed3.P && ed3.P.cam) || {}; return c.zoom || 1; }, zoomSet = z => { if (in3d()) { ed3.P.cam.zoom = z; ed3.commit(); if (ed3.tab === 'game') ed3.drawLeft(); } else { S().zoom = z; commit(); refreshAll(); } toast('In the game this level is shown at ' + Math.round(z * 100) + '%'); }, freeNow = () => !!(in3d() ? ((ed3 && ed3.P && ed3.P.cam) || {}).free : (S().cam || {}).zoomable);
 MENUS.Level = (old => () => { const L = old(), c = (S().filter || {}).id || ''; L.splice(2, 0, ['Zoom in the game', () => {}, Math.round(zoomNow() * 100) + '%', { sub: () => [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4].map(z => [Math.round(z * 100) + '%' + (z === 1 ? ', normal' : z === 0.25 ? ', far away' : z === 4 ? ', very close' : ''), () => zoomSet(z), '', { on: Math.abs(zoomNow() - z) < 0.01 }]).concat([null, ['Players can zoom', () => { const v = !freeNow(); if (in3d()) { ed3.P.cam.free = v; ed3.commit(); } else { S().cam = Object.assign({}, S().cam, { zoomable: v }); commit(); refreshAll(); } }, '', { on: freeNow() }]]) }], ['Filter', () => {}, c ? G.FILTERS[c].n : '', { sub: () => [['No filter', () => { setFilter(null); refreshAll(); }, '', { on: !c }], null].concat(Object.keys(G.FILTERS).filter(k => k !== 'own').map(k => [G.FILTERS[k].n, () => { setFilter({ id: k, k: 1 }); refreshAll(); if (in3d() && ed3 && ed3.tab === 'world') ed3.drawLeft(); }, '', { on: c === k }])) }], null); return L; })(MENUS.Level);
+/* =====================================================================
+   WEATHER IN THE EDITOR: the chooser with every effect moving, the sliders, and the preview over the 2D stage and the 3D view.
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+let showWx = true, wxSound = true; const calm9 = matchMedia('(prefers-reduced-motion: reduce)');
+const wxOn = s => showWx && s && s.weather && s.weather !== 'none' && !!G.WX[s.weather];
+function setWeather(id, all) {
+  for (const s of all ? project.scenes : [S()]) {
+    const was = G.WX[s.weather], now = G.WX[id]; s.weather = now ? id : 'none';
+    if (!is3d(s) && (s.amb === 'none' || !s.amb || (was && was.amb === s.amb))) s.amb = now && wxSound && now.amb ? now.amb : 'none';
+    if (all) s.wx = copyOf(S().wx || null);
+  }
+  commit(); redraw(); queueSave();
+}
+/* the sliders: amount, speed, wind, size, strength, comes and goes */
+function weatherSliders(done) {
+  const box = h('div', { class: 'wxs' }); let wait = 0;
+  const push = function (k, v, end) { const s = S(), o = Object.assign({}, s.wx || {}); o[k] = v; s.wx = G.normWx(o); clearTimeout(wait); if (end) { commit(); queueSave(); if (done) done(); } else wait = setTimeout(redraw, 20); };
+  for (const k in G.WXO) { const q = G.WXO[k], v = (S().wx || {})[k], show = v => k === 'cyc' ? (v > 0 ? v + ' s' : 'off') : k === 'w' ? (v === 0 ? '0' : (v < 0 ? '← ' : '→ ') + Math.abs(v)) : String(v), out = h('b', { text: show(v == null ? q[3] : v) }); box.appendChild(h('label', { class: 'fsl' }, h('span', { text: q[0] }), h('input', { type: 'range', id: 'wx-' + k, min: q[1], max: q[2], step: q[4], value: v == null ? q[3] : v, 'aria-label': 'Weather: ' + q[0], oninput: function () { out.textContent = show(+this.value); push(k, +this.value); }, onchange: function () { push(k, +this.value, true); } }), out)); }
+  return box;
+}
+function weatherBox(three) {
+  const s = S(), cur = s.weather || 'none', sel9 = h('select', { id: 'lv-weather', 'aria-label': 'Weather', onchange: function () { setWeather(this.value); again(); } }, h('option', { value: 'none', text: 'Clear' })), again = () => { if (three) ed3.drawLeft(); else refreshLevels(); };
+  G.WXG.forEach(function (g, i) { const og = h('optgroup', { label: g }); for (const k in G.WX) if (G.WX[k].g === i) og.appendChild(h('option', { value: k, text: G.WX[k].n })); sel9.appendChild(og); }); sel9.value = cur;
+  return h('div', { class: 'wxbox' }, h('div', { class: 'row', style: 'gap:4px' }, sel9, h('button', { class: 'wide', type: 'button', id: 'wxAll', style: 'flex:0 0 76px', text: 'See all', title: 'Every weather effect, moving', onclick: () => weatherDialog(again) })),
+    cur === 'none' ? null : weatherSliders(), cur === 'none' ? null : h('div', { class: three ? 'btns' : 'row' }, h('button', { class: three ? '' : 'wide', type: 'button', text: 'Use on every level', onclick: function () { setWeather(S().weather, true); toast(G.WX[S().weather].n + ' is on all ' + project.scenes.length + ' levels'); } })));
+}
+/* every effect in one window, all of them moving */
+function weatherDialog(done) {
+  let group = -1, find = '', timer = 0; const base = filterBase(), grid9 = h('div', { class: 'wxgrid' }), chips = h('div', { class: 'chips' }), side = h('div', { class: 'wxside' }), search = h('input', { type: 'search', id: 'wxFind', placeholder: 'Search the weather', 'aria-label': 'Search the weather', oninput: function () { find = this.value.trim().toLowerCase(); list(); } }), seen = new Set();
+  const eye = new IntersectionObserver(function (L) { for (const e of L) if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }, { root: null, rootMargin: '40px' });
+  const paint = function (b, t) { const c = b.firstChild.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(base, 0, 0, 144, 81); if (b.dataset.w === 'none') return; c.fillStyle = 'rgba(16,20,34,.28)'; c.fillRect(0, 0, 144, 81); c.scale(144 / VW, 144 / VW); G.drawWeather(c, b.dataset.w, t, 0, 0, { n: 0.42, z: G.WX[b.dataset.w].L.some(l => l.k === 'soft' || l.k === 'funnel') ? 1.2 : 2.3, s: 1 }); };
+  const mark = function () { for (const b of grid9.children) if (b.dataset.w) b.setAttribute('aria-pressed', String((S().weather || 'none') === b.dataset.w)); side.textContent = ''; const W = G.WX[S().weather]; side.append(h('h3', { text: W ? W.n : 'Clear' }), h('p', { class: 'note', text: W ? 'It runs on the level behind this window. Change it here, or later under ' + (is3d(S()) ? 'World' : 'Levels') + ', Weather.' : 'Pick an effect to put it on this level.' })); if (W) side.append(weatherSliders()); if (!is3d(S())) side.append(checkIn('wx-snd', 'Play its sound too', wxSound, function (v) { wxSound = v; setWeather(S().weather); })); if (W) side.append(h('button', { class: 'wide', type: 'button', text: 'Use on every level', onclick: function () { setWeather(S().weather, true); toast(W.n + ' is on all ' + project.scenes.length + ' levels'); } }), h('button', { class: 'wide', type: 'button', text: 'Back to normal settings', onclick: function () { S().wx = null; commit(); redraw(); mark(); } })); };
+  const list = function () { eye.disconnect(); seen.clear(); grid9.textContent = ''; for (const k of ['none'].concat(Object.keys(G.WX))) { const W = G.WX[k], n = W ? W.n : 'Clear'; if (group >= 0 && W && W.g !== group) continue; if (find && (n + ' ' + (W ? G.WXG[W.g] : '')).toLowerCase().indexOf(find) < 0) continue; const b = h('button', { type: 'button', class: 'ftile', 'data-w': k, onclick: function () { setWeather(k); mark(); } }, h('canvas', { width: 144, height: 81 }), h('span', { text: n })); grid9.appendChild(b); paint(b, 3.2); eye.observe(b); } if (!grid9.children.length) grid9.appendChild(h('p', { class: 'note', text: 'Nothing has that name.' })); mark(); };
+  [['All', -1]].concat(G.WXG.map((g, i) => [g, i])).forEach(q => chips.appendChild(h('button', { type: 'button', class: 'chip', 'aria-pressed': String(q[1] === group), text: q[0], onclick: function () { group = q[1]; for (const b of chips.children) b.setAttribute('aria-pressed', String(b === this)); list(); } })));
+  dialog('Weather: ' + Object.keys(G.WX).length + ' effects', [h('div', { class: 'wxtop' }, search, chips), h('div', { class: 'wxwin' }, grid9, side)], [['Done', function () { clearInterval(timer); eye.disconnect(); if (done) done(); }, 'primary']]); $('dlg').classList.add('big'); list();
+  let turn = 0; timer = setInterval(function () { if (!grid9.isConnected || $('veil').hidden) { clearInterval(timer); eye.disconnect(); return; } if (calm9.matches || document.hidden) return; const A = [...seen]; if (!A.length) return; const t = performance.now() / 1000 + 3, q = Math.min(A.length, 14); for (let i = 0; i < q; i++) paint(A[(turn + i) % A.length], t); turn = (turn + q) % A.length; }, 50);
+}
+/* ---------- the preview while building ---------- */
+const wxCv = h('canvas', { id: 'wxStage', 'aria-hidden': 'true' }); stage.after(wxCv); let wx3d = null, wxAt = 0;
+const wxNow = () => calm9.matches ? 3.2 : performance.now() / 1000;
+function wxStage(c, s, part) { const q = startCam(), z = s.zoom || 1; c.save(); c.translate(q.x, q.y); c.scale(1 / z, 1 / z); c.beginPath(); c.rect(0, 0, VW, VH); c.clip(); G.drawWeather(c, s.weather, wxNow(), q.x, q.y, s.wx, part); c.restore(); }
+function wxBack(c, s) { if (wxOn(s) && G.WX[s.weather].L.some(l => l.back)) wxStage(c, s, 'back'); }
+function wxTick() {
+  requestAnimationFrame(wxTick); const now = performance.now(); if (now - wxAt < 40 || document.hidden) return; wxAt = now; const s = project && S(), on = wxOn(s) && !game;
+  if (in3d() && !game) { wxCv.hidden = true; if (on && ed3 && ed3.world && cur3) { if (!wx3d) wx3d = G.weather3($('view3'), ed3.world); wx3d.draw(s.weather, s.wx, wxNow(), $('c3').style.filter); if (ed3.wake) ed3.wake(); } else if (wx3d) wx3d.hide(); return; }
+  if (wx3d) wx3d.hide(); wxCv.hidden = !on; if (!on) return; if (wxCv.width !== stage.width || wxCv.height !== stage.height) { wxCv.width = stage.width; wxCv.height = stage.height; }
+  const c = wxCv.getContext('2d'), k = (window.devicePixelRatio || 1) * view.z; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, wxCv.width, wxCv.height); c.setTransform(k, 0, 0, k, -view.x * k, -view.y * k); wxStage(c, s, 'front'); if (G.WX[s.weather].L.some(l => l.back) && !calm9.matches && Math.floor(now / 100) !== wxTick.b) { wxTick.b = Math.floor(now / 100); redraw(); }
+}
+requestAnimationFrame(wxTick);
+{ const lv0 = refreshLevels; refreshLevels = function () { lv0(); if (is3d(S())) return; const p = $('pane-levels'), f = [...p.querySelectorAll('.sec h3')].find(q => q.textContent === 'Filter'); p.insertBefore(sec('Weather', weatherBox()), f ? f.closest('.sec') : p.lastElementChild); }; }
+Object.assign(SHELL3, { weatherBox: () => weatherBox(true) });
+OPT9.weather = ['Show the weather while building', () => showWx, v => { showWx = v; redraw(); }];
+MENUS.View = (old => () => { const L = old(); L.splice(L.length - 2, 0, flip9('weather')); return L; })(MENUS.View);
+MENUS.Level = (old => () => { const L = old(), W = G.WX[S().weather], again = () => { if (in3d()) ed3.drawLeft(); else refreshAll(); }; L.splice(3, 0, ['Weather', () => {}, W ? W.n : '', { sub: () => [['See all ' + Object.keys(G.WX).length + '…', () => weatherDialog(again)], ['Clear', () => { setWeather('none'); again(); }, '', { on: !W }], null].concat(G.WXG.map((g, i) => [g, () => { weatherDialog(again); const b = [...document.querySelectorAll('.wxtop .chip')].find(q => q.textContent === g); if (b) b.click(); }, String(Object.keys(G.WX).filter(k => G.WX[k].g === i).length)])) }]); return L; })(MENUS.Level);
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */
