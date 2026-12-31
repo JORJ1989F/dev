@@ -782,6 +782,17 @@ function preload(project) {
   return Promise.all(waits);
 }
 
+/* Which frame of a sheet to show: standing, walking, going up, coming down, hurt or acting. */
+function toyFrame(f, t, s) {
+  const at = function (k, u) { const a = f[k] || f.idle; return a[0] + Math.floor((u - Math.floor(u)) * a[1]) % a[1]; };
+  if (!s) return at('idle', t * 0.7);
+  if (s.hurt) return at('hit', t * 2);
+  if (s.act) return at('act', t * 2);
+  if (s.mv) return at('walk', t * 1.5);
+  if (s.grounded === false && s.vy != null) return at(s.vy < 0 ? 'jump' : 'fall', t * 2);
+  if (Math.abs(s.vx || 0) > 40 || Math.abs(s.vy || 0) > 40) return at('walk', s.walk ? s.walk / TAU : t * 1.5);
+  return at('idle', t * 0.7);
+}
 /* Draw one object. The context must already be in world units. */
 function drawObject(c, o, t, s, project) {
   const x = s && s.dx != null ? s.dx : o.x, y = s && s.dy != null ? s.dy : o.y;
@@ -798,7 +809,11 @@ function drawObject(c, o, t, s, project) {
   if (op < 1) c.globalAlpha *= op;
   if (o.a && o.a.indexOf('img:') === 0) {
     const im = getImage(project, o.a.slice(4));
-    if (im && im.complete && im.naturalWidth) c.drawImage(im, -o.w / 2, -o.h / 2, o.w, o.h);
+    const toy = project && project.assets && (project.assets[o.a.slice(4)] || {}).fr;
+    if (im && im.complete && im.naturalWidth && toy) {       // a picture sheet: the frame that fits what it is doing. b is the body inside a frame, and it fills the piece's box.
+      const n = toyFrame(toy, t, s), b = toy.b, kx = o.w / (b[2] - b[0]), ky = o.h / (b[3] - b[1]);
+      c.drawImage(im, (n % toy.c) * toy.w, Math.floor(n / toy.c) * toy.h, toy.w, toy.h, -o.w / 2 - b[0] * kx, -o.h / 2 - b[1] * ky, toy.w * kx, toy.h * ky);
+    } else if (im && im.complete && im.naturalWidth) c.drawImage(im, -o.w / 2, -o.h / 2, o.w, o.h);
     else { c.fillStyle = '#555a61'; c.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); }
   } else {
     const fn = ART[o.a] || ART['sh-rect'];

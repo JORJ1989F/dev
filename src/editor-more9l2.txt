@@ -1,0 +1,391 @@
+@hero|The hero|What the hero can do. Pick the hero on the stage and the switches are on the right, under Hero.
+player.speed~#run|400>1300~How fast the hero runs. The number is stage pixels a second; a screen is 3840 wide.~Slow (400 to 600) suits exploring and puzzles. Normal is about 840. Fast (1200 and up) suits runners, but then gaps and enemies need more room.
+player.jump~#jump|2>5~How high a held jump reaches, in tiles. A quick tap gives a small hop, a long press the full height.~Set this first, then build ledges one tile lower than it. Low jumps make a game of careful steps, high ones a game about climbing.
+player.doubleJump~double jump still works~A second jump in the air. The hero can also change direction at the top.~Forgives a badly timed jump, so it is kind to new players. Leave it out where every jump should count.
+player.wallJump~wall slide and wall jump~The hero slides slowly down walls and can jump off them, away from the wall.~Use it to climb shafts between two walls. Give the player a safe shaft first, then one with spikes.
+player.dash~dash~Shift shoots the hero forward for a moment. It works in the air too and breaks breakable blocks.~Good for wide gaps, for getting past enemies in time and for hidden rooms behind blocks.
+player.glide~glide~Holding jump in the air makes the hero fall slowly.~Lets players cross long gaps and aim their landing. Works well with fans and high starting points.
+player.pound~ground pound breaks a block~Down in the air slams the hero to the ground. It breaks blocks and presses pound switches.~Hide things under breakable floors, and mark one early so players learn to look down.
+player.shoot~enemy health~X fires a shot in the direction the hero faces.~For shooters and for any level where jumping on enemies is not enough. Add a shot limit in the rules to make each one count.
+player.sword~sword~X swings a blade just in front of the hero.~A close fight is more tense than shooting. Good for adventures and dungeons.
+player.autoRun~auto-run~The hero runs by itself. The player only jumps, ducks and dashes.~The base of an endless runner. It also makes a game playable with one button.
+player.airJumps~extra air jumps~Extra jumps in the air, on top of the double jump. Five nearly makes the hero fly.~Use one or two for open sky levels. More takes the danger out of gaps.
+player.hover~hover~Holding jump keeps the hero at the same height for this many seconds.~Half a second to one second is enough to line up a landing. Good over spikes and lava.
+player.flap~flap~Every press of jump flaps the hero upward, as often as the player likes.~For bird and butterfly heroes, and for one-button games where the player steers between obstacles.
+player.fly~flying hero~No gravity. The arrow keys steer in all directions.~For planes, ghosts, fish and space ships. Use it with auto-scroll for a side-scrolling shooter.
+player.jet~jet pack hero~Holding jump pushes the hero up. Letting go lets it fall.~Gives a level a floating, steering feel. Leave ceilings with spikes so height is a choice.
+player.pogo~pogo~The hero never stops bouncing.~A comic, tricky way to move. Build wide platforms at even heights.
+player.sprint~sprint~Holding Shift runs faster.~Rewards players who know the level. Make a few gaps that only a sprinting jump can cross, and mark them as extras.
+player.chargeJump~charged jump~Hold Down to charge, then jump much higher.~For secret ledges and quiet puzzle moments. It is slow, so do not ask for it in a chase.
+player.wallClimb~wall climb~Holding Up at a wall climbs it.~Opens the level in every direction. Useful for spies, geckos and explorers.
+player.airDashes~two air dashes~How many dashes fit into one jump. Dash has to be on.~Two or three make a level about flying from spot to spot. Place pick-ups along the path to show the way.
+player.dashUp~dash upward~Holding Up while dashing goes up instead of forward.~Adds height without a double jump. Place ledges straight above to teach it.
+player.blink~blink~Shift jumps a short way in an instant, even through thin walls.~Great for ghosts and wizards. Walls one tile thick become doors, so check that nobody can blink out of the level.
+player.fallMax~slow faller~The fastest the hero can fall. Lower floats more. 0 is normal.~A light feather or balloon hero falls at 400 to 800. Falling slowly makes landings easier.
+player.grip~grip on ice and mud~Ice and mud do nothing to this hero.~Give it to one hero of several, or turn it on for an easier version of an ice world.
+player.sink~sinks in water~The hero sinks and walks on the bottom of water.~For robots, knights and divers. Water becomes a second path under the first.
+player.swimFast~swims at full speed~The hero swims as fast as it runs.~For fish, frogs and under-water levels, where normal swimming would feel slow.
+player.aimUp~aim up~Holding Up fires upward.~Needed as soon as enemies fly or sit on ledges.
+player.spread~spread shot~Three shots at once, in a fan.~Easier to hit with. Good against groups. It uses three times the shots if there is a limit.
+player.rapid~rapid fire~Holding X keeps firing quickly.~For shooters with many enemies. Give those enemies more hits.
+player.pierce~piercing shot~Shots go on through enemies.~Makes lining enemies up worth it. Nice in narrow corridors.
+player.bounce~bouncing shot~Shots bounce off walls and floors.~Turns shooting into a puzzle. Place targets round corners.
+player.homing~homing shot~Shots turn toward the nearest enemy.~Helps young players and suits fast games where aiming would be too much.
+player.lob~lobbed shot~Shots fly in an arc.~Reaches enemies behind walls and on lower floors. Good for bombs, snowballs and stones.
+player.boomerang~boomerang~Shots come back to the hero.~Can hit twice, once on the way out and once on the way back. Suits few, tough enemies.
+player.bomb~bombs~X drops a bomb instead of a shot. It breaks tough blocks.~For digging games and for locked rooms where the player has to find the weak wall.
+player.spin~spin attack~The sword hits on both sides at once.~When enemies come from both directions. Makes the sword much easier to use.
+player.power~strong hits|1>3~How many hits one shot or swing counts as.~Raise it instead of lowering the health of every enemy. A good upgrade between levels.
+player.armor~armour~This many hits do nothing, in each level.~A calm way to make a level easier. Heavy heroes such as knights can have two or three.
+player.regen~regenerate~A lost heart comes back after this many seconds.~20 to 40 seconds helps in long levels without checkpoints. Short times take the danger away.
+player.vampire~vampire~A heart comes back for every so many enemies beaten.~Rewards fighting instead of running past. Three to five feels fair.
+player.magnet~built-in magnet~Collectibles fly to the hero from nearby.~For runners and fast levels, where turning back for a coin would be annoying.
+player.heavyBoots~heavy boots~The hero can jump on anything, spiky enemies too.~Makes spiky enemies safe. Use it for a powerful hero or an easy mode.
+player.thorns~thorns~Enemies that touch the hero are hit back.~Good for hedgehogs and cactus heroes. The hero still loses the heart.
+player.crouch~crouch under a low gap~Holding Down makes the hero small enough for gaps one tile high.~Opens low tunnels and lets the hero duck under shots.
+player.autoStep~walks up steps~The hero walks up steps one tile high without jumping.~For story games, young players and any hero that should not have to jump.
+player.waterWalk~walks on water~Water carries the hero. Down lets it sink.~For magic heroes and light animals. Lakes turn into roads.
+player.momentum~momentum~The longer the hero runs, the faster it gets.~For speed games. Build long flat stretches with a prize at the end for keeping the pace.
+player.highBounce~high bounce off enemies~Jumping on an enemy throws the hero up high.~Turns enemies into springs. Place a row of them over a gap.
+player.aimDown~aim down~Down and X in the air fires downward.~For enemies below, and for slowing down a fall together with recoil.
+player.recoil~recoil~Every shot pushes the hero the other way.~A strong gun becomes a way to move. Try it with aiming down.
+player.autoFire~fires by itself~The hero fires all the time.~For phones, for young players and for side-scrolling shooters.
+player.deflect~shots cancel enemy shots~The hero's shots and sword stop enemy shots.~Fair answer to many turrets. It makes a sword fight against shooters possible.
+player.orbit~guard orb~A ball of light circles the hero and hits enemies.~Protects a hero without a weapon. Good for wizards and as an upgrade.
+player.buddy~buddy that shoots~A small helper flies along and fires at enemies.~Company for a lonely hero, and extra firepower against bosses.
+player.camouflage~camouflage~Enemies do not notice the hero while it stands still.~The base of a hiding game. Use enemies that charge when they see you.
+player.lucky~lucky~Every collectible counts as two.~For a hero that is weak in other ways, or to make a target easier to reach.
+player.fireproof~fireproof~Lava and hot ground do nothing.~Lets one hero cross a volcano level that stops the others.
+player.spikeproof~spikeproof~Spikes do nothing.~Same idea for spiky levels. Leave another danger in, or the level has none.
+player.mercy~mercy~The hero stays safe for longer after each hit.~The kindest single switch for new players. Two hits in a row become rare.
+player.secondChance~second chance~The last heart comes back once.~Softens one unlucky moment without making the whole level easy.
+player.parachute~parachute saves one fall~The first fall into a pit is free. The hero floats back up.~Good for levels with many gaps and no checkpoint.
+player.ledgeGrab~grabs a ledge and climbs~The hero holds on to an edge it just missed. Jump climbs up, Down lets go.~Makes jumps feel fair and lets you set ledges a little higher than the jump.
+player.wallStick~sticks to walls~The hero hangs on a wall until the player jumps or lets go.~Time to think in a hard climb. For geckos and spiders.
+player.grapple~grapple zips to a ledge~Shift pulls the hero to the nearest ledge above.~Fast travel through tall levels. Leave ledges in reach, about six to ten tiles away.
+player.recall~recall goes back two seconds~Shift puts the hero back where it was two seconds ago.~An undo for falls, and a puzzle tool: press a switch, then go back.
+player.clouds~cloud steps~Jumping in the air makes a cloud to stand on, this many times per jump.~One or two give players a way to build their own path. Good in sky levels.
+player.fastFall~drops fast~Holding Down in the air falls faster.~Gives good players more control, for dodging and quick landings.
+player.weight~weight|0.4>2~How strongly gravity pulls. Under 1 floats, over 1 is heavy.~0.5 for a balloon or a moon walk, 1.5 for a robot. Jump heights stay as you set them.
+player.dig~digs down~Holding Down digs through breakable blocks under the hero.~For moles, miners and treasure under the ground.
+player.landShock~hard landing stuns~Landing from high up stuns the enemies around.~Gives heavy heroes a way to fight, and makes high ledges a weapon.
+player.car~drives like a car~In a top-down level the hero steers like a car, with speed and turning.~For races seen from above. Use wide roads and gentle bends first.
+player.lamp~lamp~How big the light around the hero is in a dark level.~0.5 is scary, 2 is safe. Raise it with a pick-up story: a candle first, a lamp later.
+player.autoAim~aims by itself~Shots go to the nearest enemy.~For phones and for players who find moving and aiming at once too hard.
+player.backShot~fires backwards too~Every shot also fires behind the hero.~When enemies follow. Good in runners and shooters.
+player.ringShot~fires in eight directions~Every shot goes in eight directions.~Strong. Best for a short, wild hero or against a ring of enemies.
+player.echoShot~every shot repeats~Each shot is followed by a second one.~A gentle upgrade: twice the damage, same aim.
+player.explosive~exploding shots~Shots explode and hit everything around.~For groups of enemies and walls of breakable blocks.
+player.freezeShot~freezing shots~The first hit freezes an enemy, the second beats it.~Frozen enemies are safe to pass, so this works in peaceful games as well.
+player.knock~shots push enemies~Shots push enemies back.~Keeps strong enemies away and can push them into pits.
+player.ghostShot~shots through walls~Shots go through walls.~For ghosts and magic. Makes hiding behind walls useless for enemies.
+player.stepShot~shots leave a step~A shot that hits a wall leaves a step to stand on.~A shooting weapon that builds a ladder. Good for climbing puzzles.
+player.rush~speed for beating enemies~Beating an enemy gives three seconds of speed.~Keeps a fast player fast. Place enemies in a line.
+player.killJump~a jump for beating enemies~Beating an enemy gives back the jump and the dash in the air.~Lets players cross a gap from enemy to enemy.
+player.shieldBack~the shield comes back~A lost shield returns after this many seconds.~10 to 20 seconds asks the player to wait or take a risk. Good for tough levels.
+@enemy|Enemies|Pick an enemy on the stage. How it moves, how tough it is and what else it does is on the right.
+enemy.move~*~How the enemy moves. This one choice makes it a walker, a flyer, a hunter or a boss.~Use two or three kinds in one level, so players can learn them. Bring a new kind in alone first.
+enemy.move=patrol~*en-slime~Walks back and forth, and turns at edges and walls.~The first enemy of nearly every game. Easy to read.
+enemy.move=fly~*en-bat~Flies back and forth at one height.~Over gaps, where the timing of the jump matters.
+enemy.move=hop~hopper hops~Hops along the ground.~The player runs under it or waits. Good after a few patrols.
+enemy.move=charge~charger rushes~Walks slowly, then rushes when it sees the hero.~Teaches players to watch. Leave room to jump over it.
+enemy.move=chase~*en-ghost~Flies straight at the hero.~Puts pressure on. Keep it slower than the hero.
+enemy.move=swoop~*en-bird~Waits above, then swoops down.~Makes players look up.
+enemy.move=turret~turret fires~Stays in place and shoots.~Blocks a corridor. Give the player cover, or set the time between shots long.
+enemy.move=still~*en-spiky~Does not move.~A living obstacle, or something to jump on.
+enemy.move=walker~enemy: walker follows the hero~Walks toward the hero wherever it goes.~For zombies. A few of them make a slow, creeping danger.
+enemy.move=jumper~enemy: jumper clears a block~Walks toward the hero and jumps over what is in the way.~Harder to escape than a walker. Good for wolves and robots.
+enemy.move=sine~enemy: sine flyer~Flies along in waves.~For shooters and for jumps between two waves.
+enemy.move=circle~enemy: circles a point~Flies in a circle round one point.~Guards a coin or a platform. The player waits for the gap.
+enemy.move=dive~enemy: dives at the hero~Waits, then dives at the hero.~A sudden attack. Show one from a distance first.
+enemy.move=bomber~enemy: bomber drops on the hero~Flies over the hero and drops bombs.~Keeps players moving. Bad in narrow places without cover.
+enemy.move=shy~enemy: shy when watched~Moves only while the hero looks the other way.~Creepy and clever. Best one at a time in a dark level.
+enemy.move=bounce~enemy: bounces around~Bounces off everything.~Fills a room with danger. Good in small rooms.
+enemy.move=slam~enemy: slams down~Drops from above, then climbs back slowly.~A moving trap. Place two in a row with a safe spot between.
+enemy.move=pop~enemy: pops up and down~Pops up from the ground and goes down again.~Like a plant in a pipe. The player times a jump.
+enemy.move=flee~enemy: flees~Runs away from the hero.~For chases and treasure carriers. Give it a dead end.
+enemy.move=ambush~enemy: ambush~Sits still until the hero is near, then chases.~Looks harmless once. Repeat it, so it stays fair.
+enemy.move=blink~enemy: blinks next to the hero~Vanishes and turns up near the hero.~For ghosts and wizards. Give it a slow attack.
+enemy.move=mimic~enemy: mimic~Copies the hero, the other way round.~A puzzle enemy. The player leads it into a trap.
+enemy.move=rise~enemy: rises again and again~Floats up, then starts again from below.~Bubbles, balloons, fire from lava.
+enemy.move=rain~enemy: rains down~Falls, then starts again from above.~Hail, rocks and icicles that never stop.
+enemy.move=updown~enemy: up and down~Goes up and down on one spot.~A gate that opens and shuts. The easiest timing test there is.
+enemy.move=stalk~enemy circles the player~Circles the hero and stays close.~Makes a jump tense without touching the player at once.
+enemy.move=crawl~enemy crawls round a block~Crawls along floors, walls and ceilings.~Makes safe looking platforms unsafe for a moment.
+enemy.move=leap~enemy leaps at the player~Leaps at the hero in one big jump.~Cats and spiders. Players learn to step aside.
+enemy.move=roll~enemy rolls faster and faster~Rolls, and gets faster and faster.~For slopes of steps and for chases.
+enemy.move=guard~enemy guards its post~Walks after the hero, but always goes back to its post.~Guards a door or a chest. The player can lure it away.
+enemy.speed~#foe-speed|100>700~How fast it moves, in stage pixels a second.~Under 300 is easy, 500 is quick. Faster than the hero is only fair with a warning.
+enemy.range~#foe-range|3>9~How far it walks or flies before it turns, in tiles. 0 turns at edges and walls.~Keep it on its own platform, so players can study it.
+enemy.rate~#turret-rate|4>1~Seconds between shots.~3 is relaxed, 1 is hard. Several slow shooters are more interesting than one fast one.
+enemy.aim~#turret-aim~It aims at the hero instead of straight ahead.~Far more dangerous. Give cover, or use slow shots.
+enemy.hp~enemy health|1>3~How many hits it takes.~One for common enemies, two or three for special ones, 8 to 20 for a boss.
+enemy.stomp~#foe-stomp~The hero can beat it by jumping on it.~Turn it off for anything with spikes, so the look tells the truth.
+enemy.split~enemy splits~When beaten it splits into two small ones.~For slimes. Leave room, because the player suddenly has two to deal with.
+enemy.amp~enemy: sine flyer|1>4~How high its waves go, in tiles.~Two to three can be jumped. More fills the whole screen.
+enemy.burst~enemy: turret burst~How many shots come one after another.~Three with a long pause after gives a clear rhythm.
+enemy.fan~enemy: turret fan~How many shots go out side by side.~Three to five for bosses. Leave gaps wide enough for the hero.
+enemy.lob~enemy: mortar turret~Its shots fly in an arc.~Reaches players behind cover, so they have to move on.
+enemy.shoots~enemy: walks and shoots~It shoots as well as moving.~Turns any walker into a guard.
+enemy.shieldFront~enemy: shield in front~Shots from the front bounce off.~The player has to get behind it or jump on it.
+enemy.armored~enemy: armoured against shots~Shots do nothing at all.~Forces another way: jumping, bombs or running past.
+enemy.boom~enemy: explodes when beaten~It explodes when it is beaten.~Hits other enemies and breaks blocks. A walking key for a wall.
+enemy.drops~enemy: drops a key~What it leaves behind when beaten.~A key makes one enemy the guard of a door. Hearts help before a boss.
+enemy.boss~enemy: boss rages at half health~Shows a health bar, and gets faster at half health.~One per game chapter. Set 8 to 20 hits, a big size and boss music.
+enemy.summon~enemy: summons helpers~Calls small helpers every so many seconds.~Keeps a boss fight moving. Eight seconds or more is fair.
+enemy.trail~enemy: leaves a burning trail~Leaves fire behind for a moment.~Stops players from running in circles.
+enemy.heal~enemy: heals itself~Gains a point of health every so many seconds.~Asks the player to keep attacking. Best with 4 or more hits.
+enemy.ring~enemy: ring of shots~Fires a ring of this many shots.~For bosses. Eight leaves room to slip through.
+enemy.reflect~enemy: sends shots back~Sends shots back to the hero.~Tells players to stop shooting and think.
+enemy.trampoline~enemy: trampoline~A jump on it does not beat it, but throws the hero high.~A living spring. Use it to reach something.
+enemy.thief~enemy: thief~Takes 50 points instead of a heart.~Annoying, not deadly. Good for young players.
+enemy.chill~enemy: chills on touch~Its touch slows the hero.~Dangerous together with a faster enemy.
+enemy.pull~enemy: pulls the hero in~Pulls the hero toward it.~Magnets and whirlpools. Place it beside a pit with care.
+enemy.revive~enemy: gets up again once~Gets up once, this many seconds after being beaten.~For skeletons. The way is free for a while only.
+enemy.grow~enemy grows when hit~Gets bigger with every hit.~The fight gets harder as it goes on. Use a wide room.
+enemy.phase~enemy goes ghostly~Switches between solid and ghostly every so many seconds. Ghostly, nothing touches it.~A timing enemy. The player waits for the right moment.
+enemy.aura~enemy protects others~Enemies near it cannot be hurt.~Makes one enemy the target. Place it behind the others.
+enemy.grab~enemy holds the player~Holds the hero for a moment instead of hurting.~Scary with something else on its way.
+enemy.seek~shots that follow~Its shots follow the hero.~Slow, following shots make players run in curves.
+enemy.syncJump~enemy jumps with the player~Jumps when the hero jumps.~Forces players to walk under it instead of over it.
+enemy.bounty~bounty~Extra points for beating it.~Makes a hard enemy worth the risk in a score game.
+enemy.wakes~enemy sleeps until a switch~Sleeps until a channel is on.~A trap that starts when the player takes the treasure and steps on a switch.
+@ground|Ground and platforms|What the hero stands on. Every block and ledge has a surface, can come and go, and can be wired to a switch.
+solid.surface~*~What the top of the block does to whoever stands on it.~One new surface per level is plenty. Use its color to warn the player.
+solid.surface=ice~ice is slippery~Slippery. The hero takes long to start and to stop.~Easy on wide floors, hard on small ledges.
+solid.surface=sticky~mud is slow~Slows the hero down.~Before a danger, or to make an enemy harder to outrun.
+solid.surface=bouncy~bouncy jelly~Throws the hero up again and again.~Jelly, beds, mushrooms. Fun over long stretches.
+solid.surface=beltR~conveyor carries~Carries everything to the right.~Factories. Run it toward a danger, so standing still is a choice.
+solid.surface=beltL~conveyor carries~Carries everything to the left.~Against the way the player wants to go.
+solid.surface=boostR~speed strip~Shoots the hero to the right.~Before a long jump, or as a reward for the good path.
+solid.surface=boostL~speed strip~Shoots the hero to the left.~Sends players back into a loop or a secret.
+solid.surface=hot~hot coals~Burns if the hero stands still.~Keeps players moving. Good for volcano floors.
+solid.surface=springy~springy ground~Jumps go higher from here.~Marks the spot for a high jump without a spring.
+solid.on~blinking blocks~How long the block stays, before it goes away for a while.~Two seconds there and one second gone is a good start. Set several to take turns with "Starts".
+solid.foeWall~wall for enemies only~Only enemies are stopped. The hero walks through.~Keeps enemies in their area without an ugly wall.
+solid.shotPass~shots pass through~Shots fly through, but nobody walks through.~Bars and nets. The player can shoot a target behind it.
+solid.hidden~hidden block~Invisible until it is bumped from below.~For secrets. Place a coin nearby as a hint.
+platform.fall~falling step~Drops when the hero stands on it.~The classic nervous bridge. Always place more than one.
+platform.sinks~sinking step~Sinks while stood on, rises when left.~Gentler than falling. Good over water and lava.
+platform.dropThru~drop through a platform~Pressing Down drops through it.~For shelves and towers, so players can get back down.
+crumble.delay~crumbling block|1.6>0.4~How long it holds after the first step.~A second is kind, 0.3 is a sprint.
+crumble.back~#crumble-back|0>1.5~Seconds until it comes back. 0 means never.~Let it come back, or a missed jump can lock the player out.
+breakable.hits~block that takes three hits~How many hits it takes to break.~Three makes a wall feel strong. Use it to slow the player down for a moment.
+breakable.tough~tough block~Only bombs break it.~A locked door for a hero who has not found bombs yet.
+breakable.drop~*t-bonus~What comes out when it breaks.~Coins for fun, hearts before hard parts, a star as a surprise.
+breakable.back~block that grows back~Grows back after this many seconds.~When players may need the block again as a step.
+breakable.hidden~hidden block~Invisible until bumped from below.~Secrets above a ledge the player often jumps from.
+breakable.chain~chain of breaking blocks~Breaking one breaks its neighbours as well.~Bridges that fall apart and big satisfying walls.
+breakable.blast~block that blows up~Blows up when broken and hits what is near.~Next to enemies or tough blocks. Leave the player a way to back off.
+@collect|Things to collect|Coins, stars, keys and power-ups. They show the way, reward risks and open doors.
+coin.points~#coin-points|10>200~Points for picking it up.~10 for the common ones, 100 or more for one that is hard to reach.
+coin.flee~collectible that runs away~Runs away from the hero.~A small chase. Use one, not twenty.
+coin.vanish~collectible that vanishes~Disappears this many seconds after it is first seen.~Rewards speed. Three to six seconds.
+coin.seq~numbered collectibles~Has a number and can only be taken in order.~Turns collecting into a route: 1, 2, 3 across the level.
+coin.trigger~collectibles turn a channel on~When all with this setting are collected, a channel turns on.~Opens a gate or a finish after a small hunt, without a counter.
+powerup.kind~*~What it gives the hero for a while.~One power-up per idea. Place it just before the spot where it helps.
+powerup.kind=shield~shield absorbs a hit~Blocks one hit.~The safest gift. Before a hard part.
+powerup.kind=speed~speed boots~Runs faster.~Before a long flat stretch with a prize against the clock.
+powerup.kind=magnet~coin magnet~Pulls coins in.~Before a cloud of coins.
+powerup.kind=star~power star defeats enemies~Nothing hurts the hero, and touching enemies beats them.~A short party. Fill the next screen with enemies.
+powerup.kind=feather~*pu-feather~Jumps higher.~To reach a high ledge once.
+powerup.kind=blaster~*pu-blaster~The hero can shoot for a while.~For a hero without a weapon, before a shooting part.
+powerup.kind=jet~jet pack~Holding jump flies up.~A free moment in the sky, for finding secrets above.
+powerup.kind=freeze~freeze stops enemies~All enemies stop.~Before a crowded screen.
+powerup.kind=double~double points~Points count twice.~In score games, before many coins.
+powerup.kind=time~extra time~Adds seconds to the clock.~On a side path, so the detour pays for itself.
+powerup.kind=heal~power-up: full hearts~All hearts come back.~Before a boss.
+powerup.kind=ghost~power-up: ghost cloak~Enemies pass through the hero.~To sneak past a group.
+powerup.kind=spread~power-up: spread shot~Three shots at once.~Before a group of flyers.
+powerup.kind=rapid~power-up: rapid fire~Fires very fast.~Before a tough enemy.
+powerup.kind=pierce~power-up: piercing shots~Shots go through enemies.~Before a row of enemies.
+powerup.kind=homing~power-up: seeking shots~Shots find enemies.~When enemies are hard to hit.
+powerup.kind=bounce~power-up: bouncing shots~Shots bounce off walls.~In a closed room.
+powerup.kind=bomb~power-up: bombs~X drops bombs.~To open one tough wall.
+powerup.kind=wings~power-up: wings~Jump again and again in the air.~For a cloud of coins or a wide gap.
+powerup.kind=slow~power-up: slow motion~Everything but the hero slows down.~Before a storm of shots or fast traps.
+powerup.kind=invis~power-up: unseen~Enemies do not notice the hero.~In hiding games.
+powerup.kind=nuke~power-up: screen clearer~Beats every enemy on the screen.~Once per level, when it gets too much.
+powerup.kind=coins~power-up: coin shower~Coins rain down.~A reward after a hard part.
+powerup.kind=jump~power-up: extra air jump~One more air jump, for the whole level.~A lasting upgrade halfway through.
+powerup.kind=save~power-up: save point token~Saves this spot like a checkpoint.~Lets players choose when to save.
+powerup.kind=dizzy~power-up: dizzy spell~Left and right swap.~A trap that looks like a gift. Use a purple color, and use it rarely.
+powerup.kind=heavy~power-up: lead weight~Short jumps for a while.~A trap, or a puzzle piece for pressing heavy switches.
+powerup.kind=bubble~power-up: bubble~Floats up slowly.~A lift without a machine.
+powerup.kind=wallClimb~power-up: climbing gloves~Climbs walls for a while.~One tall wall in a level without wall climbing.
+powerup.kind=mystery~power-up: mystery box~One of the others, at random.~For replay value. Never where a certain one is needed.
+powerup.kind=tiny~power-up: tiny~Small enough for low gaps.~Before a mouse hole with something in it.
+powerup.kind=giant~power-up: giant~Huge. Smashes blocks and enemies.~A power trip. Fill the way with blocks.
+powerup.kind=forward~power-up: ahead to the checkpoint~Carries the hero to the next checkpoint.~A shortcut for players who found a secret.
+powerup.kind=midas~power-up: enemies to coins~Turns the enemies on the screen into coins.~The friendly version of the screen clearer.
+powerup.secs~#power-secs|1>8~How long it lasts.~Long enough to reach what it is for, and two seconds more.
+powerup.respawn~power-up that comes back~Comes back after this many seconds. 0 means never.~When the player needs it to get on, always let it come back.
+chest.coins~#chest|3>15~How many coins are inside.~More for chests that are locked or hidden.
+chest.gives~#chest-gives~Something extra inside: a heart, a key, a shield or a star.~A key in a chest makes a chain: find the chest, then the door.
+chest.locked~#chest-locked~Needs a key to open.~Ask for the key before the player sees the chest, so finding it feels good.
+life~*it-heart~Gives a heart back.~Before a hard part and after one. One every two or three screens is generous.
+key.lock~coloured keys~Which doors this key opens.~One color per door, so players remember what they have seen.
+checkpoint~#checkpoint~The hero starts again from here after losing a heart to a fall, and after losing them all.~After every hard part, never just before one.
+checkpoint.heal~checkpoint that heals~Also fills the hearts.~In long levels and before a boss.
+@hazard|Hazards|Things that hurt. A good hazard can be seen, understood and avoided.
+hazard~#spikes~Touching it costs a heart.~Show it first where it cannot hurt, then use it.
+hazard.on~laser has a safe window~How long it is on, before it rests.~On for one second and off for two gives time to walk through.
+hazard.follow~saw that follows~Moves toward the hero at this speed.~Slower than the hero, for pressure. Not together with a dead end.
+hazard.drop~icicle falls~Falls when the hero is under it.~Leave a crack or a shake to look at, and repeat it.
+hazard.mine~mine blows up~Blows up when the hero is close.~Can be used on enemies and walls as well.
+hazard.brittle~hazard a shot breaks~One shot breaks it.~Gives players with a weapon a way through.
+hazard.swell~hazard that swells~Grows to this size and shrinks again.~A breathing trap. Easy to read, hard to rush.
+hazard.fill~top-down: crate fills a pit~A crate pushed into the pit fills it.~The base of crate puzzles seen from above.
+@machine|Machines and wiring|Switches, gates, doors, teleporters, fans and nests. They talk over four channels: A, B, C and D.
+switch.mode~*~How the switch works.~Choose one the player can understand from its look, and place the thing it moves in view.
+switch.mode=hold~floor switch opens a gate~On only while something stands on it.~Needs a crate to stay on. The simplest puzzle there is.
+switch.mode=toggle~#toggle~Flips each time it is touched.~For lifts and belts the player wants to turn round.
+switch.mode=once~lever stays on~Turns on and stays on.~When the way should stay open. The safe choice.
+switch.mode=timer~timer button runs out~On for a few seconds.~A race to the gate. Give twice the time you need yourself.
+switch.mode=shot~switch: target hit by a shot~A shot flips it.~For heroes who shoot. Place it out of reach.
+switch.mode=pound~switch: needs a ground pound~Only a ground pound presses it.~Teaches the ground pound.
+switch.mode=near~switch: senses the player nearby~On while the hero is near.~Automatic doors, traps and lights.
+switch.mode=heavy~switch: only a crate holds it~Only a crate holds it down.~Says clearly: find the crate.
+switch.mode=charge~switch you charge up~Stand on it until it is full.~Tense when enemies come at the same time.
+switch.mode=use~switch you press Up at~Up flips it.~When it should not be touched by accident.
+switch.channel~*~Which of the four channels it turns on. Everything on that channel reacts.~One color for one puzzle. Two switches on one channel both work.
+switch.secs~timer button runs out|0.5>3~How long it stays on, or how long it takes to charge.~Walk it yourself and add half.
+switch.radius~switch: senses the player nearby|2>7~How near the hero has to be, in tiles.~Three for a door, eight for a trap that needs time.
+switch.foes~switch: an enemy presses it~Enemies press it as well.~The player leads an enemy to the switch.
+gate.channel~floor switch opens a gate~The channel that opens it.~Match its color to the switch.
+gate.invert~#gate-invert~Starts open and shuts when the channel turns on.~To trap the player in a room with a boss.
+gate.need~coin gate~Opens by itself after this many collectibles.~Makes collecting matter. Place more than are needed.
+gate.needFoes~gate: opens when enemies are beaten~Opens when every enemy is beaten.~For fighting rooms.
+gate.needScore~gate: opens at a score~Opens at this score.~In score games, instead of coins.
+gate.on~gate: opens and shuts on a timer~Shut and open in turns, by the clock.~A big, clear timing test.
+gate.latch~gate: stays open once opened~Stays open once it has been open.~Stops players from getting locked in.
+gate.all~gate that needs every switch~Opens only when every switch on its channel is on.~Two switches, two crates. A real puzzle.
+teleport~teleporter~Sends the hero to its partner on the same channel.~Joins far parts of a level and hides the edges of the map.
+teleport.keep~teleporter that keeps speed~The hero comes out as fast as it went in.~For flying out of one and over a gap.
+teleport.random~teleporter to anywhere~Picks one of several partners.~For mazes and surprises.
+teleport.enter~warp door~Works as a door: press Up to go in.~For houses and secret rooms.
+teleport.exit~way-out-only teleporter~Only a way out.~When the player must not go back.
+fan.power~#fan|0.6>2.4~How hard it blows.~One lifts the hero slowly. Two throws it up.
+fan.on~fan in puffs~Blows for this long, then rests.~Turns a lift into a timing test.
+spawner.kind~enemy nest~What it sends out.~A nest makes a place feel dangerous. Pick an enemy the player already knows.
+spawner.every~#nest|4>1.2~Seconds between two enemies.~Four or more, or the screen fills up.
+spawner.max~#nest-max|1>4~How many can be out at once.~Two or three. This is the number that decides how hard it is.
+spawner.hp~nest that can be destroyed~Shots it takes to destroy the nest. 0 means it cannot be destroyed.~Gives a shooting level a target worth reaching.
+field.kind~*~What happens inside the field.~A field changes the rules in one place. Use a color for each kind and keep to it.
+field.kind=lowgrav~field: low gravity~Low gravity. Long, floating jumps.~Space rooms and dream worlds.
+field.kind=heavy~field: heavy gravity~Heavy gravity. Short jumps.~Under a tempting ledge.
+field.kind=antigrav~field: things float up~Things float up.~A lift made of air.
+field.kind=slow~field: slow~Everyone in it is slow.~Mud in the air. Before a danger.
+field.kind=fast~field: fast~Everyone in it is fast.~A speed tunnel.
+field.kind=sand~field: quicksand~Quicksand. Keep jumping or sink.~Deserts and swamps.
+field.kind=nojump~field: no jumping~No jumping inside.~Makes the player find another way.
+field.kind=silence~field: no shooting~No shooting inside.~Safe towns, and puzzles without weapons.
+field.kind=heal~field: healing~Hearts come back slowly.~A resting place, such as a fountain or a camp fire.
+field.kind=poison~field: poison~Hurts slowly.~Swamps and gas. The player can cross it, but not stay.
+field.kind=current~field: current~Pushes in one direction.~Rivers and wind tunnels.
+field.kind=zoom~field: camera zoom~The camera zooms while the hero is inside.~Wide for a boss, close for a secret.
+field.kind=mirror~field that swaps left and right~Left and right are swapped.~A short, funny confusion.
+field.kind=calm~field where enemies sleep~Enemies inside fall asleep.~Lets the player walk through a crowd.
+cannon.power~sideways launcher|0.8>3~How far it shoots the hero.~Aim it at coins, so the player knows it is safe.
+cannon.delay~barrel cannon|2>0.4~Seconds until it fires by itself. Jump fires sooner.~One second gives time to look. Moving cannons need more.
+spring.power~#spring|0.8>2.4~How high it throws, compared with a jump.~Two reaches the next floor. Place coins above it to show how high.
+spring.radial~bumper~Pushes away in every direction.~Pinball bumpers, in the air or on the ground.
+door.lock~coloured keys~Which key opens it.~Let the player see the door before the key.
+door.toll~toll door~Costs points instead of a key.~Gives the score a use.
+shop.cost~shop~The price in points.~About as much as one screen pays. Hearts should be affordable.
+shop.gives~shop~What it sells.~A heart or a shield before a boss. A key as a shortcut.
+crate~push a crate~The hero can push it. It falls, floats and holds switches down.~To reach high ledges and keep switches on. Never let it get stuck in a corner.
+crate.tnt~TNT crate~Blows up when shot or bombed.~Next to a wall that hides something.
+crate.slide~sliding ice block~Slides on until it hits something.~Ice puzzles seen from above.
+crate.float~floating crate~Floats on water.~A boat for one.
+crate.returns~crate comes back~Comes back when it falls out of the level.~Turn it on for every crate the player really needs.
+sign~a sign that gives a gift~Shows words when the hero is near.~Teach one thing in one short sentence, just before it is needed.
+sign.gift~a sign that gives a gift~Also gives something, once.~A friendly villager with a key.
+ladder~ladder climb~Up climbs it. The top is a floor.~For calm ways up and for buildings.
+water~water swimming~The hero swims. Jump swims up.~Slower and softer than air. Good for a change of pace.
+water.flow~water that flows~Carries the hero along.~Rivers. Against the player it is hard, with the player it is a ride.
+wiring~wired: a block appears~Almost every piece can listen to a channel: it runs, appears or disappears while the channel is on.~One switch can open a bridge, stop a fan and start a nest at once.
+wiring.off~wired: a wall vanishes~The piece is gone while the channel is on.~For walls that open without a gate.
+motion~lift moves only when ridden~Any piece can move: slide, circle, bob, spin or swing. Under Movement you set how far and how long.~Lifts, moving coins, swinging axes. Slow movement is friendly, two seconds is fast.
+@goal|How a level is won|The finish and its conditions, and other ways to win.
+goal~*lv-flag~Touching it wins the level.~Make it easy to see. A flag on a high place makes a nice last jump.
+goal.needAll~#goal-all~Opens only when everything is collected.~For treasure hunts. Do not hide a coin too well.
+goal.needFoes~finish needs enemies defeated~Opens only when every enemy is beaten.~For fighting levels.
+goal.needScore~#goal-score~Opens at this score.~For score games.
+goal.needKeys~finish that needs keys~Needs this many keys.~One big hunt over the whole level.
+goal.toLevel~finish that leads to another level~Leads to a certain level instead of the next one.~Two finishes in one level give a secret path.
+goal.needChan~finish that needs a channel~Works only while a channel is on.~The last switch of a puzzle.
+rule.goalCoins~rule: collect N to finish~The level is won after this many collectibles. No flag needed.~Coin hunts and small rooms.
+rule.goalScore~rule: score target~The level is won at this score.~Arcade games.
+rule.survive~rule: survive the clock~The level is won after this many seconds.~Waves of enemies, falling rocks, rising water.
+rule.clearFoes~rule: beat every enemy to finish~The level is won when the last enemy is beaten.~Arenas and boss rooms.
+rule.goalKills~rule: beat N enemies to finish~The level is won after this many beaten enemies.~With nests that never stop.
+rule.goalFar~rule: reach a distance~The level is won this many tiles from the start.~Endless runs.
+rule.goalSwitches~rule: every switch on~The level is won when every switch is on.~Puzzle rooms.
+rule.goalBreak~rule: break every block~The level is won when no breakable block is left.~Brick breakers and digging games.
+rule.par~rule: par time bonus~Finishing faster than this pays 500 points.~Time yourself and add a third.
+rule.bonusAll~rule: perfect bonus~300 points for collecting everything.~Makes players look in every corner.
+rule.bonusNoHit~rule: no-hit bonus~300 points for losing no heart.~For players who want to master a level.
+rule.heartEvery~rule: a heart every N pick-ups~A heart for every so many collectibles.~25 to 100 makes coins worth it.
+rule.coinCombo~rule: quick collecting pays more~Collecting quickly pays up to five times.~Lay coins in lines that can be run without stopping.
+rule.enemyCoins~rule: enemies leave coins~Beaten enemies leave a coin.~When fighting should pay.
+rule.coinTime~rule: collecting adds time~Each collectible adds seconds to the clock.~With a short time limit it becomes a race for coins.
+rule.killTime~rule: beaten enemies add time~Each beaten enemy adds seconds.~The same, for fighting games.
+rule.timeBonus~rule: points for time left~Points for every second left at the end.~Simple reward for speed.
+@rules|Rules of a level|Limits, dangers and twists that change the whole level. Levels tab, at the bottom.
+rule.hearts~rule: hearts for this level~Hearts for this level only.~One for a hard bonus level, five for a long one.
+rule.oneHit~rule: one-hit level~One hit ends the try.~Short challenge levels only.
+rule.jumpLimit~rule: jump limit~Only this many jumps are allowed.~A puzzle about the shortest way.
+rule.ammo~rule: limited shots~Only this many shots.~Makes every shot a choice.
+rule.hunger~rule: hunger~Without a pick-up for this long, a heart is lost.~Survival games. Place food along the way.
+rule.scoreDrain~rule: score drains away~Points run out all the time.~Pushes players to be quick.
+rule.safePits~rule: falls cost nothing~Falls and lava cost no heart. The hero just goes back.~The best rule for young children.
+rule.startKeys~rule: start with keys~The hero starts with keys.~When the key was found in the level before.
+rule.startShield~rule: start with a shield~The hero starts with a shield.~A softer start for a hard level.
+rule.coinShield~rule: coins take the hit~A hit costs the collected coins first, hearts only after that.~Forgiving as long as the player has one coin.
+rule.hotFloor~rule: hot floor~Standing or running on the ground for this long hurts.~The floor is lava. Give plenty of platforms.
+rule.everPower~rule: power-ups never run out~Power-ups last for the whole level.~When a power-up is the theme of the level.
+rule.wind~rule: wind pushes the hero~Wind pushes the hero all the time.~200 is a breeze, 600 changes every jump. Add the Gale weather to show it.
+rule.windFlip~rule: wind that changes direction~The wind turns round every so many seconds.~Players wait for the right wind.
+rule.rise~rule: rising lava~Lava rises from below.~Tall levels. 60 to 120 is a steady chase.
+rule.flood~rule: flood~Water rises from below.~Less deadly than lava, because the hero can swim.
+rule.ice~rule: ice world~All ground is slippery.~Winter levels without changing each block.
+rule.bounceAll~rule: all ground bounces~All ground is bouncy.~Funny party levels.
+rule.wrap~rule: wrap around~Leaving on the right comes back on the left.~One-screen arcade levels.
+rule.noBack~rule: no going back~The camera never goes back.~Old arcade style. Do not hide things behind the player.
+rule.speedMul~rule: hero speed~Makes the hero faster or slower here only.~1.3 for a chase, 0.7 for snow.
+rule.enemySpeed~rule: enemy speed~Makes every enemy faster or slower.~The quickest way to make a level easier or harder.
+rule.mirror~rule: mirror controls~Left and right are swapped.~One short bonus level.
+rule.restless~rule: restless hero~The hero never stands still.~A runner in which the player still picks the direction.
+rule.peaceful~rule: peaceful enemies~Enemies only push.~For very young players and calm games.
+rule.respawnFoes~rule: enemies come back~Beaten enemies come back after this many seconds.~Keeps old rooms alive in exploring games.
+rule.arrivals~rule: enemies arrive~New enemies arrive every so many seconds.~Survival levels.
+rule.gifts~rule: power-ups drop in~Power-ups drop in every so many seconds.~Balances a survival level.
+rule.quake~rule: earthquakes~The ground shakes and throws the hero up every so many seconds.~Volcanoes and monsters on the way.
+rule.meteor~rule: falling rocks~Rocks fall from the sky.~Keeps players from standing still.
+rule.pulse~rule: gravity comes and goes~Gravity changes between low and normal.~Space stations with a fault.
+rule.timeStill~rule: time stops with you~Time nearly stops while the hero stands still.~Turns a shooter into a thinking game.
+rule.dayNight~rule: day and night~It gets dark and light again.~With enemies that only come out in one of them.
+@level|Look and size of a level|Levels tab, This level. These settings belong to one level and leave the others alone.
+level.w~#lv-look|1>4~How many screens wide the level is.~Two to five screens is a good first level. Longer ones need checkpoints.
+level.h~#lv-tall|1>2~How many screens tall it is.~Two or more for towers, caves and flying.
+level.zoom~#lv-look|1>2.4~How close the camera is. 100% shows one screen of 3840 by 2160.~Close for small, cosy or scary levels. Far for big jumps, mazes and boss fights.
+level.view~*topdown~Side view with jumping, or seen from above with walking in all directions.~From above for mazes, racing, farming and crate puzzles.
+level.bg~*~The picture behind the level. Its layers move slower than the level, which gives depth.~Choose one that is darker or paler than your pieces, so the hero stands out.
+level.dark~dark level, weather and depth draw~Only lamps, fire and glowing things give light.~Caves and scary games. Place a light every screen.
+level.gravityMul~low gravity floats longer~How strong gravity is in the whole level.~Moon for space, heavy for a strange planet. Test your jumps again after changing it.
+level.scroll~auto-scroll~The level moves by itself, and the hero has to keep up.~Shooters and chases. 200 is slow, 400 is quick.
+level.timeLimit~time limit~The level has to be finished in this many seconds.~Time yourself and double it.
+level.weather~#weather~One of 124 effects over the picture: rain, snow, leaves, bats, confetti.~It only changes the look. Pair it with a rule: wind with the wind rule, snow with ice.
+level.filter~#filter~Changes the colors of the whole level: black and white, sepia, noir, old TV and more.~For memories, dreams and old games. The score and menus stay clear.
+@camera|Cameras|The camera follows the hero by itself. Cameras tell it what to show.
+camera.follow=tight~camera: tight~Holds the hero in the middle all the time.~Fast games and very precise ones.
+camera.follow=steady~camera: steady on jumps~Does not move up and down with every jump.~Calmer picture in run and jump games.
+camera.follow=screens~camera: screen by screen~Holds still and moves one whole screen when the hero leaves the picture.~Old adventure games, puzzle rooms and boss rooms.
+camera.shot=room~camera: stays inside a room~The camera stays inside this frame while the hero is in it.~Hides the next room until the hero walks in.
+camera.shot=still~camera: holds still~The camera does not move inside this frame.~Boss fights and puzzles, where the player should see everything.
+camera.shot=follow~camera: wide view~Follows the hero with its own zoom.~A wide view for a big jump, a close one for a secret.
+camera.shot=shift~camera: looks aside~Follows the hero, but looks to one side.~Shows what is coming: a cliff, a boss, a view.
+camera.shot=look~camera: leans toward a point~Leans toward a point when the hero is near.~Draws the eye to a door or a treasure.
+camera.shot=wall~camera: never past a wall~Never looks past this line.~Keeps secrets secret.
+camera.shot=start~camera: opening shot~The level starts here, then glides to the hero.~Shows the finish, the boss or the whole tower first.

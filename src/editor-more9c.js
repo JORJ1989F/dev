@@ -4,7 +4,7 @@
    A 3D level is a light entry in project.scenes; its land, objects and rules are kept in D3 by the level's id.
    Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const ENGINE3 = 'vendor/engine-libs.min.js vendor/editor-libs.min.js rt-core.js rt-kit.js rt-kit2.js skies.js rt-kit3.js rt-kit4.js rt-kit5.js rt-kit6.js rt-kit7.js rt-kit8.js rt-kit9.js rt-kit10.js rt-kit11.js rt-kit12.js rt-world.js rt-game.js rt-game2.js rt-acts.js rt-audio.js rt-moves.js rt-brawl.js rt-kart.js rt-from2d.js sounds.js tabs.js songed.js starters.js maps.js starters2.js biomes.js levelgen.js starters3.js starters4.js karts.js export.js godot-files.js godot.js editor.js'.split(' ');
+const ENGINE3 = 'vendor/engine-libs.min.js vendor/editor-libs.min.js rt-core.js rt-kit.js rt-kit2.js skies.js rt-kit3.js rt-kit4.js rt-kit5.js rt-kit6.js rt-kit7.js rt-kit8.js rt-kit9.js rt-kit10.js rt-kit11.js rt-kit12.js rt-world.js rt-toy.js rt-game.js rt-game2.js rt-acts.js rt-audio.js rt-moves.js rt-brawl.js rt-kart.js rt-from2d.js sounds.js tabs.js songed.js starters.js maps.js starters2.js biomes.js levelgen.js starters3.js starters4.js karts.js export.js godot-files.js godot.js editor.js'.split(' ');
 const LEVEL3 = ['world', 'terrain', 'roads', 'objects', 'rules', 'view', 'cam'], CAM3 = { camera: 'follow', dist: 7, height: 2.2, fov: 55, music: 'none', fallY: '', timeLimit: 0, laps: 3, hudMap: false, hudHealth: true, hudScore: true, hudTimer: true, accent: '#f0b429' };
 const D3 = new Map(), PIC3 = new Map();
 let eng3 = null, ed3 = null, cur3 = '', want3 = '';
@@ -52,7 +52,7 @@ function pull3() {                                   // what is on the 3D stage 
 }
 function same3(p) {                                  // songs, sounds and own models of another 3D game join this one's
   const a = shared3(p), b = project.d3 || (project.d3 = {}); if (!b.game) b.game = a.game; const ids = new Set((b.skins || []).map(v => v.id)); if (a.skins) b.skins = (b.skins || []).concat(a.skins.filter(v => !ids.has(v.id)));
-  const cid = new Set((b.cuts || []).map(c => c.id)); if (a.cuts) b.cuts = (b.cuts || []).concat(a.cuts.filter(c => !cid.has(c.id)));
+  const cid = new Set((b.cuts || []).map(c => c.id)); if (a.cuts) b.cuts = (b.cuts || []).concat(a.cuts.filter(c => !cid.has(c.id))); const tid = new Set((b.toys || []).map(c => c.id)); if (a.toys) b.toys = (b.toys || []).concat(a.toys.filter(c => !tid.has(c.id)));
   if (a.audio) { b.audio = b.audio || {}; for (const k in a.audio) if (a.audio[k] && typeof a.audio[k] === 'object' && !Array.isArray(a.audio[k])) b.audio[k] = Object.assign({}, a.audio[k], b.audio[k]); else if (b.audio[k] === undefined) b.audio[k] = a.audio[k]; }
   for (const k in a) if (b[k] === undefined) b[k] = a[k];
 }
@@ -76,7 +76,7 @@ const SHELL3 = {
   changed: () => { queueSave(); syncButtons(); }, sync: () => syncButtons(), state: s => { $('saveState').textContent = s; }, title: v => { project.name = v; $('projName').value = v; commit(); },
   game: p => { setProject(game3(p)); }, go: i => { sceneIx = clamp(i, 0, project.scenes.length - 1); sel.clear(); refreshAll(); if (!in3d()) { showTab('levels'); frameStart(); } else tab3 = 'levels'; },
   levels: () => project.scenes.map(s => ({ name: s.name, d3: is3d(s) })), at: () => sceneIx, rename: v => { S().name = v || 'Level'; commit(); }, move: d => { moveLevel(d); ed3.drawLeft(); }, drop: () => deleteLevel(),
-  colours: set => { const d = moreColours(set); d.classList.add('pal500'); return d; }, tunes: tunes3, noises: noises3, pieces: pieces3, pieceCount: () => G.CATALOG.length.toLocaleString('en-US'),
+  colours: set => { const d = moreColours(set); d.classList.add('pal500'); return d; }, tunes: tunes3, noises: noises3, pieces: pieces3, games: games3, pieceCount: () => G.CATALOG.length.toLocaleString('en-US'),
   add: copy => { tab3 = 'levels'; if (copy) return copyLevel(); add3(); }, add2: () => add2(), addFrom: p => { tab3 = 'levels'; return put3(levelsOf3(p), p); }, gallery: () => newGameDialog(),
   extra: (el, btn, note, H) => [H('The whole game'), el('div', { class: 'btns' }, btn('Name, hearts and colour', gameDialog), btn('Start a new game', () => newGameDialog()))]
 };
@@ -185,7 +185,7 @@ function all3(p) {                                   // the 3D levels of a game,
 }
 async function final3() {                            // the game as it leaves the studio: 3D levels with only the songs and sounds they use
   const has = project.scenes.some(is3d); if (!has) return { project: project, has: false }; await engine3(); const p = copyOf(fullProject()), all = all3(p); for (const s of p.scenes) if (s.d3) { delete s.d3.pic; delete s.d3.view; }
-  const used = new Set(all.levels.flatMap((l, i) => (i ? l : all).objects.map(o => o.asset))); if (p.d3.cuts) p.d3.cuts = p.d3.cuts.filter(c => used.has(c.id)); all.audio = GDS3.bakeAudio(all); p.d3 = Object.assign({}, p.d3, { audio: GDS3.withMedia({ audio: all.audio }).audio }); p.d3.game = Object.assign({}, p.d3.game, { res: ed3.world.screen.res, tex: 2048 }); return { project: p, has: true, all: all };
+  const used = new Set(all.levels.flatMap((l, i) => (i ? l : all).objects.map(o => o.asset))); if (p.d3.cuts) p.d3.cuts = p.d3.cuts.filter(c => used.has(c.id)); if (p.d3.toys) { for (const l of [all, ...all.levels]) for (const o of l.objects || []) for (const b of o.b || []) if (b.driver) used.add(b.driver); all.toys = p.d3.toys = p.d3.toys.filter(c => used.has(c.id)); } for (const k in p.assets) if (p.assets[k].toy && !p.scenes.some(s => (s.objects || []).some(o => o.a === 'img:' + k)) && !p.stamps.some(s => s.objects.some(o => o.a === 'img:' + k))) delete p.assets[k]; all.audio = GDS3.bakeAudio(all); p.d3 = Object.assign({}, p.d3, { audio: GDS3.withMedia({ audio: all.audio }).audio }); p.d3.game = Object.assign({}, p.d3.game, { res: ed3.world.screen.res, tex: 2048 }); return { project: p, has: true, all: all };
 }
 const code3 = async all => { const out = []; for (const f of GDS3.srcs(all)) out.push(await GDS3.codeOf(f)); return out; };
 async function files3(all, p, say) {                 // engine, models and textures as separate files
@@ -227,7 +227,7 @@ async function take2(id) {
 const JOB3 = { enemy: [{ t: 'enemy' }], coin: [{ t: 'collect', item: 'coin', value: 1 }, { t: 'spin' }], life: [{ t: 'collect', item: 'heart', value: 1 }], key: [{ t: 'collect', item: 'key', value: 1 }], hazard: [{ t: 'hazard' }], goal: [{ t: 'goal' }], spring: [{ t: 'bounce' }], checkpoint: [{ t: 'checkpoint' }], ladder: [{ t: 'ladder' }], breakable: [{ t: 'breakable' }], crumble: [{ t: 'crumble' }], powerup: [{ t: 'powerup' }, { t: 'spin' }], teleport: [{ t: 'teleport' }], crate: [{ t: 'physics' }], sign: [{ t: 'talk' }], door: [{ t: 'door' }] };
 let seeP = null, growP = null;
 function pieces3(q, go, el, note, brief) {
-  const w = q.toLowerCase().split(/\s+/).filter(Boolean), L = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).filter(k => !project.assets[k].of3).map(k => 'img:' + k)).filter(a => { const d = defOf(a); return !['music', 'sound', 'field'].includes(d.role) && w.every(x => (d.name + ' ' + d.cat).toLowerCase().indexOf(x) >= 0); });
+  const w = q.toLowerCase().split(/\s+/).filter(Boolean), L = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).filter(k => !project.assets[k].of3 && !project.assets[k].toy).map(k => 'img:' + k)).filter(a => { const d = defOf(a); return !['music', 'sound', 'field'].includes(d.role) && w.every(x => (d.name + ' ' + d.cat).toLowerCase().indexOf(x) >= 0); });
   if (!L.length) return brief ? [] : [note('No 2D piece has that name.')]; if (seeP) seeP.disconnect(); if (growP) growP.disconnect();
   const box = el('div', { class: 'lib' }), end = el('div', { class: 'libend' }); let n = 0; seeP = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { seeP.unobserve(e.target); const cv = e.target.firstElementChild; thumb(cv, e.target.dataset.p, 80, 60); } }, { rootMargin: '240px' });
   const more = function () { for (const a of L.slice(n, n + 60)) { const b = el('button', { 'data-p': a, title: defOf(a).name, on: { click: function () { cutOut(a).then(function (c) { if (c) go(c.id); }); } } }, el('canvas'), el('span', { textContent: defOf(a).name })); box.append(b); seeP.observe(b); } n += 60; if (n >= L.length) { growP.disconnect(); end.remove(); } };

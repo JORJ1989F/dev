@@ -188,6 +188,7 @@ function modeSection() {
 }
 { const game0 = renderGameInspector; renderGameInspector = function (box) { box.appendChild(modeSection()); game0(box); }; }
 { const lib0 = renderLibrary; renderLibrary = function () {
+  if (libGame) return lib0();
   const m = project ? mode9() : null, on = m && m.sets && m.sets.length; if (!on && libCat === MODECAT) libCat = 'All'; if (libCat !== MODECAT) { lib0(); }
   else {
     if ($('libSearch').value.trim()) { libCat = 'All'; lib0(); libCat = MODECAT; } else {

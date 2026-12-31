@@ -55,6 +55,13 @@ function normObject(o, assets) {
   }
   return r;
 }
+/* A sheet of frames: w, h one frame, c how many across, b the body inside a frame, and for each state [first frame, how many]. */
+function normSheet(f) {
+  if (!f || typeof f !== 'object' || !Array.isArray(f.b) || f.b.length !== 4 || !Array.isArray(f.idle)) return null;
+  const r = { w: Math.round(num(f.w, 64, 4, 2048)), h: Math.round(num(f.h, 64, 4, 2048)), c: Math.round(num(f.c, 1, 1, 64)), b: f.b.map(v => num(v, 0, 0, 2048)) }; if (r.b[2] - r.b[0] < 1 || r.b[3] - r.b[1] < 1) return null;
+  for (const k of ['idle', 'walk', 'jump', 'fall', 'hit', 'act']) if (Array.isArray(f[k])) r[k] = [Math.round(num(f[k][0], 0, 0, 4000)), Math.round(num(f[k][1], 1, 1, 200))];
+  return r;
+}
 /* A 3D level sits in the same list. Its world, land, roads, objects and rules are in d3, in the 3D engine's own form. */
 function norm3(s) {
   const o = { id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(), kind: '3d', name: String(s.name || 'Level').slice(0, 60), w: VW, h: VH, bg: 'night', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', mus: {}, amb: 'none', ambVol: 0.5, weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, rules: {}, objects: [] };
@@ -74,10 +81,10 @@ function normProject(p) {
     assets: {}, scenes: [], stamps: [], audio: normAudio(p.audio)
   };
   if (p.assets && typeof p.assets === 'object') {
-    for (const k of Object.keys(p.assets).slice(0, 200)) {
+    for (const k of Object.keys(p.assets).slice(0, 600)) {
       const a = p.assets[k];
       if (a && typeof a.src === 'string' && IMG_SRC.test(a.src) && /^[a-z0-9]{1,24}$/i.test(k)) out.assets[k] = { id: k, name: String(a.name || 'Picture').slice(0, 60), src: a.src, w: num(a.w, 240, 1, 8192), h: num(a.h, 240, 1, 8192) };
-      if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40);
+      if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40); if (out.assets[k]) { const f = normSheet(a.fr); if (f) out.assets[k].fr = f; if (typeof a.toy === 'string') out.assets[k].toy = a.toy.slice(0, 60); }
     }
   }
   const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 60) : [];

@@ -172,6 +172,24 @@ sub(E, "pick('Weather', w.weather || 'none'", "pick('Falling in the world', w.we
 sub('rt-game.js', "tz = P.p.z, d = s.dist;", "tz = P.p.z, zm = (s.zoom || 1) * (this.uz || 1), d = s.dist / zm; if (s.camera === 'first') c.fov = Math.min(120, s.fov / zm);")
 sub('godot.js', "camera_distance: n4(g.dist),", "camera_distance: n4(g.dist / (g.zoom || 1)),")
 sub(E, "slider('Distance', g.dist, 2, 40, .1,", "slider('Zoom', g.zoom || 1, .25, 4, .05, (v, d) => { g.zoom = v; d && commit(); }), toggle('Players can zoom (wheel, + and -)', !!g.free, v => { g.free = v; commit(); }), slider('Distance', g.dist, 2, 40, .1,")
+# toys: characters and pieces from finished games (tools/rt-toy.js)
+sub('rt-world.js', "const m = n.geo.attributes.position.count ? new T.Mesh(n.geo, this.materials(o, n, asset)) : new T.Group();", "const m = n.geo.attributes.position.count && !k.skin ? new T.Mesh(n.geo, this.materials(o, n, asset)) : new T.Group();")
+sub('rt-core.js', "rubber: { rough: .9 } };", "rubber: { rough: .9 }, plush: { rough: 1, sheen: 1 } };")
+sub('rt-core.js', "      else if (p.glow) { m = new", "      else if (p.sheen) m = new T.MeshPhysicalMaterial({ ...o, sheen: .55, sheenRoughness: .55, sheenColor: new T.Color('#fff2e2') });\n      else if (p.glow) { m = new")
+sub('export.js', "'rt-world.js', 'rt-game.js',", "'rt-world.js', ...(p.toys && p.toys.length ? ['rt-toy.js'] : []), 'rt-game.js',")
+sub(E, "const { terrain, levels, audio, ...r } = P;", "const { terrain, levels, audio, toys, ...r } = P;")
+sub(E, "if (s.a) n.audio = s.a; sfx", "if (s.a) n.audio = s.a; if (P.toys) n.toys = P.toys; sfx")
+sub(E, "function addTab() {", """/* what a toy does when it is placed: the hero of the level, an enemy, or somebody walking about */
+const isMe = b => b.t === 'player' || (b.t === 'kart' || b.t === 'brawler') && b.who === 'p1', toyJob = (a, b) => { const has = P.objects.some(o => (o.b || []).some(q => isMe(q))); if (a.as === 'player' && !has) b.push({ t: 'player', kind: 'adventure', speed: 7 }); else if (a.as === 'enemy') { const q = G.foeStats(a.id); b.push({ t: 'enemy', ai: q[3], speed: q[0], health: q[1], damage: q[2] }); } else if (a.as !== 'prop') b.push({ t: 'wander' }); };
+function toyPlace(id, as, name) {
+  const a = G.ASSETS[id]; a.as = as; if (as === 'player') { const o = P.objects.find(o => (o.b || []).some(b => isMe(b))); if (o) { const k = o.b.find(b => b.t === 'kart'), r = G.ASSETS[o.asset]; if (k) k.driver = id; else if (r && ['car', 'fly', 'boat', 'ball'].includes(r.rig)) { toast('The hero of this level is a ' + r.name.toLowerCase() + '. ' + name + ' is on the pointer to walk around instead.'); return startPlace(id); } else { if (r && o.name.replace(/ \\d+$/, '') === r.name) { const old = o.name; o.name = named(name, o); renamed(old, o.name); } o.asset = id; delete o.color; delete o.mat; o.s = [1, 1, 1]; } world.refresh(o); select([o.id]); commit(); drawLeft(); wake(30); return toast(name + (k ? ' drives in this level now' : ' is the hero of this level now')); } }
+  if (phone) { const o = addAt(id, centre()); setTool('move'); select([o.id]); commit(); toast(name + ' added'); } else startPlace(id);
+}
+function addTab() {
+  const gl = G.shell.games(el, pick, note, { text: lib.q, q: v => { lib.q = v; drawLeft(); const n = $('#libSearch3'); if (n) { n.focus(); n.setSelectionRange(99, 99); } }, place: toyPlace }); if (gl.length > 1) return gl; return [...gl, ...mainTab()];
+}
+function mainTab() {""")
+sub(E, "b = JSON.parse(JSON.stringify(a.beh || [])); if (a.rig) {", "b = JSON.parse(JSON.stringify(a.beh || [])); if (a.toy) toyJob(a, b); else if (a.rig) {")
 # the kind of game being made: its models first, its abilities first, and what it still needs
 sub(E, "!a.cut && (lib.g === 'All' || a.group === lib.g) &&", "!a.cut && (lib.g === 'All' || a.group === lib.g || (lib.g === G.shell.MODECAT && G.shell.mode()?.groups.includes(a.group))) &&")
 sub(E, "if (lib.g === 'My models') return myModels(); const q", "if (lib.g === G.shell.MODECAT && !G.shell.mode()) lib.g = 'All'; if (lib.g === 'My models') return myModels(); const q")
@@ -186,6 +204,13 @@ gd = json.loads('{' + files['godot-files.js'].split('window.GDS3.GODOT = {', 1)[
 def gsub(f, old, new, n=1):
     k = 'scripts/' + f; assert gd[k].count(old) == n, (f, gd[k].count(old), old[:90]); gd[k] = gd[k].replace(old, new)
 P, F = 'player.gd', 'enemy.gd'
+# the sky keeps its own clock: the compatibility renderer, which web exports use, has no TIME in a sky shader
+gd['shaders/sky.gdshader'] = gd['shaders/sky.gdshader'].replace('TIME', 'clock').replace('uniform vec3 top;', 'uniform float clock = 0.;\nuniform vec3 top;', 1)
+gsub('game.gd', 'func _process(dt: float) -> void:\n', '''func _process(dt: float) -> void:
+\tvar air: Node = main.get_node_or_null("Environment") if main and is_instance_valid(main) else null
+\tif air and air.environment and air.environment.sky:
+\t\tair.environment.sky.sky_material.set_shader_parameter("clock", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
+''')
 gsub(P, 'var size := 1.0\n', 'var size := 1.0\n## The mechanics from the 2D side, when this level uses any.\nvar more: Node\n')
 gsub(P, '\tGame.player = self\n', '\tGame.player = self\n\tmore = Game.main.get_node_or_null("From2D")\n')
 gsub(P, '\tvar yaw: float = Game.main.get_node("Camera").yaw\n', '\tif more and more.before(self, dt, playing):\n\t\treturn\n\tvar yaw: float = Game.main.get_node("Camera").yaw\n')
@@ -256,6 +281,7 @@ sub('godot.js', "node('Objects', 'Node3D', '.'); const taken", "{ const S2 = b =
 sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy || B.boss)) node('Tricks', 'Node', path, { script: script('tricks'), t: val(B.tricks) }); if (B.field) node('Field', 'Node3D', path, { script: script('field'), kind: str(B.field.kind), power: n4(B.field.power), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` }); if (B.cannon) node('Cannon', 'Node3D', path, { script: script('cannon'), power: n4(B.cannon.power), up: n4(B.cannon.up), wait: n4(B.cannon.wait), reach: `Vector2(${n4(.35 + .9 * s[0])}, ${n4(1.9 * s[1])})` });\n    if (B.camspot) node('CameraSpot', 'Node3D', path, { script: script('camspot'), when: str(B.camspot.when), reach: n4(B.camspot.reach), view: str(B.camspot.view), dist: n4(B.camspot.dist), lens: n4(B.camspot.fov), ease_in: n4(B.camspot.ease), hold: n4(B.camspot.hold), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` });\n    if (B.breakable) node('Breakable',")
 files['starters4.js'] = (pathlib.Path(__file__).parent / 'starters4.js').read_text()
 files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
+files['rt-toy.js'] = (pathlib.Path(__file__).parent / 'rt-toy.js').read_text()
 V = (pathlib.Path(__file__).parent.parent / 'src/version.txt').read_text().strip()
 files['rt-core.js'] = files['rt-core.js'].replace('G = window.GDS3 = window.GDS3 || {};', "G = window.GDS3 = window.GDS3 || {}; G.BUILD = '" + V + "';", 1); assert 'G.BUILD' in files['rt-core.js']
 for k, v in files.items(): (out / k).write_text(v)

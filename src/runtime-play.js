@@ -1193,10 +1193,10 @@ function createGame(host, projectIn, opts) {
     if (s.shake) s.dx += Math.sin(tLevel * 70) * 5;
     if (e === player) {
       s.vx = e.vx; s.vy = side ? e.vy : 0; s.grounded = side ? (e.grounded || e.climb) : true; s.walk = e.walk;
-      s.blink = e.inv > 0 && Math.floor(e.inv * 12) % 2 === 0;
+      s.blink = e.inv > 0 && Math.floor(e.inv * 12) % 2 === 0; s.hurt = e.kb > 0; s.act = e.swordT > 0;
       const steer = !side && e.p.car || !side && (CAT_BY_ID[e.o.a] || {}).steer || (!side && e.o.a === 'hero-ship');
       if (steer) { s.aim = e.aimA; s.facing = 1; } else { s.aim = null; s.facing = e.facing; }
-    }
+    } else if (e.role === 'enemy') { s.mv = Math.abs(e.x - e.px) + Math.abs(e.y - e.py) > 0.2; s.hurt = e.dying > 0; }
     if (e.gone > 0 || e.hid2 || (e === player && e.inCannon)) return;
     if (e.role === 'hazard' && s.off && !s.warn && !/^mc-(laser|steam|firejet|elecfloor)$/.test(e.o.a)) { c.save(); c.globalAlpha = 0.25; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if ((e.role === 'music' || e.role === 'sound') && !e.p.seen || e.role === 'camera') return;          // heard or felt, not seen
@@ -1574,7 +1574,7 @@ function createGame(host, projectIn, opts) {
   /* ---------- main loop: fixed 120 Hz steps, drawing blends between them ---------- */
   function frame(now) {
     if (destroyed) return;
-    raf = requestAnimationFrame(frame);
+    if (!opts.manual) raf = requestAnimationFrame(frame);
     let dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
     pollPad(now);
     if (is3) { frame3(dt); tGame += dt; }
@@ -1621,6 +1621,7 @@ function createGame(host, projectIn, opts) {
       return { state: state, screen: screen, level: sceneIx, score: score, lives: lives, coins: coinsGot, coinsTotal: coinsTotal, keys: keys, x: p.x || 0, y: p.y || 0, vx: p.vx || 0, vy: p.vy || 0, grounded: !!p.grounded, w: cv.width, h: cv.height, fps: fps, ending: ending, camX: camX, camY: camY,
         climb: !!p.climb, inWater: !!p.inWater, dashT: p.dashT || 0, sliding: !!p.sliding, shield: !!p.shield, starT: p.starT || 0, speedT: p.speedT || 0, timeLeft: timeLeft, chan: Object.keys(chanOn).join(''), shots: shots.length, shot: shots[0] ? { x: shots[0].x, y: shots[0].y, vx: shots[0].vx, vy: shots[0].vy } : null, facing: p.facing, jumpsLeft: jumpsLeft, ammo: ammo, armor: p.armorLeft, air: p.airJumps, buff: Object.assign({}, p.buff), riseY: riseY, kills: kills, hits: hits, lastPower: lastPower, time: tLevel, low: !!p.low, inv: p.inv, combo: combo, jumpTo: jumpTo, gmul: gmul, dark: isDark(), purse: purse, hang: !!p.hang, zip: !!p.zip, held: p.grabT > 0, size: p.sz || 1, aim: p.aimA, clouds: p.cloudsLeft, flood: floodE ? floodE.top : 0, slow: slowT > 0, respawn: respawn.x, bombs: bombs.length, eb: ebul.slice(0, 8).map(b => ({ vx: b.vx, vy: b.vy })), bullets: ebul.length, frozen: frozenT > 0, parts: parts.length, vw: vw, zoom: zoom };
     },
+    tick: function (dt, keysDown) { held.clear(); (keysDown || []).forEach(k => held.add(k)); last = 1; frame(1 + dt * 1000); },          // one picture at a time, for the lessons (opts.manual)
     advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); if (is3) { if (g3) for (let i = Math.round(secs * 60); i > 0 && g3 && state === 'play'; i--) g3.tick(1 / 60); return; } while (n-- > 0 && state === 'play') step(STEP); updateCamera(0, true); if (!quiet) render(1); },
     press: function (what) { if (what === 'jump') pressJump(); else if (what === 'fire') fire(); else if (what === 'dash') { if (player) player.wantDash = true; } else if (what === 'pause') pause(); else act(what); },
     ui: { show: show, move: moveFocus }, get three() { return g3; }, get stage() { return st3; }, get level() { return sceneIx; }, get is3() { return is3; }, audio: audio, music: () => ({ why: muWhy, ref: audio.state().ref || audio.held() || 'none' }),

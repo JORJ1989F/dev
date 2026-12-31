@@ -56,7 +56,7 @@ const SIT = new Set(['hero-bot', 'hero-fox', 'hero-knight', 'hero-astro', 'hero-
   'sc-palm', 'sc-deadtree', 'sc-maple', 'sc-column', 'sc-statue', 'sc-barrel', 'sc-windmill', 'sc-tent', 'sc-campfire', 'sc-banner', 'sc-arrow', 'sc-coral', 'sc-seaweed', 'sc-terminal', 'sc-building', 'sc-snowman', 'sc-candycane', 'sc-pumpkin', 'sc-grave', 'sc-well', 'sc-bench', 'sc-cone', 'sc-lighthouse', 'sc-chest', 'sc-rocket', 'sc-igloo', 'sc-lollipop', 'sc-totem', 'sc-pyramid']);
 
 function defOf(a) {
-  if (G.CAT_BY_ID[a]) return G.CAT_BY_ID[a];
+  if (G.CAT_BY_ID[a]) return G.CAT_BY_ID[a]; if (a && a.indexOf('toy:') === 0 && TOY.has(a)) return TOY.get(a);
   if (a && a.indexOf('img:') === 0) {
     const im = project.assets[a.slice(4)];
     if (im) { const k = Math.min(1, 480 / Math.max(im.w, im.h)); return { id: a, name: im.name, cat: 'My pictures', w: Math.round(im.dw || im.w * k), h: Math.round(im.dh || im.h * k), role: im.role || 'none', color: '#ffffff', color2: '#ffffff', img: true }; }
@@ -575,11 +575,11 @@ function thumb(cv, a, wCss, hCss) {
 }
 const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Cameras', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
 function renderLibrary() {
-  const box = $('libCats'); box.textContent = '';
+  if (libGame) return renderGame(); const box = $('libCats'); box.textContent = '';
   for (const cName of ['All'].concat(CAT_ORDER, '3D models')) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
   const q = $('libSearch').value.trim().toLowerCase(), gridEl = $('libGrid'); gridEl.textContent = ''; if (libCat === '3D models') return models3(gridEl, q);
   $('libSearch').placeholder = 'Search ' + G.CATALOG.length + ' pieces';
-  let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
+  let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).filter(k => !project.assets[k].toy).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
   items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (!q || (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase().indexOf(q) >= 0); });
   items.sort((x, y) => CAT_ORDER.indexOf(defOf(x).cat) - CAT_ORDER.indexOf(defOf(y).cat));
   if (libSee) libSee.disconnect(); const see = libSee = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { see.unobserve(e.target); paintTile(e.target.firstChild, e.target.dataset.a, 64, 48); } }, { root: gridEl, rootMargin: '400px' });

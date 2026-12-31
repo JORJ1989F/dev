@@ -2,7 +2,7 @@
    Produced by Jack Orville Rose Jr. */
 'use strict';
 (() => {
-const T = THREE, G = window.GDS3 = window.GDS3 || {}; G.BUILD = '6.0';
+const T = THREE, G = window.GDS3 = window.GDS3 || {}; G.BUILD = '6.1';
 const V3 = T.Vector3;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -53,7 +53,7 @@ const SURF = {
   terrazzo: { tile: 3, bump: .002, src: `vec3 v=voro(u,26.,3.),w=voro(u,70.,8.);float k=step(.55,v.z)*smoothstep(.34,.3,v.x);c=vec3(.92);c=mix(c,mix(vec3(.80,.45,.36),vec3(.30,.42,.45),step(.78,v.z)),k);c=mix(c,vec3(.7,.62,.5),step(.75,w.z)*smoothstep(.26,.22,w.x)*(1.-k));h=.5;r=.32;` },
   mud: { tile: 5, bump: .035, src: `float a=fbm(u,6.,6,2.);float fur=.5+.5*sin(u.x*6.2831853*8.);c=mix(vec3(.24,.15,.10),vec3(.40,.27,.18),a*.5+fur*.45);c*=.8+.35*fbm(u,80.,3,6.);h=fur*.7+a*.3;r=.95;` }
 };
-const PLAIN = { plain: { rough: .62 }, matte: { rough: .95 }, gloss: { rough: .28, coat: 1 }, chrome: { rough: .08, metal: 1 }, gold: { rough: .22, metal: 1 }, glow: { rough: .5, glow: 1 }, glass: { rough: .04, glass: 1 }, leaf: { rough: .78, leaf: 1 }, rubber: { rough: .9 } };
+const PLAIN = { plain: { rough: .62 }, matte: { rough: .95 }, gloss: { rough: .28, coat: 1 }, chrome: { rough: .08, metal: 1 }, gold: { rough: .22, metal: 1 }, glow: { rough: .5, glow: 1 }, glass: { rough: .04, glass: 1 }, leaf: { rough: .78, leaf: 1 }, rubber: { rough: .9 }, plush: { rough: 1, sheen: 1 } };
 G.SURFACES = SURF; G.PLAIN = PLAIN;
 G.MATERIALS = ['plaster', 'plain', 'gloss', 'concrete', 'brick', 'planks', 'cobble', 'rock', 'metal', 'chrome', 'gold', 'tiles', 'checker', 'terrazzo', 'fabric', 'grass', 'dirt', 'mud', 'sand', 'snow', 'ice', 'lava', 'asphalt', 'hay', 'bark', 'glass', 'glow'];
 
@@ -112,6 +112,7 @@ class MatLib {
       const o = { color: col, roughness: p.rough, metalness: p.metal || 0, vertexColors: true };
       if (p.coat) m = new T.MeshPhysicalMaterial({ ...o, clearcoat: .45, clearcoatRoughness: .3, specularIntensity: .6, metalness: .05 });
       else if (p.glass) m = new T.MeshPhysicalMaterial({ ...o, transparent: true, opacity: p.op || .32, envMapIntensity: 1.4 });
+      else if (p.sheen) m = new T.MeshPhysicalMaterial({ ...o, sheen: .55, sheenRoughness: .55, sheenColor: new T.Color('#fff2e2') });
       else if (p.glow) { m = new T.MeshStandardMaterial({ ...o, emissive: col, emissiveIntensity: p.gi || 2.1 }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=vColor.rgb;'); }; m.customProgramCacheKey = () => 'glow'; }
       else if (p.leaf) {
         m = new T.MeshStandardMaterial({ ...o, side: T.DoubleSide });
