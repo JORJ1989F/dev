@@ -4,7 +4,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
   c.setTransform(canvas.width / VW, 0, 0, canvas.height / VH, 0, 0);
   drawBackdrop(c, scene, camX, camY, t || 0);
   c.save(); c.translate(-camX, -camY);
-  for (const pass of [0, 1, 2]) for (const o of scene.objects) { const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
+  for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
   c.restore();
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -27,7 +27,7 @@ function exportHTML(project, runtimeSource, engine) {        // engine: the 3D e
 function boot(host, project) { return createGame(host, project, { standalone: true }).start(); }
 
 return {
-  VW: VW, VH: VH, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
+  VW: VW, VH: VH, MAXW: MAXW, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
   CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,

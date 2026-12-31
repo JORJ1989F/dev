@@ -44,11 +44,12 @@ function createGame(host, projectIn, opts) {
 
   let state = 'boot', screen = null, prevScreen = null, destroyed = false;
   let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
-  let zones = { water: [], fan: [], floor: [], ladder: [], tele: [], field: [] }, chanOn = {}, spawnQ = [];
+  let zones = { water: [], fan: [], floor: [], ladder: [], tele: [], field: [], camera: [] }, chanOn = {}, spawnQ = [];
   let score = 0, score0 = 0, lives = project.lives, keys = 0, coinsGot = 0, coinsTotal = 0, totalTime = 0, levelTime = 0, tLevel = 0, tGame = 0, timeLeft = 0, hits = 0;
   let camX = 0, camY = 0, lead = 0, shake = 0, freeze = 0, parts = [], shots = [], ebul = [], pops = [], hint = '', hintT = 0, banner = 0, ending = 0, endKind = '', respawn = { x: 0, y: 0 };
   let iris = 0, frozenT = 0, doubleT = 0, scrollX = 0, side = true, zoom = 1, vw = VW, vh = VH, gmul = 1, coinPop = 0;
   let raf = 0, last = 0, acc = 0, autoScale = 1, slow = 0, fpsN = 0, fpsT = 0, fps = 60;
+  let camShot = null, camHold = 0, camGlide = 0, camGlide0 = 1, camArea = null, camEase = 0;
   let lastPower = '', keyBag = {}, hiddenL = [], zoomT = 1, blinkL = [], chainQ = [], jumpTo = -1, combo = 0, comboT = 0, quakeT = 0, meteorT = 0, drainT = 0;
   let hudR = 190, coinChan = {}, purse = 0, floorT = 0, arriveT = 0, giftT = 0, brk0 = 0, heroJump = 0, floodE = null, arrived = [];
   const isDark = () => scene.dark || (RU.dayNight > 0 && Math.floor(tLevel / RU.dayNight) % 2 === 1);
@@ -122,7 +123,7 @@ function createGame(host, projectIn, opts) {
     solids = ents.filter(e => e.role === 'solid' || e.role === 'door' || e.role === 'gate' || e.role === 'crumble' || e.role === 'breakable' || e.role === 'crate' || e.role === 'valve');
     plats = ents.filter(e => e.role === 'platform' || e.role === 'ladder');
     movers = ents.filter(e => e.m); crates = by('crate'); switches = by('switch'); gates = by('gate'); spawners = by('spawner');
-    zones = { water: by('water'), fan: by('fan'), floor: by('floor'), ladder: by('ladder'), tele: by('teleport'), field: by('field') };
+    zones = { water: by('water'), fan: by('fan'), floor: by('floor'), ladder: by('ladder'), tele: by('teleport'), field: by('field'), camera: by('camera') };
     hiddenL = ents.filter(e => e.hid2);
     blinkL = ents.filter(e => (e.role === 'solid' || e.role === 'platform') && +e.p.on > 0 && +e.p.off > 0);
   }
@@ -152,7 +153,9 @@ function createGame(host, projectIn, opts) {
     if (RU.flood > 0 && side) { floodE = makeEnt(makeObject('lv-water', scene.w / 2, scene.h + 80, { w: scene.w + 800, h: 160 })); floodE.top = scene.h; ents.push(floodE); index(); }
     respawn = { x: player.x, y: player.y };
     tLevel = 0; levelTime = 0; parts = []; shots = []; ebul = []; pops = []; spawnQ = []; hint = ''; hintT = 0; ending = 0; shake = 0; freeze = 0; lead = 0; acc = 0; chanOn = {}; frozenT = 0; doubleT = 0;
-    timeLeft = scene.timeLimit || 0; scrollX = 0; iris = 1; score0 = score; banner = 2.6;
+    timeLeft = scene.timeLimit || 0; scrollX = 0; iris = 1; score0 = score; banner = 2.6; camArea = null; camEase = 0;
+    camShot = zones.camera.find(z => z.p.shot === 'start') || null; if (camShot) { camHold = clamp(camShot.p.hold == null ? 1 : +camShot.p.hold, 0, 20); camGlide = camGlide0 = clamp(+camShot.p.glide || 1.5, 0.1, 20); if (opts.spawn) camShot = null; }
+    if (zones.camera.length) { zoom = zoomT = camZoom(); vw = VW / zoom; vh = VH / zoom; }
     if (noPlayer) say('This level has no Player. Add a hero from the Library.', 6);
     updateCamera(0, true);
     $('.gds-tb[data-b="fire"]').hidden = !(player.p.shoot || player.p.sword || player.p.bomb);
@@ -327,6 +330,8 @@ function createGame(host, projectIn, opts) {
     const p = player, P = p.p;
     p.px = p.x; p.py = p.y;
     if (p.gone) return;
+    if (camShot) { if (camHold > 0) camHold -= dt; else { camGlide -= dt; if (camGlide <= 0) camShot = null; } }
+    if (camShot && camShot.p.wait !== false) { if (p.sincePress < 0.05 && tLevel > 0.4) { camHold = 0; camGlide = Math.min(camGlide, 0.3); } p.sincePress = 9; input.x = 0; input.y = 0; }   // the hero waits for the opening shot
     if (p.inCannon) {                                // loaded in a cannon: wait for the bang, or press jump
       const cn = p.inCannon; p.x = p.px = cn.x; p.y = p.py = cn.y - p.hoy; p.vx = p.vy = 0; cn.load -= dt;
       if (cn.load <= 0 || p.sincePress <= FEEL.buffer) { const r = ((cn.o.rot || 0) + (cn.o.flip ? 180 : 0)) * Math.PI / 180, pw = clamp(+cn.p.power || 2.2, 0.5, 6) * 1500; p.vx = Math.sin(r) * pw; p.vy = -Math.cos(r) * pw; p.kb = 0.35; p.inCannon = null; cn.cd = 0.7; cn.s.squash = 1; p.jumping = false; p.grounded = false; p.sincePress = 9; p.inv = Math.max(p.inv, 0.3); sfx('boom'); burst(cn.x, cn.y, '#ffffff', 14, 700); if (settings.shake) shake = 0.12; }
@@ -337,7 +342,7 @@ function createGame(host, projectIn, opts) {
     p.mute = fk === 'silence';
     if (fk === 'heal') { fz.healT = (fz.healT || 0) + dt; if (fz.healT >= 2) { fz.healT = 0; if (lives < project.lives) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); sfx('life'); } } }
     else if (fk === 'poison') { p.poisonT = (p.poisonT || 0) + dt; if (p.poisonT >= 1.5) { p.poisonT = 0; hurt(false, p.x, p.y + 100); } } else p.poisonT = 0;
-    if (zones.field.length) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : (scene.zoom || 1); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
+    if (zones.field.length || zones.camera.length) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : camZoom(); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
     for (const k in p.buff) if (p.buff[k] > 0 && !(RU.everPower && BADBUFF.indexOf(k) < 0)) p.buff[k] -= dt;
     if (!p.ghost) setSize(p.buff.tiny > 0 ? 0.5 : p.buff.giant > 0 ? 1.6 : 1);
     if (heroJump > 0) heroJump -= dt;
@@ -1101,22 +1106,56 @@ function createGame(host, projectIn, opts) {
     if (opts.onEvent) opts.onEvent(endKind, { level: sceneIx, score: score, time: levelTime });
   }
 
-  /* ---------- camera ---------- */
+  /* ---------- camera: the level says how it follows, and camera pieces on the stage take over where they stand ---------- */
+  function areaAt(x, y) {                            // the smallest camera area around a point
+    let best = null;
+    for (const z of zones.camera) if (z.alive && (z.p.shot || 'room') !== 'start' && z.p.shot !== 'wall' && z.p.shot !== 'look' && Math.abs(x - z.x) <= z.w / 2 && Math.abs(y - z.y) <= z.h / 2 && active(z) && (!best || z.w * z.h < best.w * best.h)) best = z;
+    return best;
+  }
+  function camZoom() {
+    if (camShot && camShot.p.zoom > 0) return clamp(+camShot.p.zoom, 0.4, 2.5);
+    const z = zones.camera.length ? areaAt(player.x, player.y) : null;
+    if (z && z.p.fit) return clamp(Math.max(VW / z.w, VH / z.h), 0.4, 2.5);
+    return z && z.p.zoom > 0 ? clamp(+z.p.zoom, 0.4, 2.5) : (scene.zoom || 1);
+  }
   function updateCamera(dt, snap, a) {
     const p = player; if (!p) return;
     a = a == null ? 1 : a;
-    const px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a);
-    const wantLead = side ? p.facing * (Math.abs(p.vx) > 120 ? 300 : 90) / zoom : 0;
+    const px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a), CM = scene.cam || {}, how = CM.follow || 'smooth', high = CM.high > 0 ? +CM.high : 0.6, quick = CM.speed > 0 ? +CM.speed : how === 'tight' ? 2.6 : 1;
+    const wantLead = side ? p.facing * (Math.abs(p.vx) > 120 ? 300 : 90) / zoom * (CM.ahead == null ? how === 'tight' ? 0 : 1 : +CM.ahead) : 0;
     lead = snap ? wantLead : lerp(lead, wantLead, 1 - Math.exp(-dt * 2.2));
-    const tx = px + lead - vw / 2;
+    let tx = px + lead - vw / 2;
     let ty;
-    if (!side) ty = py - vh / 2;
-    else if (snap) ty = py - vh * 0.6;
-    else if (py - camY < vh * 0.32) ty = py - vh * 0.32;
-    else if (py - camY > vh * 0.66) ty = py - vh * 0.66;
+    if (how === 'screens') { tx = Math.floor(px / vw) * vw; ty = Math.floor(py / vh) * vh; }
+    else if (!side) ty = py - vh / 2;
+    else if (snap) ty = py - vh * high;
+    else if (how === 'steady' && !p.grounded && py - camY > vh * 0.12 && py - camY < vh * 0.88) ty = camY;
+    else if (how === 'steady') ty = py - vh * high;
+    else if (py - camY < vh * (high - 0.28)) ty = py - vh * (high - 0.28);
+    else if (py - camY > vh * (high + 0.06)) ty = py - vh * (high + 0.06);
     else ty = camY;
-    camX = snap ? tx : lerp(camX, tx, 1 - Math.exp(-dt * 7));
-    camY = snap ? ty : lerp(camY, ty, 1 - Math.exp(-dt * 6));
+    let held = false;
+    if (zones.camera.length) {
+      const maxX = Math.max(0, scene.w - vw), maxY = Math.max(0, scene.h - vh), z = areaAt(px, py), was = camArea;
+      for (const q of zones.camera) if (q.alive && q.p.shot === 'look' && active(q)) { const r = clamp(+q.p.radius || 12, 1, 60) * TILE, d = Math.hypot(q.x - px, q.y - py); if (d < r) { const k = clamp(+q.p.pull || 0.5, 0, 1) * clamp((1 - d / r) * 2.5, 0, 1); tx = lerp(tx, q.x - vw / 2, k); ty = lerp(ty, q.y - vh / 2, k); held = true; } }
+      if (z) {
+        const shot = z.p.shot || 'room', L = z.x - z.w / 2, U = z.y - z.h / 2; held = true;
+        if (shot === 'still') { tx = z.x - vw / 2; ty = z.y - vh / 2; }
+        else if (shot === 'shift') { tx += (+z.p.dx || 0) * TILE; ty += (+z.p.dy || 0) * TILE; }
+        else { tx = z.w > vw ? clamp(tx, L, L + z.w - vw) : z.x - vw / 2; ty = z.h > vh ? clamp(ty, U, U + z.h - vh) : z.y - vh / 2; }
+      }
+      for (const q of zones.camera) if (q.alive && q.p.shot === 'wall' && active(q)) {
+        if (q.h >= q.w) { if (Math.abs(py - q.y) <= q.h / 2) { tx = px < q.x ? Math.min(tx, q.x - vw) : Math.max(tx, q.x); held = true; } }
+        else if (Math.abs(px - q.x) <= q.w / 2) { ty = py < q.y ? Math.min(ty, q.y - vh) : Math.max(ty, q.y); held = true; }
+      }
+      tx = clamp(tx, 0, maxX); ty = clamp(ty, 0, maxY); camArea = z; if (z !== was) camEase = 1;
+    }
+    if (camEase > 0) camEase -= dt;
+    const q1 = held || camEase > 0 ? (camArea && camArea.p.speed > 0 ? +camArea.p.speed : 1) * 4.5 : 7 * quick, q2 = held || camEase > 0 ? q1 : how === 'steady' ? 3.2 * quick : 6 * quick;
+    if (camShot) {                                    // the opening shot, then a glide to the hero
+      const k = camHold > 0 ? 0 : clamp(1 - camGlide / camGlide0, 0, 1), e = k * k * (3 - 2 * k);
+      camX = lerp(camShot.x - vw / 2, tx, e); camY = lerp(camShot.y - vh / 2, ty, e);
+    } else { camX = snap ? tx : lerp(camX, tx, 1 - Math.exp(-dt * (how === 'screens' ? 9 : q1))); camY = snap ? ty : lerp(camY, ty, 1 - Math.exp(-dt * (how === 'screens' ? 9 : q2))); }
     if (scene.scroll > 0 && side) camX = scrollX;
     camX = scene.w > vw ? clamp(camX, 0, scene.w - vw) : (scene.w - vw) / 2;
     if (RU.noBack && side) camX = Math.max(camX, Math.min(backX, Math.max(0, scene.w - vw)));
@@ -1170,7 +1209,7 @@ function createGame(host, projectIn, opts) {
     }
     if (e.gone > 0 || e.hid2 || (e === player && e.inCannon)) return;
     if (e.role === 'hazard' && s.off && !s.warn && !/^mc-(laser|steam|firejet|elecfloor)$/.test(e.o.a)) { c.save(); c.globalAlpha = 0.25; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
-    if ((e.role === 'music' || e.role === 'sound') && !e.p.seen) return;          // heard, not seen
+    if ((e.role === 'music' || e.role === 'sound') && !e.p.seen || e.role === 'camera') return;          // heard or felt, not seen
     if (e.ghosted) { c.save(); c.globalAlpha = 0.28; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (e.p.foeWall && e.role === 'solid') { c.save(); c.globalAlpha = 0.35; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (s.pivot) { c.strokeStyle = 'rgba(20,22,28,.9)'; c.lineWidth = 10; c.beginPath(); c.moveTo(s.pivot[0], s.pivot[1]); c.lineTo(s.dx, s.dy); c.stroke(); c.strokeStyle = '#8f98a3'; c.lineWidth = 5; c.setLineDash([14, 10]); c.stroke(); c.setLineDash([]); c.fillStyle = '#3b4450'; c.fillRect(s.pivot[0] - 16, s.pivot[1] - 16, 32, 32); }

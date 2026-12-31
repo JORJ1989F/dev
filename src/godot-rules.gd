@@ -21,13 +21,16 @@ var player = null
 var crates = []
 var solids = []
 var ents = []
-var zones = {"water": [], "fan": [], "floor": [], "ladder": [], "tele": [], "field": []}
+var zones = {"water": [], "fan": [], "floor": [], "ladder": [], "tele": [], "field": [], "camera": []}
 var input = thing({"x": 0.0, "y": 0.0, "jumpHeld": false})
 var parts = []
 var pops = []
 var scrollX = 0.0
 var vw = VW
 var endKind = ""
+var camShot = null
+var camHold = 0.0
+var camGlide = 0.0
 var shake = 0.0
 const EVER = ["speedT", "magnetT", "starT", "featherT", "blasterT", "jetT"]
 var lives = project.get("lives")
@@ -41,6 +44,9 @@ var zoom = 1.0
 var lead = 0.0
 var vh = VH
 var camY = 0.0
+var camArea = null
+var camEase = 0.0
+var camGlide0 = 1.0
 var camX = 0.0
 var backX = 0.0
 var zoomT = 1.0
@@ -532,6 +538,20 @@ func stepPlayer(dt):
 	p.py = p.y
 	if p.gone:
 		return
+	if camShot:
+		if camHold > 0.0:
+			camHold -= dt
+		else:
+			camGlide -= dt
+			if camGlide <= 0.0:
+				camShot = null
+	if camShot and camShot.p.get("wait") != false:
+		if p.sincePress < 0.05 and tLevel > 0.4:
+			camHold = 0.0
+			camGlide = minf(camGlide, 0.3)
+		p.sincePress = 9.0
+		input.x = 0.0
+		input.y = 0.0
 	if p.inCannon:
 		var cn = p.inCannon
 		p.px = cn.x
@@ -582,8 +602,8 @@ func stepPlayer(dt):
 			hurt(false, p.x, p.y + 100.0)
 	else:
 		p.poisonT = 0.0
-	if zones.get("field").size():
-		zoomT = clampf(num(fz.p.get("zoom"), 1.4), 0.5, 2.0) if fk == "zoom" else num(scene.get("zoom"), 1.0)
+	if zones.get("field").size() or zones.get("camera").size():
+		zoomT = clampf(num(fz.p.get("zoom"), 1.4), 0.5, 2.0) if fk == "zoom" else camZoom()
 		if absf(zoom - zoomT) > 0.002:
 			zoom = lerpf(zoom, zoomT, 1.0 - exp((-dt) * 4.0))
 			vw = VW / zoom
@@ -1366,7 +1386,6 @@ func hurt(pit, srcX, srcY = null, foe = null):
 		p.vy = dy / d * 900.0
 
 
-## Camera
 func updateCamera(dt, snap, a = null):
 	var p = player
 	if not p:
@@ -1374,22 +1393,86 @@ func updateCamera(dt, snap, a = null):
 	a = 1.0 if a == null else a
 	var px = lerpf(p.px, p.x, N(a))
 	var py = lerpf(p.py, p.y, N(a))
-	var wantLead = ((p.facing * (300.0 if absf(p.vx) > 120.0 else 90.0)) / zoom) if side else 0.0
+	var CM = orr(scene.get("cam"), {})
+	var how = CM.get("follow") if CM.get("follow") else "smooth"
+	var high = N(CM.get("high")) if N(CM.get("high")) > 0.0 else 0.6
+	var quick = N(CM.get("speed")) if N(CM.get("speed")) > 0.0 else 2.6 if how == "tight" else 1.0
+	var wantLead = ((p.facing * (300.0 if absf(p.vx) > 120.0 else 90.0)) / zoom * ((0.0 if how == "tight" else 1.0) if CM.get("ahead") == null else N(CM.get("ahead")))) if side else 0.0
 	lead = wantLead if snap else lerpf(lead, wantLead, 1.0 - exp((-dt) * 2.2))
 	var tx = px + lead - vw / 2.0
 	var ty = null
-	if not side:
+	if how == "screens":
+		tx = floorf(px / vw) * vw
+		ty = floorf(py / vh) * vh
+	elif not side:
 		ty = py - vh / 2.0
 	elif snap:
-		ty = py - vh * 0.6
-	elif (py - N(camY)) < (vh * 0.32):
-		ty = py - vh * 0.32
-	elif (py - N(camY)) > (vh * 0.66):
-		ty = py - vh * 0.66
+		ty = py - vh * high
+	elif how == "steady" and not p.grounded and (py - N(camY)) > (vh * 0.12) and (py - N(camY)) < (vh * 0.88):
+		ty = camY
+	elif how == "steady":
+		ty = py - vh * high
+	elif (py - N(camY)) < (vh * (high - 0.28)):
+		ty = py - vh * (high - 0.28)
+	elif (py - N(camY)) > (vh * (high + 0.06)):
+		ty = py - vh * (high + 0.06)
 	else:
 		ty = camY
-	camX = tx if snap else lerpf(camX, tx, 1.0 - exp((-dt) * 7.0))
-	camY = ty if snap else lerpf(N(camY), N(ty), 1.0 - exp((-dt) * 6.0))
+	var held = false
+	if zones.get("camera").size():
+		var maxX = maxf(0.0, N(scene.get("w")) - vw)
+		var maxY = maxf(0.0, N(scene.get("h")) - vh)
+		var z = areaAt(px, py)
+		var was = camArea
+		for q in zones.get("camera"):
+			if q.alive and q.p.get("shot") == "look" and active(q):
+				var r = clampf(num(q.p.get("radius"), 12.0), 1.0, 60.0) * TILE
+				var d = hyp(q.x - px, q.y - py)
+				if d < r:
+					var k = clampf(num(q.p.get("pull"), 0.5), 0.0, 1.0) * clampf((1.0 - d / r) * 2.5, 0.0, 1.0)
+					tx = lerpf(tx, q.x - vw / 2.0, k)
+					ty = lerpf(N(ty), q.y - vh / 2.0, k)
+					held = true
+		if z:
+			var shot = z.p.get("shot") if z.p.get("shot") else "room"
+			var L = z.x - z.w / 2.0
+			var U = z.y - z.h / 2.0
+			held = true
+			if shot == "still":
+				tx = z.x - vw / 2.0
+				ty = z.y - vh / 2.0
+			elif shot == "shift":
+				tx += N(z.p.get("dx")) * TILE
+				ty = N(ty) + (N(z.p.get("dy")) * TILE)
+			else:
+				tx = clampf(tx, L, L + z.w - vw) if z.w > vw else z.x - vw / 2.0
+				ty = clampf(N(ty), U, U + z.h - vh) if z.h > vh else z.y - vh / 2.0
+		for q in zones.get("camera"):
+			if q.alive and q.p.get("shot") == "wall" and active(q):
+				if q.h >= q.w:
+					if absf(py - q.y) <= (q.h / 2.0):
+						tx = minf(tx, q.x - vw) if px < q.x else maxf(tx, q.x)
+						held = true
+				elif absf(px - q.x) <= (q.w / 2.0):
+					ty = minf(N(ty), q.y - vh) if py < q.y else maxf(N(ty), q.y)
+					held = true
+		tx = clampf(tx, 0.0, maxX)
+		ty = clampf(N(ty), 0.0, maxY)
+		camArea = z
+		if z != was:
+			camEase = 1.0
+	if camEase > 0.0:
+		camEase -= dt
+	var q1 = ((N(camArea.p.get("speed")) if camArea and N(camArea.p.get("speed")) > 0.0 else 1.0) * 4.5) if held or camEase > 0.0 else 7.0 * quick
+	var q2 = q1 if held or camEase > 0.0 else 3.2 * quick if how == "steady" else 6.0 * quick
+	if camShot:
+		var k = 0.0 if camHold > 0.0 else clampf(1.0 - camGlide / camGlide0, 0.0, 1.0)
+		var e = k * k * (3.0 - 2.0 * k)
+		camX = lerpf(camShot.x - vw / 2.0, tx, e)
+		camY = lerpf(camShot.y - vh / 2.0, N(ty), e)
+	else:
+		camX = tx if snap else lerpf(camX, tx, 1.0 - exp((-dt) * (9.0 if how == "screens" else q1)))
+		camY = ty if snap else lerpf(N(camY), N(ty), 1.0 - exp((-dt) * (9.0 if how == "screens" else q2)))
 	if N(scene.get("scroll")) > 0.0 and side:
 		camX = scrollX
 	camX = clampf(camX, 0.0, N(scene.get("w")) - vw) if N(scene.get("w")) > vw else (N(scene.get("w")) - vw) / 2.0
@@ -1398,11 +1481,30 @@ func updateCamera(dt, snap, a = null):
 	camY = clampf(N(camY), 0.0, N(scene.get("h")) - vh) if N(scene.get("h")) > vh else (N(scene.get("h")) - vh) / 2.0
 
 
+## Camera: the level says how it follows, and camera pieces on the stage take over where they stand
+## The smallest camera area around a point
+func areaAt(x, y):
+	var best = null
+	for z in zones.get("camera"):
+		if ((((((z.alive and ((z.p.get("shot") if z.p.get("shot") else "room") != "start")) and z.p.get("shot") != "wall") and z.p.get("shot") != "look") and absf(x - z.x) <= (z.w / 2.0)) and absf(y - z.y) <= (z.h / 2.0)) and active(z)) and (not best or (z.w * z.h) < (best.w * best.h)):
+			best = z
+	return best
+
+
 ## The player
 func jumpV():
 	var jh = clampf(num(player.p.get("jump"), 3.2), 0.5, 14.0) * TILE
 	var gm = gmul * (clampf(N(player.p.get("weight")), 0.2, 3.0) if N(player.p.get("weight")) > 0.0 else 1.0)
 	return thing({"g": (2.0 * jh) / (0.36 * 0.36) * gm, "v0": (2.0 * jh) / 0.36 * sqrt(gm)})
+
+
+func camZoom():
+	if camShot and N(camShot.p.get("zoom")) > 0.0:
+		return clampf(N(camShot.p.get("zoom")), 0.4, 2.5)
+	var z = areaAt(player.x, player.y) if zones.get("camera").size() else null
+	if z and z.p.get("fit"):
+		return clampf(maxf(VW / z.w, VH / z.h), 0.4, 2.5)
+	return clampf(N(z.p.get("zoom")), 0.4, 2.5) if z and N(z.p.get("zoom")) > 0.0 else num(scene.get("zoom"), 1.0)
 
 
 ## Tiny or giant: grows from the feet up, and only where there is room
@@ -3274,7 +3376,7 @@ func index():
 	switches = by.call("switch")
 	gates = by.call("gate")
 	spawners = by.call("spawner")
-	zones = {"water": by.call("water"), "fan": by.call("fan"), "floor": by.call("floor"), "ladder": by.call("ladder"), "tele": by.call("teleport"), "field": by.call("field")}
+	zones = {"water": by.call("water"), "fan": by.call("fan"), "floor": by.call("floor"), "ladder": by.call("ladder"), "tele": by.call("teleport"), "field": by.call("field"), "camera": by.call("camera")}
 	hiddenL = ents.filter(func(e): return e.hid2)
 	blinkL = ents.filter(func(e): return (e.role == "solid" or e.role == "platform") and N(e.p.get("on")) > 0.0 and N(e.p.get("off")) > 0.0)
 	sort_ground()
@@ -3443,6 +3545,18 @@ func loadLevel(ix):
 	iris = 1.0
 	score0 = score
 	banner = 2.6
+	camArea = null
+	camEase = 0.0
+	camShot = orr(find_in(zones.get("camera"), func(z): return z.p.get("shot") == "start"), null)
+	if camShot:
+		camHold = clampf(1.0 if camShot.p.get("hold") == null else N(camShot.p.get("hold")), 0.0, 20.0)
+		camGlide0 = clampf(num(camShot.p.get("glide"), 1.5), 0.1, 20.0)
+		camGlide = camGlide0
+	if zones.get("camera").size():
+		zoomT = camZoom()
+		zoom = zoomT
+		vw = VW / zoom
+		vh = VH / zoom
 	if noPlayer:
 		say("This level has no Player. Add a hero from the Library.", 6.0)
 	updateCamera(0.0, true)

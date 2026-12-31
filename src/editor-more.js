@@ -170,7 +170,7 @@ function miniRect() {
   const s = S(), W = wrap.clientWidth, H = wrap.clientHeight;
   if (!minimap || W < 420 || (s.w * view.z <= W + 2 && s.h * view.z <= H + 2)) return null;
   const mw = Math.min(240, W * 0.3), k = Math.min(mw / s.w, 110 / s.h);
-  return { x: W - s.w * k - 12, y: H - s.h * k - 12, w: s.w * k, h: s.h * k, k: k };
+  return { x: W - s.w * k - 22, y: H - s.h * k - 22, w: s.w * k, h: s.h * k, k: k };
 }
 function miniHit(sx, sy) { const r = miniRect(); return !!r && sx >= r.x - 4 && sx <= r.x + r.w + 4 && sy >= r.y - 4 && sy <= r.y + r.h + 4; }
 function miniGo(sx, sy) { const r = miniRect(); if (!r) return; view.x = (sx - r.x) / r.k - wrap.clientWidth / view.z / 2; view.y = (sy - r.y) / r.k - wrap.clientHeight / view.z / 2; redraw(); }
@@ -216,7 +216,7 @@ function playHere() {
 $('viewBtn').addEventListener('click', function () {
   const tick = v => v ? 'On' : 'Off';
   openMenu(this, [['Rulers', function () { rulers = !rulers; redraw(); }, tick(rulers)], ['Minimap', function () { minimap = !minimap; redraw(); }, tick(minimap)], ['Live preview', toggleLive, tick(live) + '  L'], ['Scatter while painting', function () { scatter = !scatter; toast(scatter ? 'Scatter on: painted scenery varies in size and flips' : 'Scatter off'); }, tick(scatter)], ['Paint colours onto new pieces', function () { brush.on = !brush.on; }, tick(brush.on)], null,
-    ['Hide the side panels', toggleZen, 'Tab'], ['Fit the whole level', frameAll, 'F'], ['Go to the start view', frameStart]]);
+    ['Screens under the stage', function () { filmOn = !filmOn; try { localStorage.setItem('gds.film', filmOn ? '1' : '0'); } catch (e) {} filmKey = ''; drawFilm(); redraw(); }, tick(filmOn)], ['Mouse wheel', function () { wheelPans = !wheelPans; try { localStorage.setItem('gds.wheel', wheelPans ? 'pan' : 'zoom'); } catch (e) {} toast(wheelPans ? 'The wheel moves along the level. Hold Ctrl to zoom.' : 'The wheel zooms. Hold Shift to move along the level.'); }, wheelPans ? 'Moves along' : 'Zooms'], null, ['Hide the side panels', toggleZen, 'Tab'], ['Fit the whole level', frameAll, 'F'], ['Go to the start view', frameStart]]);
 });
 $('testBtn').addEventListener('click', function () {
   const tick = v => v ? 'On' : 'Off', flip = k => function () { testOpt[k] = !testOpt[k]; if (game && game.cheat) game.cheat[k] = testOpt[k]; };

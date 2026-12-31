@@ -81,8 +81,10 @@ sub(E, "btn('Import sounds', () => pickFile('audio/*', importSound, true))", "bt
 sub('maps.js', 'at: [12, 8]', 'at: [24, 8]')          # River valley: the hero stood in the stream and lost every heart
 # ---- mechanics of the 2D half as abilities of 3D objects (tools/rt-from2d.js)
 sub('export.js', "if (b.t === 'spawner') {", "if (b.t === 'moves' && b.clouds) s.add('cloudplat'); if (b.t === 'tricks' && b.summon) s.add('slime'); if (b.t === 'twist') { if (b.rise) s.add('f2_lavasea'); if (b.gifts) s.add('star'); if (b.arrivals) s.add('goblin'); } if (b.t === 'spawner') {")
-sub('export.js', "'rt-audio.js', ...(fight ?", "'rt-audio.js', ...(levels(p).some(l => l.objects.some(o => /^f2_/.test(o.asset) || (o.b || []).some(b => ['moves', 'guard', 'weapon', 'tricks', 'field', 'cannon', 'twist'].includes(b.t)))) ? ['rt-from2d.js'] : []), ...(fight ?")
+sub('export.js', "'rt-audio.js', ...(fight ?", "'rt-audio.js', ...(levels(p).some(l => l.objects.some(o => /^f2_/.test(o.asset) || (o.b || []).some(b => ['moves', 'guard', 'weapon', 'tricks', 'field', 'cannon', 'twist', 'camspot'].includes(b.t)))) ? ['rt-from2d.js'] : []), ...(fight ?")
 sub(E, "Object.entries(G.BEH).filter(([k]) => !(o.b || []).some(b => b.t === k)).map(([k, d]) => el('option', { value: k, textContent: d.name }))", "Object.entries(G.BEH).filter(([k, d]) => !d.from2 && !(o.b || []).some(b => b.t === k)).map(([k, d]) => el('option', { value: k, textContent: d.name })), el('optgroup', { label: 'From the 2D side' }, Object.entries(G.BEH).filter(([k, d]) => d.from2 && !(o.b || []).some(b => b.t === k)).map(([k, d]) => el('option', { value: k, textContent: d.name })))")
+# a camera spot where the 3D view is right now
+sub(E, "H('Camera'), pick('View', g.camera, VIEWS, v => S('camera', v)),", "H('Camera'), pick('View', g.camera, VIEWS, v => S('camera', v)), btn('Place a camera spot here', () => { const c = world.cam, e = new T.Euler().setFromQuaternion(c.quaternion.clone().multiply(new T.Quaternion(0, 1, 0, 0)), 'YXZ'), o = addAt('f2_camera', c.position.clone(), { r: [+(e.x * 180 / Math.PI).toFixed(1), +(e.y * 180 / Math.PI).toFixed(1), 0], name: 'Camera spot' }); select([o.id]); commit(); toast('The camera moves here when the hero is near. Change when, and what it looks at, on the right.', 5); }, 'wide'),")
 # a stomp needs the feet to be near the enemy, not anywhere above it
 sub('rt-game.js', "if (P.v.y < -1.5 && P.p.y > e.p.y + e.h * .45) {", "if (P.v.y < -1.5 && P.p.y > e.p.y + e.h * .45 && P.p.y < e.p.y + e.h + .6) {")
 # ---- the 500 extra colours, shared by both kinds of level
@@ -192,10 +194,52 @@ gsub(F, '\t\t\tp.bounce(1.6)\n\t\t\thurt(maxi(2, p.damage), Vector3.ZERO)\n', '\
 gsub(F, 'func hurt(n: int, dir: Vector3) -> void:\n\tif dead:\n', 'func hurt(n: int, dir: Vector3) -> void:\n\tif dead or (n < 900 and more and not more.may_hurt(self)):\n')
 gsub(F, '\tif health <= 0:\n\t\tdead = true\n', '\tif tricks and health > 0:\n\t\ttricks.hurt()\n\tif health <= 0:\n\t\tdead = true\n\t\tif more:\n\t\t\tmore.beaten(self)\n\t\tif tricks:\n\t\t\ttricks.beaten()\n')
 gsub('shot.gd', '< e.wide + 0.4:\n', '< e.wide + 0.4 and not (e.tricks and e.tricks.ghost):\n\t\t\t\tif e.tricks and e.tricks.blocks(velocity):\n\t\t\t\t\tlife = 0.0\n\t\t\t\t\tbreak\n')
+gsub('camera.gd', 'var still := Vector3.INF\n', '''var still := Vector3.INF
+var spot: Node3D
+var blend := 1.0
+var spot_ease := 0.8
+var from := Transform3D.IDENTITY
+var from_lens := 60.0
+
+## Camera spots placed in the level take over here.
+func _spots(p: Node3D, dt: float) -> void:
+	var on: Node3D
+	var best := 1.0
+	for s in get_tree().get_nodes_in_group("camspot"):
+		var w: float = s.want(p.global_position)
+		if w < best:
+			best = w
+			on = s
+	if on != spot:
+		blend = 0.0 if from != Transform3D.IDENTITY else 1.0
+		spot_ease = maxf(0.001, (on if on else spot).ease_in)
+		spot = on
+	else:
+		blend = minf(1.0, blend + dt / spot_ease)
+	if spot:
+		global_position = p.global_position - spot.ahead() * spot.dist + Vector3.UP if spot.view == "side" else spot.global_position
+		var to: Vector3 = p.global_position + Vector3.UP if spot.view == "hero" else global_position + spot.ahead()
+		if to.distance_to(global_position) > 0.05:
+			look_at(to, Vector3.UP if absf((to - global_position).normalized().y) < 0.99 else Vector3.FORWARD)
+		if spot.lens > 0.0:
+			fov = spot.lens
+		var f := -global_basis.z
+		var y := atan2(-f.x, -f.z)
+		if Vector2(f.x, f.z).length() > 0.15 and (Input.get_vector("left", "right", "back", "go").length() < 0.2 or absf(wrapf(y - yaw, -PI, PI)) < 1.0):
+			yaw = y
+	if blend < 1.0:
+		var k := smoothstep(0.0, 1.0, blend)
+		global_transform = from.interpolate_with(global_transform, k)
+		fov = lerpf(from_lens, fov, k)
+	else:
+		from = global_transform
+		from_lens = fov
+''')
+gsub('camera.gd', '\tGame.acts.film(self)', '\t_spots(p, dt)\n\tGame.acts.film(self)')
 for f in sorted((pathlib.Path(__file__).parent / 'gd3').glob('*.gd')): gd['scripts/' + f.name] = f.read_text()
 files['godot-files.js'] = '/* The scripts and shaders that go into every Godot export. Produced by Jack Orville Rose Jr. */\nwindow.GDS3.GODOT = {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in gd.items()) + '\n};\n'
 sub('godot.js', "node('Objects', 'Node3D', '.'); const taken", "{ const S2 = b => { const d = G.BEH[b.t].p, o = {}; for (const k in d) { const v = b[k] ?? d[k].d; if (v !== d[k].d || !(v === 0 || v === false)) o[k] = v; } return o; }, all = p.objects.flatMap(o => (o.b || []).filter(b => G.FROM2D && G.FROM2D.includes(b.t)).map(b => [o, b])), hero = p.objects.find(o => G.beh(o, 'player')), of = t => { const q = all.find(([o, b]) => b.t === t && (t === 'twist' || o === hero)); return q ? S2(q[1]) : {}; }; if (all.length) node('From2D', 'Node', '.', { script: script('from2d'), moves: val(of('moves')), guard: val(of('guard')), weapon: val(of('weapon')), twist: val(of('twist')) }); }\n  node('Objects', 'Node3D', '.'); const taken")
-sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy || B.boss)) node('Tricks', 'Node', path, { script: script('tricks'), t: val(B.tricks) }); if (B.field) node('Field', 'Node3D', path, { script: script('field'), kind: str(B.field.kind), power: n4(B.field.power), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` }); if (B.cannon) node('Cannon', 'Node3D', path, { script: script('cannon'), power: n4(B.cannon.power), up: n4(B.cannon.up), wait: n4(B.cannon.wait), reach: `Vector2(${n4(.35 + .9 * s[0])}, ${n4(1.9 * s[1])})` });\n    if (B.breakable) node('Breakable',")
+sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy || B.boss)) node('Tricks', 'Node', path, { script: script('tricks'), t: val(B.tricks) }); if (B.field) node('Field', 'Node3D', path, { script: script('field'), kind: str(B.field.kind), power: n4(B.field.power), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` }); if (B.cannon) node('Cannon', 'Node3D', path, { script: script('cannon'), power: n4(B.cannon.power), up: n4(B.cannon.up), wait: n4(B.cannon.wait), reach: `Vector2(${n4(.35 + .9 * s[0])}, ${n4(1.9 * s[1])})` });\n    if (B.camspot) node('CameraSpot', 'Node3D', path, { script: script('camspot'), when: str(B.camspot.when), reach: n4(B.camspot.reach), view: str(B.camspot.view), dist: n4(B.camspot.dist), lens: n4(B.camspot.fov), ease_in: n4(B.camspot.ease), hold: n4(B.camspot.hold), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` });\n    if (B.breakable) node('Breakable',")
 files['starters4.js'] = (pathlib.Path(__file__).parent / 'starters4.js').read_text()
 files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
 for k, v in files.items(): (out / k).write_text(v)

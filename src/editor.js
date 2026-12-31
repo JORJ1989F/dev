@@ -569,7 +569,7 @@ function thumb(cv, a, wCss, hCss) {
   c.translate(cv.width / 2, cv.height / 2); c.scale(k, k);
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
-const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
+const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Cameras', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
 function renderLibrary() {
   const box = $('libCats'); box.textContent = '';
   for (const cName of ['All'].concat(CAT_ORDER, '3D models')) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
@@ -578,15 +578,14 @@ function renderLibrary() {
   let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
   items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (!q || (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase().indexOf(q) >= 0); });
   items.sort((x, y) => CAT_ORDER.indexOf(defOf(x).cat) - CAT_ORDER.indexOf(defOf(y).cat));
+  if (libSee) libSee.disconnect(); const see = libSee = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { see.unobserve(e.target); paintTile(e.target.firstChild, e.target.dataset.a, 64, 48); } }, { root: gridEl, rootMargin: '400px' });
   let lastCat = '';
   for (const a of items) {
     const d = defOf(a), cv = h('canvas');
     if (libCat === 'All' && !q && d.cat !== lastCat) { lastCat = d.cat; gridEl.appendChild(h('div', { class: 'cathead', text: d.cat })); }
     const b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (d.stamp ? d.stamp.objects.length + ' pieces' : (G.ROLES[d.role] || G.ROLES.none).name), onclick: function () { arm(a); } }, cv, h('span', { text: d.name }));
     gridEl.appendChild(b);
-    if (d.stamp) stampThumb(cv, d.stamp, 64, 48);
-    else if (d.img) { const im = new Image(); im.onload = function () { thumb(cv, a, 64, 48); }; im.src = project.assets[a.slice(4)].src; }
-    else thumb(cv, a, 64, 48);
+    see.observe(b);
   }
   if (q && libCat === 'All') gridEl.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: 'Look in the 3D models too', onclick: function () { libCat = '3D models'; renderLibrary(); } }));
   if (!items.length) gridEl.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: libCat === 'My pictures' ? 'No pictures yet. Import a PNG, JPEG, WebP or GIF below.' : libCat === 'My stamps' ? 'No stamps yet. Select some pieces and press Save as stamp in the inspector.' : 'Nothing matches that search.' }));
@@ -622,7 +621,7 @@ function refreshLevels() {
   const set = function (k, v) { s[k] = v; commit(); refreshLevels(); };
   p.appendChild(sec('This level', kv(
     field('lv-name', 'Name', h('input', { id: 'lv-name', type: 'text', value: s.name, maxlength: 60, onchange: function () { set('name', this.value.trim() || 'Level'); } })),
-    field('lv-w', 'Width', h('span', { class: 'two' }, pre('×', numIn('lv-w', +(s.w / VW).toFixed(2), function (v) { set('w', Math.round(v * VW)); }, { min: 1, max: 40, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
+    field('lv-w', 'Width', h('span', { class: 'two' }, pre('×', numIn('lv-w', +(s.w / VW).toFixed(2), function (v) { set('w', Math.round(v * VW)); }, { min: 1, max: G.MAXW, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
     field('lv-h', 'Height', h('span', { class: 'two' }, pre('×', numIn('lv-h', +(s.h / VH).toFixed(2), function (v) { set('h', Math.round(v * VH)); }, { min: 1, max: 12, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
     field('lv-view', 'View', selIn('lv-view', s.gravity === false ? 'top' : 'side', [['side', 'Side view (jump)'], ['top', 'Top-down (fly)']], function (v) { set('gravity', v !== 'top'); })),
     field('lv-bg', 'Backdrop', selIn('lv-bg', s.bg, G.BACKDROPS.map(b => [b.id, b.name]), function (v) { set('bg', v); })),
@@ -633,7 +632,7 @@ function refreshLevels() {
     [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
     field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
     [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
-    field('lv-zoom', 'Camera', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
+    field('lv-zoom', 'Zoom', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
     field('lv-time', 'Time limit', h('span', { class: 'two' }, numIn('lv-time', s.timeLimit || 0, function (v) { set('timeLimit', Math.round(v)); }, { min: 0, max: 3600, step: 5 }), h('span', { class: 'note', text: 's, 0 = none' }))),
     s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),
     s.gravity === false ? [] : field('lv-scroll', 'Auto-scroll', h('span', { class: 'two' }, numIn('lv-scroll', s.scroll || 0, function (v) { set('scroll', Math.round(v)); }, { min: 0, max: 2000, step: 20 }), h('span', { class: 'note', text: 'px/s, 0 = off' })))),

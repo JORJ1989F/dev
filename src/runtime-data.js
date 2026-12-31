@@ -14,6 +14,7 @@ function makeObject(a, x, y, extra) {
   if (d.m) o.m = Object.assign({}, d.m);
   return Object.assign(o, extra || null);
 }
+const MAXW = 240;                         // the longest level, in screens
 function plain(src, max) {              // keep only simple values from loaded data
   const out = {};
   if (!src || typeof src !== 'object') return out;
@@ -86,14 +87,14 @@ function normProject(p) {
     out.scenes.push({
       id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(),
       name: String(s.name || 'Level').slice(0, 60),
-      w: Math.round(num(s.w, VW, VW, VW * 40)), h: Math.round(num(s.h, VH, VH, VH * 12)),
+      w: Math.round(num(s.w, VW, VW, VW * MAXW)), h: Math.round(num(s.h, VH, VH, VH * 12)),
       bg: BG_BY_ID[s.bg] ? s.bg : 'day',
       bgTop: HEX.test(s.bgTop) ? s.bgTop : '#20232a', bgBottom: HEX.test(s.bgBottom) ? s.bgBottom : '#3a3f4a',
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.5, 2),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules),
-      objects: (Array.isArray(s.objects) ? s.objects.slice(0, 4000) : []).map(o => normObject(o, out.assets))
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam),
+      objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
   }
   if (p.d3 && typeof p.d3 === 'object') out.d3 = p.d3;      // what the 3D levels share: their settings, models, songs

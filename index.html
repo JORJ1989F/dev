@@ -75,7 +75,7 @@ body:not(.playing) .play-only{display:none}
 .narrow-only{display:none}
 
 /* ---- main ---- */
-#main{display:grid;grid-template-columns:268px minmax(0,1fr) 292px;min-height:0;position:relative}
+#main{display:grid;grid-template-columns:var(--left,268px) minmax(0,1fr) 292px;grid-template-rows:minmax(0,1fr) auto;min-height:0;position:relative}#left,#right{grid-row:1/3}#left{grid-column:1}#right{grid-column:3}#stageWrap{grid-column:2;grid-row:1}#film{grid-column:2;grid-row:2}
 .side{background:var(--panel);min-height:0;display:flex;flex-direction:column;min-width:0}
 #left{border-right:1px solid var(--line)}
 #right{border-left:1px solid var(--line)}
@@ -116,11 +116,11 @@ body.playing .side{opacity:.35;pointer-events:none}
 .morecols .mc{appearance:none;height:24px;border:1px solid rgba(255,255,255,.18);padding:0;margin:0;border-radius:0;min-width:0;cursor:pointer}.morecols .mc:hover,.morecols .mc:focus-visible{border-color:#fff;outline:none}
 .sws.ten{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}.morecols{max-height:236px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:4px}.morecols>*{flex:none}.morecols b{font-size:11px;font-weight:600;color:var(--dim,#9aa0a8);margin-top:2px}.wide[aria-pressed=true]{border-color:#f2b233;color:#f2b233}
 .sw{height:24px;border:1px solid rgba(255,255,255,.25);padding:0}.sw:hover{border-color:#fff}
-.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.grid2 .wide{font-size:13px;padding:0 4px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .grid4 .wide,.grid3 .wide{padding:0 2px;font-size:13px}
 .issue{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:0;border-left:3px solid var(--amber);background:#1b1c1f;color:var(--ink);padding:6px 8px;line-height:1.3}
 .issue.ok{border-left-color:var(--good);cursor:default}.issue.bad{border-left-color:var(--tally)}
-body.zen #left,body.zen #right,body.zen #status{display:none}body.zen #main{grid-template-columns:minmax(0,1fr)}
+body.zen #left,body.zen #right,body.zen #status{display:none}body.zen #main{grid-template-columns:minmax(0,1fr)}body.zen #stageWrap,body.zen #film{grid-column:1}
 .row{display:flex;gap:6px;align-items:center}
 .row>*{flex:1 1 0;min-width:0}
 .wide{width:100%;height:30px;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font-weight:600}
@@ -149,6 +149,24 @@ body.zen #left,body.zen #right,body.zen #status{display:none}body.zen #main{grid
 .rolechip{align-self:flex-start;padding:2px 8px;background:var(--panel2);border-left:3px solid var(--amber);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);background:#131416;white-space:nowrap}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center;font-size:13px;color:var(--dim)}
+
+/* ---- the screens of a level, and the big library ---- */
+#film{display:flex;align-items:stretch;gap:2px;height:74px;background:var(--panel);border-top:1px solid var(--line);padding:5px 6px;min-width:0;position:relative}
+body.nofilm #film,body.playing #film{display:none}
+.fb{width:28px;flex:none;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font-size:12px;padding:0}.fb:hover{border-color:var(--dim)}
+.fv{display:grid;grid-template-rows:1fr 1fr;gap:2px;flex:none}.fv[hidden]{display:none}.fv .fb{font-size:9px}
+.fr{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#6a6d73 transparent;touch-action:pan-x}
+.fs{position:relative;flex:none;width:92px;padding:0;border:1px solid var(--line);background:#101113;color:var(--ink)}.fs canvas{width:90px;height:50.6px;display:block}.fs i{position:absolute;left:0;bottom:0;padding:1px 5px;background:rgba(16,17,19,.85);font:600 11px/1.2 var(--f-num);font-style:normal}
+.fs:hover{border-color:var(--dim)}.fs.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}.fs.on i{background:var(--amber);color:#16130a}.fs.add{display:grid;place-items:center;align-content:center;border-style:dashed}.fs.add b{font-size:20px;line-height:1}.fs.add i{position:static;background:none;font:600 11px/1.2 var(--f-ui,inherit)}
+.fl{position:absolute;right:6px;top:-22px;padding:3px 8px;background:rgba(23,24,26,.92);border:1px solid var(--line);border-bottom:0;font:600 11px/1.2 var(--f-num);color:var(--dim);pointer-events:none}
+#browse{position:fixed;inset:0;z-index:40;background:var(--bg,#101113);display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.bh{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}.bh>b{font-size:16px}.bh input[type=search]{height:32px;width:min(340px,50vw);background:#131416;border:1px solid var(--line);padding:0 10px;color:var(--ink)}.bh .grow{flex:1}
+.bs{overflow-y:auto;padding:10px;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.bm{overflow-y:auto;padding:0 16px 40px;scrollbar-color:#8b8e93 #1b1c1f}.bm section{content-visibility:auto}.bm h3{position:sticky;top:0;z-index:2;margin:0;padding:12px 0 8px;background:var(--bg,#101113);font-size:14px;display:flex;gap:10px;align-items:baseline}.bm h3 small{color:var(--dim);font:400 12px/1 var(--f-num)}
+.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tw,130px),1fr));gap:8px}.bg .tile{padding:8px 4px 7px;font-size:13px}
+#pane-lib{overflow:hidden}#libCats{gap:3px}#libCats .chip{height:23px;min-height:0;padding:0 6px;font-size:12px;letter-spacing:0;line-height:1}#libTop{display:flex;flex-direction:column;gap:8px}#pane-lib .lib{flex:1 1 0;min-height:0;overflow-y:auto;align-content:start;padding-right:4px;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));scrollbar-width:auto;scrollbar-color:#8b8e93 #1b1c1f}
+#left{position:relative}#grip{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:5}#grip:hover{background:rgba(242,178,51,.5)}
+@media (max-width:760px){#browse{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}.bs{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.bs .item{width:auto;flex:none}}
 
 /* ---- stage ---- */
 #stageWrap{position:relative;min-width:0;min-height:0;background:#101113;overflow:hidden}
@@ -219,7 +237,7 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
 
 /* ---- narrow layouts: the two panels slide over the stage ---- */
 @media (max-width:980px){
-  #main{grid-template-columns:minmax(0,1fr)}
+  #main{grid-template-columns:minmax(0,1fr)}#stageWrap,#film{grid-column:1}#grip{display:none}
   .side{position:absolute;top:0;bottom:0;z-index:20;width:min(300px,88vw);display:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
   #left{left:0}#right{right:0}
   .side.open{display:flex}
@@ -303,7 +321,6 @@ kbd{font:600 11px/1 var(--f-num);padding:2px 5px;border:1px solid var(--line);ba
         <div class="chips" id="libCats"></div>
         <div class="lib" id="libGrid"></div>
         <button class="wide" id="importBtn" type="button">Import a picture</button>
-        <p class="note">Pick a piece, then click the stage to place it. Drag to paint ground or lay out a row.</p>
       </div>
       <div class="pane" id="pane-levels" hidden></div>
       <div class="pane" id="pane-layers" hidden></div>
@@ -3681,6 +3698,28 @@ for (const q of [
   ['so-area', 'Music area', 1200, 720, 'music', '#f2b233', { song: 'grove', reach: 0 }], ['so-fight', 'Encounter music', 1440, 720, 'music', '#e5372b', { song: 'battle', foes: true }], ['so-spot', 'Sound spot', 120, 120, 'sound', '#35c3e8', { snd: 'x_bird', mode: 'random', every: 4, radius: 10, vol: 0.8 }], ['so-amb', 'Ambience spot', 120, 120, 'sound', '#57c27a', { snd: 'river', mode: 'near', radius: 10, vol: 0.8 }], ['so-trig', 'Sound trigger', 240, 360, 'sound', '#e85fd0', { snd: 'x_secret', mode: 'enter', once: true, vol: 1 }],
   ['so-jukebox', 'Jukebox', 200, 300, 'music', '#c8372d', { song: 'street', reach: 6, seen: true }], ['so-gram', 'Gramophone', 200, 220, 'music', '#d9a441', { song: 'shop', reach: 6, seen: true }], ['so-radio', 'Radio', 170, 130, 'music', '#3f9bff', { song: 'arcadia', reach: 5, seen: true }], ['so-stack', 'Speaker stack', 160, 320, 'music', '#3a3f4a', { song: 'neon', reach: 8, seen: true }], ['so-bell', 'Swinging bell', 220, 240, 'sound', '#e0b040', { snd: 'x_bell', mode: 'repeat', every: 2.1, radius: 9, vol: 0.7, seen: true }], ['so-chimes', 'Wind chimes', 130, 200, 'sound', '#bfe9ff', { snd: 'x_chime', mode: 'random', every: 5, radius: 7, vol: 0.6, seen: true }]
 ]) add(q[0], q[1], 'Sound', q[2], q[3], q[4], q[5], '#f4f1ea', { p: q[6] });
+/* =====================================================================
+   CAMERA PIECES: where the picture stays, holds still, looks or stops. Seen only in the editor.
+   ===================================================================== */
+ROLES.camera = { name: 'Camera', help: 'Tells the camera what to do while the player is here. Not seen in the game.', p: { shot: 'room' } };
+const camIcon = (c, x, y, s, col) => { Rf(c, x - s * 0.62, y - s * 0.34, s * 0.86, s * 0.68, s * 0.12, col); Pf(c, [x + s * 0.3, y - s * 0.08, x + s * 0.64, y - s * 0.32, x + s * 0.64, y + s * 0.32, x + s * 0.3, y + s * 0.08], col); Ef(c, x - s * 0.4, y - s * 0.52, s * 0.2, s * 0.2, null, col, s * 0.1); Ef(c, x + s * 0.02, y - s * 0.52, s * 0.2, s * 0.2, null, col, s * 0.1); };
+const SHOTNAME = { room: 'CAMERA STAYS IN HERE', still: 'CAMERA HOLDS STILL', shift: 'CAMERA LOOKS ASIDE', close: 'CLOSE-UP', start: 'OPENING SHOT', look: 'LOOK HERE', wall: 'CAMERA WALL' };
+function cameraArt(c, w, h, o) {
+  const col = o.color, P = o.p || {}, shot = P.shot || 'room', s = clamp(Math.min(w, h) * 0.12, 34, 150);
+  if (shot === 'wall') { Rf(c, -w / 2, -h / 2, w, h, Math.min(w, h) / 2, alpha(col, 0.28), col, 6); const up = h >= w; for (let i = -2; i <= 2; i++) { const x = up ? 0 : i * w * 0.18, y = up ? i * h * 0.18 : 0; camIcon(c, x, y, Math.min(w, h) * 0.7, '#16130a'); } return; }
+  if (shot === 'look') { const r = Math.min(w, h) / 2; Ef(c, 0, 0, r * 0.94, r * 0.94, alpha(col, 0.16), col, r * 0.07); Ef(c, 0, 0, r * 0.62, r * 0.36, '#f4f6f8', col, r * 0.06); Ef(c, 0, 0, r * 0.26, r * 0.26, col); Ef(c, 0, 0, r * 0.12, r * 0.12, '#16130a'); return; }
+  Rf(c, -w / 2, -h / 2, w, h, 10, alpha(col, 0.07)); c.save(); c.setLineDash([44, 18, 8, 18]); rr(c, -w / 2 + 5, -h / 2 + 5, w - 10, h - 10, 10); fs(c, null, alpha(col, 0.95), 9); c.restore();
+  const L = Math.min(w, h) * 0.12; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { c.beginPath(); c.moveTo(sx * w / 2, sy * (h / 2 - L)); c.lineTo(sx * w / 2, sy * h / 2); c.lineTo(sx * (w / 2 - L), sy * h / 2); fs(c, null, col, 22); }
+  line(c, -s * 0.5, 0, s * 0.5, 0, alpha(col, 0.8), 6); line(c, 0, -s * 0.5, 0, s * 0.5, alpha(col, 0.8), 6);
+  if (P.zoom > 0 && !P.fit && shot !== 'room' || shot === 'start') { const z = P.zoom > 0 ? +P.zoom : 1, vw = 3840 / z, vh = 2160 / z; if (vw < w * 1.6 || shot === 'start') { c.save(); c.setLineDash([16, 14]); c.strokeStyle = alpha('#ffffff', 0.8); c.lineWidth = 6; c.strokeRect(-vw / 2, -vh / 2, vw, vh); c.restore(); } }
+  c.save(); c.translate(-w / 2 + s * 0.9, -h / 2 + s * 1.02); Rf(c, -s * 0.72, -s * 0.76, s * 1.44, s * 1.4, s * 0.2, col); camIcon(c, 0, s * 0.1, s * 0.86, '#16130a'); c.restore();
+  if (w > 520) { c.fillStyle = col; c.font = '800 ' + Math.round(s * 0.52) + 'px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText((SHOTNAME[shot] || 'CAMERA') + (P.zoom > 0 && !P.fit ? '  ' + P.zoom + '×' : ''), -w / 2 + s * 1.85, -h / 2 + s * 1.0); }
+}
+for (const q of [
+  ['cam-room', 'Camera room', 3840, 2160, '#35c3e8', { shot: 'room' }], ['cam-still', 'Still camera', 3840, 2160, '#f2b233', { shot: 'still', fit: true }], ['cam-close', 'Close-up area', 1920, 1080, '#e85fd0', { shot: 'follow', zoom: 1.6 }],
+  ['cam-wide', 'Wide view area', 3840, 2160, '#57c27a', { shot: 'follow', zoom: 0.6 }], ['cam-ahead', 'Look-aside area', 1920, 1440, '#9b7bff', { shot: 'shift', dx: 6, dy: 0 }], ['cam-look', 'Look-here point', 240, 240, '#ff8a3a', { shot: 'look', radius: 14, pull: 0.6 }],
+  ['cam-wall', 'Camera wall', 60, 2160, '#e5372b', { shot: 'wall' }], ['cam-floor', 'Camera floor', 3840, 60, '#e5372b', { shot: 'wall' }], ['cam-start', 'Opening shot', 960, 540, '#ffffff', { shot: 'start', hold: 1, glide: 1.8, wait: true }]
+]) { ART[q[0]] = cameraArt; add(q[0], q[1], 'Cameras', q[2], q[3], 'camera', q[4], '#16130a', { p: q[5] }); }
 
 /* ---------- the third art set joins the library ---------- */
 for (const a of ADD) { CATALOG.push(a); CAT_BY_ID[a.id] = a; }
@@ -3700,6 +3739,7 @@ function makeObject(a, x, y, extra) {
   if (d.m) o.m = Object.assign({}, d.m);
   return Object.assign(o, extra || null);
 }
+const MAXW = 240;                         // the longest level, in screens
 function plain(src, max) {              // keep only simple values from loaded data
   const out = {};
   if (!src || typeof src !== 'object') return out;
@@ -3772,14 +3812,14 @@ function normProject(p) {
     out.scenes.push({
       id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(),
       name: String(s.name || 'Level').slice(0, 60),
-      w: Math.round(num(s.w, VW, VW, VW * 40)), h: Math.round(num(s.h, VH, VH, VH * 12)),
+      w: Math.round(num(s.w, VW, VW, VW * MAXW)), h: Math.round(num(s.h, VH, VH, VH * 12)),
       bg: BG_BY_ID[s.bg] ? s.bg : 'day',
       bgTop: HEX.test(s.bgTop) ? s.bgTop : '#20232a', bgBottom: HEX.test(s.bgBottom) ? s.bgBottom : '#3a3f4a',
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.5, 2),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules),
-      objects: (Array.isArray(s.objects) ? s.objects.slice(0, 4000) : []).map(o => normObject(o, out.assets))
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam),
+      objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
   }
   if (p.d3 && typeof p.d3 === 'object') out.d3 = p.d3;      // what the 3D levels share: their settings, models, songs
@@ -4405,11 +4445,12 @@ function createGame(host, projectIn, opts) {
 
   let state = 'boot', screen = null, prevScreen = null, destroyed = false;
   let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
-  let zones = { water: [], fan: [], floor: [], ladder: [], tele: [], field: [] }, chanOn = {}, spawnQ = [];
+  let zones = { water: [], fan: [], floor: [], ladder: [], tele: [], field: [], camera: [] }, chanOn = {}, spawnQ = [];
   let score = 0, score0 = 0, lives = project.lives, keys = 0, coinsGot = 0, coinsTotal = 0, totalTime = 0, levelTime = 0, tLevel = 0, tGame = 0, timeLeft = 0, hits = 0;
   let camX = 0, camY = 0, lead = 0, shake = 0, freeze = 0, parts = [], shots = [], ebul = [], pops = [], hint = '', hintT = 0, banner = 0, ending = 0, endKind = '', respawn = { x: 0, y: 0 };
   let iris = 0, frozenT = 0, doubleT = 0, scrollX = 0, side = true, zoom = 1, vw = VW, vh = VH, gmul = 1, coinPop = 0;
   let raf = 0, last = 0, acc = 0, autoScale = 1, slow = 0, fpsN = 0, fpsT = 0, fps = 60;
+  let camShot = null, camHold = 0, camGlide = 0, camGlide0 = 1, camArea = null, camEase = 0;
   let lastPower = '', keyBag = {}, hiddenL = [], zoomT = 1, blinkL = [], chainQ = [], jumpTo = -1, combo = 0, comboT = 0, quakeT = 0, meteorT = 0, drainT = 0;
   let hudR = 190, coinChan = {}, purse = 0, floorT = 0, arriveT = 0, giftT = 0, brk0 = 0, heroJump = 0, floodE = null, arrived = [];
   const isDark = () => scene.dark || (RU.dayNight > 0 && Math.floor(tLevel / RU.dayNight) % 2 === 1);
@@ -4483,7 +4524,7 @@ function createGame(host, projectIn, opts) {
     solids = ents.filter(e => e.role === 'solid' || e.role === 'door' || e.role === 'gate' || e.role === 'crumble' || e.role === 'breakable' || e.role === 'crate' || e.role === 'valve');
     plats = ents.filter(e => e.role === 'platform' || e.role === 'ladder');
     movers = ents.filter(e => e.m); crates = by('crate'); switches = by('switch'); gates = by('gate'); spawners = by('spawner');
-    zones = { water: by('water'), fan: by('fan'), floor: by('floor'), ladder: by('ladder'), tele: by('teleport'), field: by('field') };
+    zones = { water: by('water'), fan: by('fan'), floor: by('floor'), ladder: by('ladder'), tele: by('teleport'), field: by('field'), camera: by('camera') };
     hiddenL = ents.filter(e => e.hid2);
     blinkL = ents.filter(e => (e.role === 'solid' || e.role === 'platform') && +e.p.on > 0 && +e.p.off > 0);
   }
@@ -4513,7 +4554,9 @@ function createGame(host, projectIn, opts) {
     if (RU.flood > 0 && side) { floodE = makeEnt(makeObject('lv-water', scene.w / 2, scene.h + 80, { w: scene.w + 800, h: 160 })); floodE.top = scene.h; ents.push(floodE); index(); }
     respawn = { x: player.x, y: player.y };
     tLevel = 0; levelTime = 0; parts = []; shots = []; ebul = []; pops = []; spawnQ = []; hint = ''; hintT = 0; ending = 0; shake = 0; freeze = 0; lead = 0; acc = 0; chanOn = {}; frozenT = 0; doubleT = 0;
-    timeLeft = scene.timeLimit || 0; scrollX = 0; iris = 1; score0 = score; banner = 2.6;
+    timeLeft = scene.timeLimit || 0; scrollX = 0; iris = 1; score0 = score; banner = 2.6; camArea = null; camEase = 0;
+    camShot = zones.camera.find(z => z.p.shot === 'start') || null; if (camShot) { camHold = clamp(camShot.p.hold == null ? 1 : +camShot.p.hold, 0, 20); camGlide = camGlide0 = clamp(+camShot.p.glide || 1.5, 0.1, 20); if (opts.spawn) camShot = null; }
+    if (zones.camera.length) { zoom = zoomT = camZoom(); vw = VW / zoom; vh = VH / zoom; }
     if (noPlayer) say('This level has no Player. Add a hero from the Library.', 6);
     updateCamera(0, true);
     $('.gds-tb[data-b="fire"]').hidden = !(player.p.shoot || player.p.sword || player.p.bomb);
@@ -4688,6 +4731,8 @@ function createGame(host, projectIn, opts) {
     const p = player, P = p.p;
     p.px = p.x; p.py = p.y;
     if (p.gone) return;
+    if (camShot) { if (camHold > 0) camHold -= dt; else { camGlide -= dt; if (camGlide <= 0) camShot = null; } }
+    if (camShot && camShot.p.wait !== false) { if (p.sincePress < 0.05 && tLevel > 0.4) { camHold = 0; camGlide = Math.min(camGlide, 0.3); } p.sincePress = 9; input.x = 0; input.y = 0; }   // the hero waits for the opening shot
     if (p.inCannon) {                                // loaded in a cannon: wait for the bang, or press jump
       const cn = p.inCannon; p.x = p.px = cn.x; p.y = p.py = cn.y - p.hoy; p.vx = p.vy = 0; cn.load -= dt;
       if (cn.load <= 0 || p.sincePress <= FEEL.buffer) { const r = ((cn.o.rot || 0) + (cn.o.flip ? 180 : 0)) * Math.PI / 180, pw = clamp(+cn.p.power || 2.2, 0.5, 6) * 1500; p.vx = Math.sin(r) * pw; p.vy = -Math.cos(r) * pw; p.kb = 0.35; p.inCannon = null; cn.cd = 0.7; cn.s.squash = 1; p.jumping = false; p.grounded = false; p.sincePress = 9; p.inv = Math.max(p.inv, 0.3); sfx('boom'); burst(cn.x, cn.y, '#ffffff', 14, 700); if (settings.shake) shake = 0.12; }
@@ -4698,7 +4743,7 @@ function createGame(host, projectIn, opts) {
     p.mute = fk === 'silence';
     if (fk === 'heal') { fz.healT = (fz.healT || 0) + dt; if (fz.healT >= 2) { fz.healT = 0; if (lives < project.lives) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); sfx('life'); } } }
     else if (fk === 'poison') { p.poisonT = (p.poisonT || 0) + dt; if (p.poisonT >= 1.5) { p.poisonT = 0; hurt(false, p.x, p.y + 100); } } else p.poisonT = 0;
-    if (zones.field.length) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : (scene.zoom || 1); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
+    if (zones.field.length || zones.camera.length) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : camZoom(); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
     for (const k in p.buff) if (p.buff[k] > 0 && !(RU.everPower && BADBUFF.indexOf(k) < 0)) p.buff[k] -= dt;
     if (!p.ghost) setSize(p.buff.tiny > 0 ? 0.5 : p.buff.giant > 0 ? 1.6 : 1);
     if (heroJump > 0) heroJump -= dt;
@@ -5462,22 +5507,56 @@ function createGame(host, projectIn, opts) {
     if (opts.onEvent) opts.onEvent(endKind, { level: sceneIx, score: score, time: levelTime });
   }
 
-  /* ---------- camera ---------- */
+  /* ---------- camera: the level says how it follows, and camera pieces on the stage take over where they stand ---------- */
+  function areaAt(x, y) {                            // the smallest camera area around a point
+    let best = null;
+    for (const z of zones.camera) if (z.alive && (z.p.shot || 'room') !== 'start' && z.p.shot !== 'wall' && z.p.shot !== 'look' && Math.abs(x - z.x) <= z.w / 2 && Math.abs(y - z.y) <= z.h / 2 && active(z) && (!best || z.w * z.h < best.w * best.h)) best = z;
+    return best;
+  }
+  function camZoom() {
+    if (camShot && camShot.p.zoom > 0) return clamp(+camShot.p.zoom, 0.4, 2.5);
+    const z = zones.camera.length ? areaAt(player.x, player.y) : null;
+    if (z && z.p.fit) return clamp(Math.max(VW / z.w, VH / z.h), 0.4, 2.5);
+    return z && z.p.zoom > 0 ? clamp(+z.p.zoom, 0.4, 2.5) : (scene.zoom || 1);
+  }
   function updateCamera(dt, snap, a) {
     const p = player; if (!p) return;
     a = a == null ? 1 : a;
-    const px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a);
-    const wantLead = side ? p.facing * (Math.abs(p.vx) > 120 ? 300 : 90) / zoom : 0;
+    const px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a), CM = scene.cam || {}, how = CM.follow || 'smooth', high = CM.high > 0 ? +CM.high : 0.6, quick = CM.speed > 0 ? +CM.speed : how === 'tight' ? 2.6 : 1;
+    const wantLead = side ? p.facing * (Math.abs(p.vx) > 120 ? 300 : 90) / zoom * (CM.ahead == null ? how === 'tight' ? 0 : 1 : +CM.ahead) : 0;
     lead = snap ? wantLead : lerp(lead, wantLead, 1 - Math.exp(-dt * 2.2));
-    const tx = px + lead - vw / 2;
+    let tx = px + lead - vw / 2;
     let ty;
-    if (!side) ty = py - vh / 2;
-    else if (snap) ty = py - vh * 0.6;
-    else if (py - camY < vh * 0.32) ty = py - vh * 0.32;
-    else if (py - camY > vh * 0.66) ty = py - vh * 0.66;
+    if (how === 'screens') { tx = Math.floor(px / vw) * vw; ty = Math.floor(py / vh) * vh; }
+    else if (!side) ty = py - vh / 2;
+    else if (snap) ty = py - vh * high;
+    else if (how === 'steady' && !p.grounded && py - camY > vh * 0.12 && py - camY < vh * 0.88) ty = camY;
+    else if (how === 'steady') ty = py - vh * high;
+    else if (py - camY < vh * (high - 0.28)) ty = py - vh * (high - 0.28);
+    else if (py - camY > vh * (high + 0.06)) ty = py - vh * (high + 0.06);
     else ty = camY;
-    camX = snap ? tx : lerp(camX, tx, 1 - Math.exp(-dt * 7));
-    camY = snap ? ty : lerp(camY, ty, 1 - Math.exp(-dt * 6));
+    let held = false;
+    if (zones.camera.length) {
+      const maxX = Math.max(0, scene.w - vw), maxY = Math.max(0, scene.h - vh), z = areaAt(px, py), was = camArea;
+      for (const q of zones.camera) if (q.alive && q.p.shot === 'look' && active(q)) { const r = clamp(+q.p.radius || 12, 1, 60) * TILE, d = Math.hypot(q.x - px, q.y - py); if (d < r) { const k = clamp(+q.p.pull || 0.5, 0, 1) * clamp((1 - d / r) * 2.5, 0, 1); tx = lerp(tx, q.x - vw / 2, k); ty = lerp(ty, q.y - vh / 2, k); held = true; } }
+      if (z) {
+        const shot = z.p.shot || 'room', L = z.x - z.w / 2, U = z.y - z.h / 2; held = true;
+        if (shot === 'still') { tx = z.x - vw / 2; ty = z.y - vh / 2; }
+        else if (shot === 'shift') { tx += (+z.p.dx || 0) * TILE; ty += (+z.p.dy || 0) * TILE; }
+        else { tx = z.w > vw ? clamp(tx, L, L + z.w - vw) : z.x - vw / 2; ty = z.h > vh ? clamp(ty, U, U + z.h - vh) : z.y - vh / 2; }
+      }
+      for (const q of zones.camera) if (q.alive && q.p.shot === 'wall' && active(q)) {
+        if (q.h >= q.w) { if (Math.abs(py - q.y) <= q.h / 2) { tx = px < q.x ? Math.min(tx, q.x - vw) : Math.max(tx, q.x); held = true; } }
+        else if (Math.abs(px - q.x) <= q.w / 2) { ty = py < q.y ? Math.min(ty, q.y - vh) : Math.max(ty, q.y); held = true; }
+      }
+      tx = clamp(tx, 0, maxX); ty = clamp(ty, 0, maxY); camArea = z; if (z !== was) camEase = 1;
+    }
+    if (camEase > 0) camEase -= dt;
+    const q1 = held || camEase > 0 ? (camArea && camArea.p.speed > 0 ? +camArea.p.speed : 1) * 4.5 : 7 * quick, q2 = held || camEase > 0 ? q1 : how === 'steady' ? 3.2 * quick : 6 * quick;
+    if (camShot) {                                    // the opening shot, then a glide to the hero
+      const k = camHold > 0 ? 0 : clamp(1 - camGlide / camGlide0, 0, 1), e = k * k * (3 - 2 * k);
+      camX = lerp(camShot.x - vw / 2, tx, e); camY = lerp(camShot.y - vh / 2, ty, e);
+    } else { camX = snap ? tx : lerp(camX, tx, 1 - Math.exp(-dt * (how === 'screens' ? 9 : q1))); camY = snap ? ty : lerp(camY, ty, 1 - Math.exp(-dt * (how === 'screens' ? 9 : q2))); }
     if (scene.scroll > 0 && side) camX = scrollX;
     camX = scene.w > vw ? clamp(camX, 0, scene.w - vw) : (scene.w - vw) / 2;
     if (RU.noBack && side) camX = Math.max(camX, Math.min(backX, Math.max(0, scene.w - vw)));
@@ -5531,7 +5610,7 @@ function createGame(host, projectIn, opts) {
     }
     if (e.gone > 0 || e.hid2 || (e === player && e.inCannon)) return;
     if (e.role === 'hazard' && s.off && !s.warn && !/^mc-(laser|steam|firejet|elecfloor)$/.test(e.o.a)) { c.save(); c.globalAlpha = 0.25; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
-    if ((e.role === 'music' || e.role === 'sound') && !e.p.seen) return;          // heard, not seen
+    if ((e.role === 'music' || e.role === 'sound') && !e.p.seen || e.role === 'camera') return;          // heard or felt, not seen
     if (e.ghosted) { c.save(); c.globalAlpha = 0.28; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (e.p.foeWall && e.role === 'solid') { c.save(); c.globalAlpha = 0.35; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (s.pivot) { c.strokeStyle = 'rgba(20,22,28,.9)'; c.lineWidth = 10; c.beginPath(); c.moveTo(s.pivot[0], s.pivot[1]); c.lineTo(s.dx, s.dy); c.stroke(); c.strokeStyle = '#8f98a3'; c.lineWidth = 5; c.setLineDash([14, 10]); c.stroke(); c.setLineDash([]); c.fillStyle = '#3b4450'; c.fillRect(s.pivot[0] - 16, s.pivot[1] - 16, 32, 32); }
@@ -5955,7 +6034,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
   c.setTransform(canvas.width / VW, 0, 0, canvas.height / VH, 0, 0);
   drawBackdrop(c, scene, camX, camY, t || 0);
   c.save(); c.translate(-camX, -camY);
-  for (const pass of [0, 1, 2]) for (const o of scene.objects) { const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
+  for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
   c.restore();
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -5978,7 +6057,7 @@ function exportHTML(project, runtimeSource, engine) {        // engine: the 3D e
 function boot(host, project) { return createGame(host, project, { standalone: true }).start(); }
 
 return {
-  VW: VW, VH: VH, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
+  VW: VW, VH: VH, MAXW: MAXW, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
   CATALOG: CATALOG, CAT_BY_ID: CAT_BY_ID, ROLES: ROLES, BACKDROPS: BACKDROPS, SONGS: SONGS, ART: ART, QUALITY: QUALITY, QNAME: QNAME,
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
@@ -6840,13 +6919,16 @@ var player = null
 var crates = []
 var solids = []
 var ents = []
-var zones = {"water": [], "fan": [], "floor": [], "ladder": [], "tele": [], "field": []}
+var zones = {"water": [], "fan": [], "floor": [], "ladder": [], "tele": [], "field": [], "camera": []}
 var input = thing({"x": 0.0, "y": 0.0, "jumpHeld": false})
 var parts = []
 var pops = []
 var scrollX = 0.0
 var vw = VW
 var endKind = ""
+var camShot = null
+var camHold = 0.0
+var camGlide = 0.0
 var shake = 0.0
 const EVER = ["speedT", "magnetT", "starT", "featherT", "blasterT", "jetT"]
 var lives = project.get("lives")
@@ -6860,6 +6942,9 @@ var zoom = 1.0
 var lead = 0.0
 var vh = VH
 var camY = 0.0
+var camArea = null
+var camEase = 0.0
+var camGlide0 = 1.0
 var camX = 0.0
 var backX = 0.0
 var zoomT = 1.0
@@ -7351,6 +7436,20 @@ func stepPlayer(dt):
 	p.py = p.y
 	if p.gone:
 		return
+	if camShot:
+		if camHold > 0.0:
+			camHold -= dt
+		else:
+			camGlide -= dt
+			if camGlide <= 0.0:
+				camShot = null
+	if camShot and camShot.p.get("wait") != false:
+		if p.sincePress < 0.05 and tLevel > 0.4:
+			camHold = 0.0
+			camGlide = minf(camGlide, 0.3)
+		p.sincePress = 9.0
+		input.x = 0.0
+		input.y = 0.0
 	if p.inCannon:
 		var cn = p.inCannon
 		p.px = cn.x
@@ -7401,8 +7500,8 @@ func stepPlayer(dt):
 			hurt(false, p.x, p.y + 100.0)
 	else:
 		p.poisonT = 0.0
-	if zones.get("field").size():
-		zoomT = clampf(num(fz.p.get("zoom"), 1.4), 0.5, 2.0) if fk == "zoom" else num(scene.get("zoom"), 1.0)
+	if zones.get("field").size() or zones.get("camera").size():
+		zoomT = clampf(num(fz.p.get("zoom"), 1.4), 0.5, 2.0) if fk == "zoom" else camZoom()
 		if absf(zoom - zoomT) > 0.002:
 			zoom = lerpf(zoom, zoomT, 1.0 - exp((-dt) * 4.0))
 			vw = VW / zoom
@@ -8185,7 +8284,6 @@ func hurt(pit, srcX, srcY = null, foe = null):
 		p.vy = dy / d * 900.0
 
 
-## Camera
 func updateCamera(dt, snap, a = null):
 	var p = player
 	if not p:
@@ -8193,22 +8291,86 @@ func updateCamera(dt, snap, a = null):
 	a = 1.0 if a == null else a
 	var px = lerpf(p.px, p.x, N(a))
 	var py = lerpf(p.py, p.y, N(a))
-	var wantLead = ((p.facing * (300.0 if absf(p.vx) > 120.0 else 90.0)) / zoom) if side else 0.0
+	var CM = orr(scene.get("cam"), {})
+	var how = CM.get("follow") if CM.get("follow") else "smooth"
+	var high = N(CM.get("high")) if N(CM.get("high")) > 0.0 else 0.6
+	var quick = N(CM.get("speed")) if N(CM.get("speed")) > 0.0 else 2.6 if how == "tight" else 1.0
+	var wantLead = ((p.facing * (300.0 if absf(p.vx) > 120.0 else 90.0)) / zoom * ((0.0 if how == "tight" else 1.0) if CM.get("ahead") == null else N(CM.get("ahead")))) if side else 0.0
 	lead = wantLead if snap else lerpf(lead, wantLead, 1.0 - exp((-dt) * 2.2))
 	var tx = px + lead - vw / 2.0
 	var ty = null
-	if not side:
+	if how == "screens":
+		tx = floorf(px / vw) * vw
+		ty = floorf(py / vh) * vh
+	elif not side:
 		ty = py - vh / 2.0
 	elif snap:
-		ty = py - vh * 0.6
-	elif (py - N(camY)) < (vh * 0.32):
-		ty = py - vh * 0.32
-	elif (py - N(camY)) > (vh * 0.66):
-		ty = py - vh * 0.66
+		ty = py - vh * high
+	elif how == "steady" and not p.grounded and (py - N(camY)) > (vh * 0.12) and (py - N(camY)) < (vh * 0.88):
+		ty = camY
+	elif how == "steady":
+		ty = py - vh * high
+	elif (py - N(camY)) < (vh * (high - 0.28)):
+		ty = py - vh * (high - 0.28)
+	elif (py - N(camY)) > (vh * (high + 0.06)):
+		ty = py - vh * (high + 0.06)
 	else:
 		ty = camY
-	camX = tx if snap else lerpf(camX, tx, 1.0 - exp((-dt) * 7.0))
-	camY = ty if snap else lerpf(N(camY), N(ty), 1.0 - exp((-dt) * 6.0))
+	var held = false
+	if zones.get("camera").size():
+		var maxX = maxf(0.0, N(scene.get("w")) - vw)
+		var maxY = maxf(0.0, N(scene.get("h")) - vh)
+		var z = areaAt(px, py)
+		var was = camArea
+		for q in zones.get("camera"):
+			if q.alive and q.p.get("shot") == "look" and active(q):
+				var r = clampf(num(q.p.get("radius"), 12.0), 1.0, 60.0) * TILE
+				var d = hyp(q.x - px, q.y - py)
+				if d < r:
+					var k = clampf(num(q.p.get("pull"), 0.5), 0.0, 1.0) * clampf((1.0 - d / r) * 2.5, 0.0, 1.0)
+					tx = lerpf(tx, q.x - vw / 2.0, k)
+					ty = lerpf(N(ty), q.y - vh / 2.0, k)
+					held = true
+		if z:
+			var shot = z.p.get("shot") if z.p.get("shot") else "room"
+			var L = z.x - z.w / 2.0
+			var U = z.y - z.h / 2.0
+			held = true
+			if shot == "still":
+				tx = z.x - vw / 2.0
+				ty = z.y - vh / 2.0
+			elif shot == "shift":
+				tx += N(z.p.get("dx")) * TILE
+				ty = N(ty) + (N(z.p.get("dy")) * TILE)
+			else:
+				tx = clampf(tx, L, L + z.w - vw) if z.w > vw else z.x - vw / 2.0
+				ty = clampf(N(ty), U, U + z.h - vh) if z.h > vh else z.y - vh / 2.0
+		for q in zones.get("camera"):
+			if q.alive and q.p.get("shot") == "wall" and active(q):
+				if q.h >= q.w:
+					if absf(py - q.y) <= (q.h / 2.0):
+						tx = minf(tx, q.x - vw) if px < q.x else maxf(tx, q.x)
+						held = true
+				elif absf(px - q.x) <= (q.w / 2.0):
+					ty = minf(N(ty), q.y - vh) if py < q.y else maxf(N(ty), q.y)
+					held = true
+		tx = clampf(tx, 0.0, maxX)
+		ty = clampf(N(ty), 0.0, maxY)
+		camArea = z
+		if z != was:
+			camEase = 1.0
+	if camEase > 0.0:
+		camEase -= dt
+	var q1 = ((N(camArea.p.get("speed")) if camArea and N(camArea.p.get("speed")) > 0.0 else 1.0) * 4.5) if held or camEase > 0.0 else 7.0 * quick
+	var q2 = q1 if held or camEase > 0.0 else 3.2 * quick if how == "steady" else 6.0 * quick
+	if camShot:
+		var k = 0.0 if camHold > 0.0 else clampf(1.0 - camGlide / camGlide0, 0.0, 1.0)
+		var e = k * k * (3.0 - 2.0 * k)
+		camX = lerpf(camShot.x - vw / 2.0, tx, e)
+		camY = lerpf(camShot.y - vh / 2.0, N(ty), e)
+	else:
+		camX = tx if snap else lerpf(camX, tx, 1.0 - exp((-dt) * (9.0 if how == "screens" else q1)))
+		camY = ty if snap else lerpf(N(camY), N(ty), 1.0 - exp((-dt) * (9.0 if how == "screens" else q2)))
 	if N(scene.get("scroll")) > 0.0 and side:
 		camX = scrollX
 	camX = clampf(camX, 0.0, N(scene.get("w")) - vw) if N(scene.get("w")) > vw else (N(scene.get("w")) - vw) / 2.0
@@ -8217,11 +8379,30 @@ func updateCamera(dt, snap, a = null):
 	camY = clampf(N(camY), 0.0, N(scene.get("h")) - vh) if N(scene.get("h")) > vh else (N(scene.get("h")) - vh) / 2.0
 
 
+## Camera: the level says how it follows, and camera pieces on the stage take over where they stand
+## The smallest camera area around a point
+func areaAt(x, y):
+	var best = null
+	for z in zones.get("camera"):
+		if ((((((z.alive and ((z.p.get("shot") if z.p.get("shot") else "room") != "start")) and z.p.get("shot") != "wall") and z.p.get("shot") != "look") and absf(x - z.x) <= (z.w / 2.0)) and absf(y - z.y) <= (z.h / 2.0)) and active(z)) and (not best or (z.w * z.h) < (best.w * best.h)):
+			best = z
+	return best
+
+
 ## The player
 func jumpV():
 	var jh = clampf(num(player.p.get("jump"), 3.2), 0.5, 14.0) * TILE
 	var gm = gmul * (clampf(N(player.p.get("weight")), 0.2, 3.0) if N(player.p.get("weight")) > 0.0 else 1.0)
 	return thing({"g": (2.0 * jh) / (0.36 * 0.36) * gm, "v0": (2.0 * jh) / 0.36 * sqrt(gm)})
+
+
+func camZoom():
+	if camShot and N(camShot.p.get("zoom")) > 0.0:
+		return clampf(N(camShot.p.get("zoom")), 0.4, 2.5)
+	var z = areaAt(player.x, player.y) if zones.get("camera").size() else null
+	if z and z.p.get("fit"):
+		return clampf(maxf(VW / z.w, VH / z.h), 0.4, 2.5)
+	return clampf(N(z.p.get("zoom")), 0.4, 2.5) if z and N(z.p.get("zoom")) > 0.0 else num(scene.get("zoom"), 1.0)
 
 
 ## Tiny or giant: grows from the feet up, and only where there is room
@@ -10093,7 +10274,7 @@ func index():
 	switches = by.call("switch")
 	gates = by.call("gate")
 	spawners = by.call("spawner")
-	zones = {"water": by.call("water"), "fan": by.call("fan"), "floor": by.call("floor"), "ladder": by.call("ladder"), "tele": by.call("teleport"), "field": by.call("field")}
+	zones = {"water": by.call("water"), "fan": by.call("fan"), "floor": by.call("floor"), "ladder": by.call("ladder"), "tele": by.call("teleport"), "field": by.call("field"), "camera": by.call("camera")}
 	hiddenL = ents.filter(func(e): return e.hid2)
 	blinkL = ents.filter(func(e): return (e.role == "solid" or e.role == "platform") and N(e.p.get("on")) > 0.0 and N(e.p.get("off")) > 0.0)
 	sort_ground()
@@ -10262,6 +10443,18 @@ func loadLevel(ix):
 	iris = 1.0
 	score0 = score
 	banner = 2.6
+	camArea = null
+	camEase = 0.0
+	camShot = orr(find_in(zones.get("camera"), func(z): return z.p.get("shot") == "start"), null)
+	if camShot:
+		camHold = clampf(1.0 if camShot.p.get("hold") == null else N(camShot.p.get("hold")), 0.0, 20.0)
+		camGlide0 = clampf(num(camShot.p.get("glide"), 1.5), 0.1, 20.0)
+		camGlide = camGlide0
+	if zones.get("camera").size():
+		zoomT = camZoom()
+		zoom = zoomT
+		vw = VW / zoom
+		vh = VH / zoom
 	if noPlayer:
 		say("This level has no Player. Add a hero from the Library.", 6.0)
 	updateCamera(0.0, true)
@@ -12067,7 +12260,7 @@ function thumb(cv, a, wCss, hCss) {
   c.translate(cv.width / 2, cv.height / 2); c.scale(k, k);
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
-const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
+const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Cameras', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
 function renderLibrary() {
   const box = $('libCats'); box.textContent = '';
   for (const cName of ['All'].concat(CAT_ORDER, '3D models')) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
@@ -12076,15 +12269,14 @@ function renderLibrary() {
   let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
   items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (!q || (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase().indexOf(q) >= 0); });
   items.sort((x, y) => CAT_ORDER.indexOf(defOf(x).cat) - CAT_ORDER.indexOf(defOf(y).cat));
+  if (libSee) libSee.disconnect(); const see = libSee = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { see.unobserve(e.target); paintTile(e.target.firstChild, e.target.dataset.a, 64, 48); } }, { root: gridEl, rootMargin: '400px' });
   let lastCat = '';
   for (const a of items) {
     const d = defOf(a), cv = h('canvas');
     if (libCat === 'All' && !q && d.cat !== lastCat) { lastCat = d.cat; gridEl.appendChild(h('div', { class: 'cathead', text: d.cat })); }
     const b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (d.stamp ? d.stamp.objects.length + ' pieces' : (G.ROLES[d.role] || G.ROLES.none).name), onclick: function () { arm(a); } }, cv, h('span', { text: d.name }));
     gridEl.appendChild(b);
-    if (d.stamp) stampThumb(cv, d.stamp, 64, 48);
-    else if (d.img) { const im = new Image(); im.onload = function () { thumb(cv, a, 64, 48); }; im.src = project.assets[a.slice(4)].src; }
-    else thumb(cv, a, 64, 48);
+    see.observe(b);
   }
   if (q && libCat === 'All') gridEl.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: 'Look in the 3D models too', onclick: function () { libCat = '3D models'; renderLibrary(); } }));
   if (!items.length) gridEl.appendChild(h('p', { class: 'note', style: 'grid-column:1/-1', text: libCat === 'My pictures' ? 'No pictures yet. Import a PNG, JPEG, WebP or GIF below.' : libCat === 'My stamps' ? 'No stamps yet. Select some pieces and press Save as stamp in the inspector.' : 'Nothing matches that search.' }));
@@ -12120,7 +12312,7 @@ function refreshLevels() {
   const set = function (k, v) { s[k] = v; commit(); refreshLevels(); };
   p.appendChild(sec('This level', kv(
     field('lv-name', 'Name', h('input', { id: 'lv-name', type: 'text', value: s.name, maxlength: 60, onchange: function () { set('name', this.value.trim() || 'Level'); } })),
-    field('lv-w', 'Width', h('span', { class: 'two' }, pre('×', numIn('lv-w', +(s.w / VW).toFixed(2), function (v) { set('w', Math.round(v * VW)); }, { min: 1, max: 40, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
+    field('lv-w', 'Width', h('span', { class: 'two' }, pre('×', numIn('lv-w', +(s.w / VW).toFixed(2), function (v) { set('w', Math.round(v * VW)); }, { min: 1, max: G.MAXW, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
     field('lv-h', 'Height', h('span', { class: 'two' }, pre('×', numIn('lv-h', +(s.h / VH).toFixed(2), function (v) { set('h', Math.round(v * VH)); }, { min: 1, max: 12, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
     field('lv-view', 'View', selIn('lv-view', s.gravity === false ? 'top' : 'side', [['side', 'Side view (jump)'], ['top', 'Top-down (fly)']], function (v) { set('gravity', v !== 'top'); })),
     field('lv-bg', 'Backdrop', selIn('lv-bg', s.bg, G.BACKDROPS.map(b => [b.id, b.name]), function (v) { set('bg', v); })),
@@ -12131,7 +12323,7 @@ function refreshLevels() {
     [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
     field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
     [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
-    field('lv-zoom', 'Camera', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
+    field('lv-zoom', 'Zoom', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
     field('lv-time', 'Time limit', h('span', { class: 'two' }, numIn('lv-time', s.timeLimit || 0, function (v) { set('timeLimit', Math.round(v)); }, { min: 0, max: 3600, step: 5 }), h('span', { class: 'note', text: 's, 0 = none' }))),
     s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),
     s.gravity === false ? [] : field('lv-scroll', 'Auto-scroll', h('span', { class: 'two' }, numIn('lv-scroll', s.scroll || 0, function (v) { set('scroll', Math.round(v)); }, { min: 0, max: 2000, step: 20 }), h('span', { class: 'note', text: 'px/s, 0 = off' })))),
@@ -12724,7 +12916,7 @@ function miniRect() {
   const s = S(), W = wrap.clientWidth, H = wrap.clientHeight;
   if (!minimap || W < 420 || (s.w * view.z <= W + 2 && s.h * view.z <= H + 2)) return null;
   const mw = Math.min(240, W * 0.3), k = Math.min(mw / s.w, 110 / s.h);
-  return { x: W - s.w * k - 12, y: H - s.h * k - 12, w: s.w * k, h: s.h * k, k: k };
+  return { x: W - s.w * k - 22, y: H - s.h * k - 22, w: s.w * k, h: s.h * k, k: k };
 }
 function miniHit(sx, sy) { const r = miniRect(); return !!r && sx >= r.x - 4 && sx <= r.x + r.w + 4 && sy >= r.y - 4 && sy <= r.y + r.h + 4; }
 function miniGo(sx, sy) { const r = miniRect(); if (!r) return; view.x = (sx - r.x) / r.k - wrap.clientWidth / view.z / 2; view.y = (sy - r.y) / r.k - wrap.clientHeight / view.z / 2; redraw(); }
@@ -12770,7 +12962,7 @@ function playHere() {
 $('viewBtn').addEventListener('click', function () {
   const tick = v => v ? 'On' : 'Off';
   openMenu(this, [['Rulers', function () { rulers = !rulers; redraw(); }, tick(rulers)], ['Minimap', function () { minimap = !minimap; redraw(); }, tick(minimap)], ['Live preview', toggleLive, tick(live) + '  L'], ['Scatter while painting', function () { scatter = !scatter; toast(scatter ? 'Scatter on: painted scenery varies in size and flips' : 'Scatter off'); }, tick(scatter)], ['Paint colours onto new pieces', function () { brush.on = !brush.on; }, tick(brush.on)], null,
-    ['Hide the side panels', toggleZen, 'Tab'], ['Fit the whole level', frameAll, 'F'], ['Go to the start view', frameStart]]);
+    ['Screens under the stage', function () { filmOn = !filmOn; try { localStorage.setItem('gds.film', filmOn ? '1' : '0'); } catch (e) {} filmKey = ''; drawFilm(); redraw(); }, tick(filmOn)], ['Mouse wheel', function () { wheelPans = !wheelPans; try { localStorage.setItem('gds.wheel', wheelPans ? 'pan' : 'zoom'); } catch (e) {} toast(wheelPans ? 'The wheel moves along the level. Hold Ctrl to zoom.' : 'The wheel zooms. Hold Shift to move along the level.'); }, wheelPans ? 'Moves along' : 'Zooms'], null, ['Hide the side panels', toggleZen, 'Tab'], ['Fit the whole level', frameAll, 'F'], ['Go to the start view', frameStart]]);
 });
 $('testBtn').addEventListener('click', function () {
   const tick = v => v ? 'On' : 'Off', flip = k => function () { testOpt[k] = !testOpt[k]; if (game && game.cheat) game.cheat[k] = testOpt[k]; };
@@ -14728,10 +14920,10 @@ async function godotEntries(src, step, three) {
     say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si]; if (s.kind === '3d') { const c = three && await three.cover(si, add), f = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + f); add(f, '[gd_scene load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/level.gd" id="1"]\n' + (c ? '[ext_resource type="Texture2D" path="res://' + c + '" id="2"]\n' : '') + '\n[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\n' + (c ? 'backdrop = ExtResource("2")\n' : '') + 'options = {"music": "none", "cover": true}\n'); continue; } const cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam]); let sky = skies.get(bk);
 if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } skies.set(bk, sky); }
     const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky.file]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; };
-    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol };
+    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol, cam: s.cam || {} };
     let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\n' + (sky.layers.length ? 'layer_art = Array[Texture2D]([' + sky.layers.map(l => ref('Texture2D', 'res://' + l.file)).join(', ') + '])\nlayer_info = ' + gdVal(sky.layers.map(l => [l.k, l.x, l.y, 1])) + '\n' : '') + 'options = ' + gdVal(opt) + '\n', n = 0;
     for (const o of s.objects) {
-      const seen = !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, P = Object.assign({}, o.p);
+      const seen = o.role !== 'camera' && !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, P = Object.assign({}, o.p);
       const nm = (o.name || (G.CAT_BY_ID[o.a] || {}).name || 'Piece').replace(/[^\p{L}\p{N} _-]/gu, '').trim() + ' ' + (++n); body += '\n[node name=' + gdText(nm) + ' type="Node2D" parent="."]\n' + (o.op != null && o.op < 1 ? 'modulate = Color(1, 1, 1, ' + gdNum(o.op) + ')\n' : '') + (o.role === 'player' ? 'z_index = 2\n' : o.depth != null && o.depth !== 1 ? 'z_index = ' + (o.depth < 1 ? -10 : 10) + '\n' : '') + 'position = ' + gdVec(o.x, o.y) + '\n' + (o.rot ? 'rotation = ' + gdNum(o.rot * Math.PI / 180) + '\n' : '') + 'script = ExtResource("2")\nrole = ' + gdText(o.role) + '\nasset = ' + gdText(o.a) + '\n' +
         (L ? 'art = Array[Texture2D]([' + L.files.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\n' + (L.cols > 1 ? 'art_columns = ' + L.cols + '\n' : '') + (L.frames > 1 ? 'frames = ' + L.frames + '\n' : '') + 'art_size = ' + gdVec(L.w, L.h) + '\n' + (Object.keys(L.states).length ? 'states = {' + Object.keys(L.states).map(k => gdText(k) + ': ' + ref('Texture2D', 'res://' + L.states[k])).join(', ') + '}\n' : '') : '') + 'box = ' + gdVec(o.w, o.h) + '\ncolour = ' + gdText(o.color || '#ffffff') + '\ncolour2 = ' + gdText(o.color2 || '#ffffff') + '\n' + (o.text ? 'text = ' + gdText(o.text) + '\n' : '') + (o.flip ? 'flipped = true\n' : '') + (o.depth != null && o.depth !== 1 ? 'depth = ' + gdNum(o.depth) + '\n' : '') + (Object.keys(P).length ? 'options = ' + gdVal(P) + '\n' : '') + (o.m && o.m.type && o.m.type !== 'none' ? 'motion = ' + gdVal(o.m) + '\n' : '');
     }
@@ -15069,6 +15261,154 @@ async function godotBoth(say) {
   }
   E2.push({ name: 'scripts/run.gd', data: enc.encode($('godot-run').textContent.replace(/^\n/, '')) }); return E2.concat(out);
 }
+
+/* =====================================================================
+   PART 9e: camera placement, the screen strip, easier scrolling and the big Library
+   ===================================================================== */
+const SHOTS = [['room', 'Stays inside this frame'], ['follow', 'Follows, with this zoom'], ['still', 'Holds still on the middle'], ['shift', 'Follows, but looks aside'], ['look', 'Leans toward this point'], ['wall', 'Never looks past this line'], ['start', 'Opening shot, then glides to the hero']];
+FIELDS.camera = [
+  { k: 'shot', l: 'Camera', t: 'sel', rer: 1, o: SHOTS },
+  { k: 'fit', l: 'Zoom to fit this frame', t: 'check', rer: 1, when: P => ['room', 'still', 'follow', 'shift'].indexOf(P.shot || 'room') >= 0 },
+  { k: 'zoom', l: 'Zoom', min: 0, max: 2.5, step: 0.05, u: '×, 0 = as the level', when: P => ['look', 'wall'].indexOf(P.shot) < 0 && !P.fit },
+  { k: 'speed', l: 'Moves', min: 0, max: 6, step: 0.1, u: '× speed, 0 = normal', when: P => ['room', 'still', 'follow', 'shift'].indexOf(P.shot || 'room') >= 0 },
+  { k: 'dx', l: 'Looks across', min: -30, max: 30, step: 0.5, u: 'tiles', when: P => P.shot === 'shift' }, { k: 'dy', l: 'Looks down', min: -20, max: 20, step: 0.5, u: 'tiles', when: P => P.shot === 'shift' },
+  { k: 'radius', l: 'Reach', min: 1, max: 60, step: 0.5, u: 'tiles', when: P => P.shot === 'look' }, { k: 'pull', l: 'Pull', min: 0.05, max: 1, step: 0.05, u: '1 = looks right at it', when: P => P.shot === 'look' },
+  { k: 'hold', l: 'Holds for', min: 0, max: 20, step: 0.1, u: 'seconds', when: P => P.shot === 'start' }, { k: 'glide', l: 'Glides for', min: 0.1, max: 20, step: 0.1, u: 'seconds', when: P => P.shot === 'start' }, { k: 'wait', l: 'The hero waits for it', t: 'check', inv: 1, when: P => P.shot === 'start' }
+].concat(WIRE);
+const FOLLOWS = [['smooth', 'Smooth: leads the hero a little'], ['tight', 'Tight: hero always in the middle'], ['steady', 'Steady: no bobbing on jumps'], ['screens', 'Screen by screen']];
+function viewBox() { const W = wrap.clientWidth / view.z, H = wrap.clientHeight / view.z; return { x: view.x, y: view.y, w: W, h: H, cx: view.x + W / 2, cy: view.y + H / 2 }; }
+function addCamera(shot) {                           // a camera piece where you are looking right now
+  const s = S(), v = viewBox(), sn = n => Math.round(n / T) * T, box = { room: ['cam-room', 0.86, 1], still: ['cam-still', 0.8, 1], wall: ['cam-wall', 0, 0], look: ['cam-look', 0, 0], start: ['cam-start', 0, 0] }[shot] || ['cam-room', 0.86, 1], o = newObject(box[0], clamp(v.cx, 0, s.w), clamp(v.cy, 0, s.h));
+  if (box[1]) { let w = Math.min(v.w * box[1], s.w), hh = shot === 'still' ? w * 9 / 16 : Math.min(v.h * box[1], s.h); const zm = s.zoom || 1; if (shot === 'room') { w = Math.max(w, VW / zm * 0.999); hh = Math.max(hh, Math.min(s.h, VH / zm * 0.999)); } const x0 = clamp(sn(v.cx - w / 2), 0, Math.max(0, s.w - w)), y0 = clamp(sn(v.cy - hh / 2), 0, Math.max(0, s.h - hh)); o.w = Math.round(w); o.h = Math.round(hh); o.x = Math.round(x0 + o.w / 2); o.y = Math.round(y0 + o.h / 2); }
+  if (shot === 'wall') { o.h = s.h; o.y = s.h / 2; o.x = sn(o.x); }
+  s.objects.push(o); sel = new Set([o.id]); setTool('select'); commit(); refreshAll(); toast(nameOf(o) + ' added. Drag its corners to change what it covers.');
+}
+function cameraSection(s) {
+  const C = s.cam || {}, setC = function (k, v) { const c = Object.assign({}, s.cam); if (v === '' || v == null) delete c[k]; else c[k] = v; s.cam = c; commit(); }, list = h('div', { class: 'list' }), cams = s.objects.filter(o => o.role === 'camera');
+  const go = (t, k, tip) => h('button', { class: 'wide', type: 'button', text: t, title: tip, onclick: function () { addCamera(k); } });
+  for (const o of cams) list.appendChild(h('button', { class: 'item' + (sel.has(o.id) ? ' on' : ''), type: 'button', onclick: function () { sel = new Set([o.id]); frameRect(o.x - Math.max(o.w, 900) / 2, o.y - Math.max(o.h, 520) / 2, Math.max(o.w, 900), Math.max(o.h, 520), 0.8); selChanged(); } }, h('span', { class: 't', text: nameOf(o) }), h('span', { class: 'm', text: (SHOTS.find(q => q[0] === ((o.p || {}).shot || 'room')) || SHOTS[0])[1].split(',')[0] })));
+  return sec('Camera',
+    kv(field('cm-how', 'Follows', selIn('cm-how', C.follow || 'smooth', FOLLOWS, function (v) { setC('follow', v === 'smooth' ? '' : v); refreshLevels(); })),
+      C.follow === 'screens' ? [] : field('cm-ahead', 'Looks ahead', h('span', { class: 'two' }, numIn('cm-ahead', C.ahead == null ? (C.follow === 'tight' ? 0 : 1) : C.ahead, function (v) { setC('ahead', v); }, { min: 0, max: 5, step: 0.1 }), h('span', { class: 'note', text: '×, 0 = never' }))),
+      s.gravity === false || C.follow === 'screens' ? [] : field('cm-high', 'Hero sits at', h('span', { class: 'two' }, numIn('cm-high', Math.round((C.high || 0.6) * 100), function (v) { setC('high', clamp(v / 100, 0.3, 0.85)); }, { min: 30, max: 85, step: 5 }), h('span', { class: 'note', text: '% from the top' }))),
+      C.follow === 'screens' ? [] : field('cm-speed', 'Catches up', h('span', { class: 'two' }, numIn('cm-speed', C.speed || (C.follow === 'tight' ? 2.6 : 1), function (v) { setC('speed', v); }, { min: 0.2, max: 6, step: 0.1 }), h('span', { class: 'note', text: '× speed' })))),
+    h('p', { class: 'note', text: 'Place a camera where you are looking now:' }),
+    h('div', { class: 'grid2' }, go('Keep in view', 'room', 'The camera stays inside this frame while the hero is in it'), go('Hold still', 'still', 'The camera does not move while the hero is in this frame'), go('Opening shot', 'start', 'The level starts here, then glides to the hero')),
+    h('div', { class: 'grid2' }, go('Camera wall', 'wall', 'The camera never looks past this line'), go('Look here', 'look', 'The camera leans toward this point when the hero is near'), h('button', { class: 'wide', type: 'button', text: 'All cameras', onclick: function () { libCat = 'Cameras'; showTab('lib'); renderLibrary(); } })),
+    cams.length ? list : null);
+}
+/* what the picked camera piece shows, drawn in the Inspector */
+const inspect0 = renderInspector;
+renderInspector = function () {
+  inspect0(); const list = selected(); if (list.length !== 1 || list[0].role !== 'camera') return; const o = list[0], P = o.p || {}, s = S(); if (P.shot === 'wall') return;
+  const z = P.fit ? clamp(Math.max(VW / o.w, VH / o.h), 0.4, 2.5) : P.zoom > 0 ? P.zoom : (s.zoom || 1), cv = h('canvas', { width: 512, height: 288, style: 'width:100%;aspect-ratio:16/9;border:1px solid var(--line);display:block' }), c = cv.getContext('2d'), vw = VW / z, vh = VH / z;
+  const tmp = document.createElement('canvas'); tmp.width = Math.round(512 * Math.max(1, z)); tmp.height = Math.round(288 * Math.max(1, z));
+  const x = clamp(o.x - vw / 2, 0, Math.max(0, s.w - vw)), y = clamp(o.y - vh / 2, 0, Math.max(0, s.h - vh)); if (z >= 1) { G.renderStill(tmp, project, s, x, y, 0); c.drawImage(tmp, 0, 0, tmp.width / z, tmp.height / z, 0, 0, 512, 288); } else { const n = Math.ceil(1 / z); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { G.renderStill(tmp, project, s, x + i * VW, y + j * VH, 0); c.drawImage(tmp, i * 512 * z, j * 288 * z, 512 * z, 288 * z); } }
+  const box = $('insp'), first = box.querySelector('.sec'); const pv = sec('The camera sees', cv); if (first && first.nextSibling) box.insertBefore(pv, first.nextSibling); else box.appendChild(pv);
+};
+const levels0 = refreshLevels;
+refreshLevels = function () { levels0(); const p = $('pane-levels'); if (!is3d(S())) { const rules = p.lastElementChild; p.insertBefore(cameraSection(S()), rules); } };
+
+/* ---------- the strip under the stage: one picture for each screen of the level ---------- */
+let strip9 = null, filmT = 0, filmKey = '', filmOn = true, wheelPans = true; try { filmOn = localStorage.getItem('gds.film') !== '0'; wheelPans = localStorage.getItem('gds.wheel') !== 'zoom'; } catch (e) {}
+const filmPics = new Map();
+function screenAt() { const v = viewBox(), s = S(), n = Math.ceil(s.w / VW), m = Math.ceil(s.h / VH); return { i: clamp(Math.floor(v.cx / VW), 0, n - 1), j: clamp(Math.floor(v.cy / VH), 0, m - 1), n: n, m: m }; }
+function goScreen(i, j, keep) {                      // moves the view to one screen of the level
+  const s = S(), n = Math.ceil(s.w / VW), m = Math.ceil(s.h / VH), W = wrap.clientWidth, H = wrap.clientHeight; i = clamp(i, 0, n - 1); j = clamp(j, 0, m - 1);
+  const fits = VW * view.z <= W * 1.05 && VW * view.z >= W * 0.45; if (!keep && !fits) return frameRect(i * VW, j * VH, Math.min(VW, s.w), Math.min(VH, s.h), 0.94);
+  const tx = i * VW + Math.min(VW, s.w - i * VW) / 2 - W / view.z / 2, ty = j * VH + Math.min(VH, s.h - j * VH) / 2 - H / view.z / 2, x0 = view.x, y0 = view.y, t0 = performance.now();
+  const step = function () { const k = clamp((performance.now() - t0) / 220, 0, 1), e = 1 - Math.pow(1 - k, 3); view.x = x0 + (tx - x0) * e; view.y = y0 + (ty - y0) * e; redraw(); if (k < 1) requestAnimationFrame(step); }; step();
+}
+function growLevel(dir) { const s = S(); if (dir === 'w') { if (s.w >= VW * G.MAXW) return toast('That is as long as a level can be'); s.w = Math.min(VW * G.MAXW, s.w + VW); } else s.h = Math.min(VH * 12, s.h + VH); commit(); refreshAll(); const c = screenAt(); setTimeout(function () { if (dir === 'w') goScreen(Math.ceil(s.w / VW) - 1, c.j); }, 30); toast(dir === 'w' ? 'One more screen added at the end' : 'One more screen of height added below'); }
+function buildFilm() {
+  strip9 = h('div', { id: 'film', role: 'navigation', 'aria-label': 'Screens of this level' }); $('stageWrap').after(strip9);
+  const b = (t, tip, f) => h('button', { type: 'button', class: 'fb', title: tip, 'aria-label': tip, text: t, onclick: f });
+  strip9.append(b('⏮', 'Start of the level (Home)', function () { goScreen(0, screenAt().j); }), b('◀', 'One screen back (Page Up)', function () { const c = screenAt(); goScreen(c.i - 1, c.j); }), h('div', { class: 'fr', id: 'filmRow', tabindex: -1 }), b('▶', 'One screen on (Page Down)', function () { const c = screenAt(); goScreen(c.i + 1, c.j); }), b('⏭', 'End of the level (End)', function () { goScreen(1e6, screenAt().j); }), h('div', { class: 'fv' }, b('▲', 'One screen up', function () { const c = screenAt(); goScreen(c.i, c.j - 1); }), b('▼', 'One screen down', function () { const c = screenAt(); goScreen(c.i, c.j + 1); })), h('span', { class: 'fl', id: 'filmLbl' }));
+  $('filmRow').addEventListener('wheel', function (e) { e.preventDefault(); this.scrollLeft += e.deltaX || e.deltaY; }, { passive: false });
+  let drag = null; $('filmRow').addEventListener('pointerdown', function (e) { drag = { x: e.clientX, s: this.scrollLeft, moved: false }; }); window.addEventListener('pointermove', function (e) { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 5) { drag.moved = true; $('filmRow').scrollLeft = drag.s - d; } }); window.addEventListener('pointerup', function () { if (drag && drag.moved) $('filmRow').dataset.drag = '1'; setTimeout(function () { delete $('filmRow').dataset.drag; }, 0); drag = null; });
+}
+function drawFilm(force) {
+  if (!strip9) buildFilm(); const s = S(), three = is3d(s); document.body.classList.toggle('nofilm', !filmOn || three); if (!filmOn || three || game) return;
+  const c = screenAt(), row = $('filmRow'), key = s.id + ':' + c.n + ':' + c.m + ':' + c.j;
+  if (key !== filmKey || force) {
+    filmKey = key; const keep = row.scrollLeft; row.textContent = ''; for (let i = 0; i < c.n; i++) { const b = h('button', { type: 'button', class: 'fs', 'data-i': i, title: 'Go to screen ' + (i + 1), onclick: function () { if (row.dataset.drag) return; goScreen(i, screenAt().j); } }, h('canvas', { width: 128, height: 72 }), h('i', { text: String(i + 1) })); row.appendChild(b); }
+    row.appendChild(h('button', { type: 'button', class: 'fs add', title: 'Make the level one screen longer', onclick: function () { growLevel('w'); } }, h('b', { text: '+' }), h('i', { text: 'Add a screen' }))); row.scrollLeft = keep; strip9.querySelector('.fv').hidden = c.m < 2; filmLook();
+  }
+  $('filmLbl').textContent = 'Screen ' + (c.i + 1) + ' of ' + c.n + (c.m > 1 ? ', row ' + (c.j + 1) + ' of ' + c.m : '');
+  for (const b of row.querySelectorAll('.fs[data-i]')) { const on = +b.dataset.i === c.i; if (on !== b.classList.contains('on')) { b.classList.toggle('on', on); if (on) { const L = b.offsetLeft - row.offsetLeft; if (L < row.scrollLeft + 10 || L + b.offsetWidth > row.scrollLeft + row.clientWidth - 10) row.scrollTo({ left: L - row.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); } } }
+}
+let filmSee = null;
+function filmLook() {                                // draws each picture when it comes into sight, and again a moment after a change
+  if (filmSee) filmSee.disconnect(); const s = S(), j = screenAt().j; filmSee = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { filmSee.unobserve(e.target); const cv = e.target.firstChild, i = +e.target.dataset.i; try { G.renderStill(cv, project, s, i * VW, clamp(j * VH, 0, Math.max(0, s.h - VH)), 0); } catch (x) {} } }, { root: $('filmRow'), rootMargin: '0px 200px' });
+  for (const b of $('filmRow').querySelectorAll('.fs[data-i]')) filmSee.observe(b);
+}
+const commit0 = commit; commit = function () { const r = commit0.apply(this, arguments); clearTimeout(filmT); filmT = setTimeout(function () { if (strip9 && filmOn && !is3d(S())) { drawFilm(); filmLook(); } }, 700); return r; };
+const extras0 = drawStageExtras; drawStageExtras = function (c, W, H, et) { extras0(c, W, H, et); drawBars(c, W, H); drawFilm(); };
+/* scroll bars on the stage itself */
+function barRects() {
+  const s = S(), W = wrap.clientWidth, H = wrap.clientHeight, z = view.z, pad = 0.08; if (is3d(s)) return {}; const X0 = Math.min(-s.w * 0.02, view.x), X1 = Math.max(s.w * 1.02, view.x + W / z), Y0 = Math.min(-s.h * 0.02, view.y), Y1 = Math.max(s.h * 1.02, view.y + H / z), out = {};
+  if (s.w * z > W * 1.02) { const L = W - 34, k = L / (X1 - X0); out.x = { x: 18, y: H - 13, w: L, h: 11, k: k, o: X0, a: 18 + (view.x - X0) * k, b: Math.max(30, W / z * k) }; }
+  if (s.h * z > H * 1.02) { const L = H - 34, k = L / (Y1 - Y0); out.y = { x: W - 13, y: 18, w: 11, h: L, k: k, o: Y0, a: 18 + (view.y - Y0) * k, b: Math.max(30, H / z * k) }; }
+  return out;
+}
+function drawBars(c) {
+  const B = barRects(); c.save(); for (const q in B) { const b = B[q]; c.fillStyle = 'rgba(16,17,19,.72)'; c.fillRect(b.x, b.y, b.w, b.h); const hot = ptr.mode === 'bar' + q; c.fillStyle = hot ? '#f2b233' : 'rgba(200,204,210,.75)'; if (q === 'x') c.fillRect(b.a, b.y + 2, b.b, b.h - 4); else c.fillRect(b.x + 2, b.a, b.w - 4, b.b); }
+  c.restore();
+}
+stage.addEventListener('pointerdown', function (e) {
+  if (game || e.button) return; const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, B = barRects(); let q = null; if (B.x && y >= B.x.y - 2 && x >= B.x.x && x <= B.x.x + B.x.w) q = 'x'; else if (B.y && x >= B.y.x - 2 && y >= B.y.y && y <= B.y.y + B.y.h) q = 'y'; if (!q) return;
+  e.stopImmediatePropagation(); e.preventDefault(); const b = B[q], at = q === 'x' ? x : y; let grab = at - b.a; if (grab < 0 || grab > b.b) grab = b.b / 2; ptr.mode = 'bar' + q;
+  const move = function (v) { const m = q === 'x' ? v.clientX - r.left : v.clientY - r.top; if (q === 'x') view.x = (m - grab - 18) / b.k + b.o; else view.y = (m - grab - 18) / b.k + b.o; redraw(); }; move(e);
+  const up = function () { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); ptr.mode = null; redraw(); }; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+}, true);
+/* the wheel moves along the level; with Ctrl it zooms */
+stage.addEventListener('wheel', function (e) {
+  if (game || !wheelPans || e.ctrlKey || e.metaKey || e.altKey) return; const s = S(), W = wrap.clientWidth, H = wrap.clientHeight, wide = s.w * view.z > W * 1.02, tall = s.h * view.z > H * 1.02; if (!wide && !tall) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const k = e.deltaMode === 1 ? 30 : 1; let dx = e.deltaX * k, dy = e.deltaY * k; if (e.shiftKey && !dx) { dx = dy; dy = 0; } if (!dx && wide && (!tall || s.w / VW >= s.h / VH) && !e.shiftKey) { dx = dy; dy = 0; } if (!wide) dx = 0;
+  view.x = clamp(view.x + dx / view.z, -W / view.z * 0.5, s.w - W / view.z * 0.5); view.y = clamp(view.y + dy / view.z, -H / view.z * 0.5, s.h - H / view.z * 0.5); redraw();
+}, { passive: false, capture: true });
+window.addEventListener('keydown', function (e) {
+  if (game || in3d() || !$('veil').hidden || browse || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return; const c = screenAt(), k = e.key;
+  if (k === 'Home') goScreen(0, c.j); else if (k === 'End') goScreen(1e6, c.j); else if (k === 'PageDown') goScreen(c.i + (e.shiftKey ? 0 : 1), c.j + (e.shiftKey ? 1 : 0)); else if (k === 'PageUp') goScreen(c.i - (e.shiftKey ? 0 : 1), c.j - (e.shiftKey ? 1 : 0));
+  else if (/^Arrow/.test(k) && !sel.size) { const d = 160 / view.z * (e.shiftKey ? 3 : 1); if (k === 'ArrowLeft') view.x -= d; else if (k === 'ArrowRight') view.x += d; else if (k === 'ArrowUp') view.y -= d; else view.y += d; redraw(); } else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+/* dragging near an edge brings the next part of the level into view */
+setInterval(function () {
+  if (game || !ptr.mode || ['move', 'marquee', 'draw', 'resize'].indexOf(ptr.mode) < 0 || !ptr.edge) return; const W = wrap.clientWidth, H = wrap.clientHeight, e = ptr.edge, s = S(), near = 44, sp = q => Math.min(1, q / near) * 22 / view.z; let dx = 0, dy = 0;
+  if (e.x > W - near && view.x < s.w - W / view.z * 0.6) dx = sp(e.x - W + near); else if (e.x < near && view.x > -W / view.z * 0.4) dx = -sp(near - e.x); if (e.y > H - near && view.y < s.h - H / view.z * 0.6) dy = sp(e.y - H + near); else if (e.y < near && view.y > -H / view.z * 0.4) dy = -sp(near - e.y); if (!dx && !dy) return;
+  view.x += dx; view.y += dy; stage.dispatchEvent(new PointerEvent('pointermove', { pointerId: ptr.id, clientX: e.cx, clientY: e.cy, bubbles: true, altKey: e.alt, shiftKey: e.shift })); redraw();
+}, 33);
+stage.addEventListener('pointermove', function (e) { const r = stage.getBoundingClientRect(); ptr.edge = { x: e.clientX - r.left, y: e.clientY - r.top, cx: e.clientX, cy: e.clientY, alt: e.altKey, shift: e.shiftKey }; }, true);
+
+/* ---------- the big Library: every piece on one page ---------- */
+let browse = null, tileSize = 'm', browseStay = false; try { tileSize = localStorage.getItem('gds.tiles') || 'm'; browseStay = localStorage.getItem('gds.stay') === '1'; } catch (e) {}
+const TSIZE = { s: [64, 48], m: [104, 78], l: [168, 126] };
+function closeBrowse() { if (!browse) return; if (browse.see) browse.see.disconnect(); browse.el.remove(); browse = null; }
+function openBrowse(cat) {
+  closeBrowse(); const el = h('div', { id: 'browse', role: 'dialog', 'aria-label': 'All pieces' }), side = h('nav', { class: 'bs' }), main = h('div', { class: 'bm', tabindex: -1 }), q = h('input', { type: 'search', placeholder: 'Search all pieces', 'aria-label': 'Search all pieces', autocomplete: 'off' }), cnt = h('span', { class: 'note' }); browse = { el: el, main: main, see: null };
+  const sizeB = Object.keys(TSIZE).map(k => h('button', { type: 'button', class: 'chip' + (k === tileSize ? ' on' : ''), text: { s: 'Small', m: 'Medium', l: 'Large' }[k], onclick: function () { tileSize = k; try { localStorage.setItem('gds.tiles', k); } catch (e) {} for (const b of sizeB) b.classList.toggle('on', b === this); draw(); } }));
+  el.append(h('header', { class: 'bh' }, h('b', { text: 'All pieces' }), q, cnt, h('span', { class: 'grow' }), h('span', { class: 'chips' }, ...sizeB), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: browseStay, onchange: function () { browseStay = this.checked; try { localStorage.setItem('gds.stay', browseStay ? '1' : '0'); } catch (e) {} } }), h('span', { text: 'Keep open' })), h('button', { class: 'b', type: 'button', text: 'Close', onclick: closeBrowse })), side, main); $('app').appendChild(el);
+  const all = function () { return G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id)); };
+  function draw() {
+    const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), by = new Map(CAT_ORDER.map(c => [c, []])), S2 = TSIZE[tileSize]; let n = 0; for (const a of all()) { const d = defOf(a), t = (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase(); if (w.every(x => t.indexOf(x) >= 0)) { if (!by.has(d.cat)) by.set(d.cat, []); by.get(d.cat).push(a); n++; } }
+    if (browse.see) browse.see.disconnect(); main.textContent = ''; side.textContent = ''; main.style.setProperty('--tw', (S2[0] + 26) + 'px'); cnt.textContent = n + (n === 1 ? ' piece' : ' pieces');
+    browse.see = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { browse.see.unobserve(e.target); paintTile(e.target.firstChild, e.target.dataset.a, S2[0], S2[1]); } }, { root: main, rootMargin: '500px' });
+    for (const [c, L] of by) { if (!L.length) continue; const id = 'bc-' + c.replace(/\W/g, ''), head = h('h3', { id: id, text: c }, h('small', { text: String(L.length) })), g = h('div', { class: 'bg' }); for (const a of L) { const d = defOf(a), b = h('button', { class: 'tile', type: 'button', 'data-a': a, title: d.name + ': ' + (d.stamp ? d.stamp.objects.length + ' pieces' : (G.ROLES[d.role] || G.ROLES.none).name), onclick: function () { arm(a); renderLibrary(); if (!browseStay) closeBrowse(); else toast(d.name + ' is on the pointer'); } }, h('canvas', { style: 'width:' + S2[0] + 'px;height:' + S2[1] + 'px' }), h('span', { text: d.name })); g.appendChild(b); browse.see.observe(b); } const secEl = h('section', { style: 'contain-intrinsic-size:auto ' + Math.ceil(L.length / 8) * (S2[1] + 40) + 'px' }, head, g); main.appendChild(secEl); side.appendChild(h('button', { type: 'button', class: 'item', 'data-c': c, onclick: function () { main.scrollTo({ top: secEl.offsetTop - main.offsetTop }); } }, h('span', { class: 't', text: c }), h('span', { class: 'm', text: String(L.length) }))); }
+    side.appendChild(h('button', { type: 'button', class: 'item', onclick: function () { closeBrowse(); libCat = '3D models'; showTab('lib'); renderLibrary(); } }, h('span', { class: 't', text: '3D models' }), h('span', { class: 'm', text: '3,684' }))); if (!n) main.appendChild(h('p', { class: 'note', text: 'Nothing matches that search.' })); mark();
+  }
+  function mark() { let on = null; for (const s of main.querySelectorAll('section')) if (s.offsetTop - main.offsetTop <= main.scrollTop + 60) on = s; for (const b of side.querySelectorAll('[data-c]')) b.classList.toggle('on', !!on && on.firstChild.id === 'bc-' + b.dataset.c.replace(/\W/g, '')); }
+  main.addEventListener('scroll', mark, { passive: true }); q.addEventListener('input', draw); el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeBrowse(); } });
+  draw(); q.focus(); if (cat && cat !== 'All') { const b = side.querySelector('[data-c="' + cat + '"]'); if (b) b.click(); }
+}
+function paintTile(cv, a, w, hh) { const d = defOf(a); try { if (d.stamp) stampThumb(cv, d.stamp, w, hh); else if (d.img) { const im = new Image(); im.onload = function () { thumb(cv, a, w, hh); }; im.src = project.assets[a.slice(4)].src; } else thumb(cv, a, w, hh); } catch (e) {} }
+
+/* the side Library: search and groups stay on top, pictures are drawn as they come into sight, and the panel can be made wider */
+let libSee = null;
+const libTop = h('div', { id: 'libTop' }); { const p = $('pane-lib'); p.insertBefore(libTop, p.firstChild); libTop.append(h('div', { class: 'row', style: 'gap:4px' }, $('libSearch'), h('button', { class: 'wide', id: 'libAll', type: 'button', style: 'flex:0 0 76px', text: 'See all', title: 'Open every piece on one big page (O)', onclick: function () { openBrowse(libCat); } })), $('libCats')); }
+{ const grip = h('div', { id: 'grip', title: 'Drag to make this panel wider', role: 'separator', 'aria-orientation': 'vertical' }); $('left').appendChild(grip); let w0 = 0; try { w0 = +localStorage.getItem('gds.leftw') || 0; } catch (e) {} const set = function (w) { w = clamp(w, 220, Math.min(720, innerWidth * 0.5)); document.documentElement.style.setProperty('--left', w + 'px'); try { localStorage.setItem('gds.leftw', String(Math.round(w))); } catch (e) {} redraw(); }; if (w0) set(w0);
+  grip.addEventListener('pointerdown', function (e) { e.preventDefault(); grip.setPointerCapture(e.pointerId); const m = function (v) { set(v.clientX - $('left').getBoundingClientRect().left); }; const u = function () { grip.removeEventListener('pointermove', m); grip.removeEventListener('pointerup', u); }; grip.addEventListener('pointermove', m); grip.addEventListener('pointerup', u); }); grip.addEventListener('dblclick', function () { set(268); }); }
+window.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'o' && !e.ctrlKey && !e.metaKey && !game && !in3d() && $('veil').hidden && !browse && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); openBrowse(libCat); } });
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */
