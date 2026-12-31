@@ -4,7 +4,7 @@
    mixes with the main pieces. Files are in packs/<game>/ and are read when
    they are first needed. Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const GLIBS = [['seam', 'Seamrippers', 339], ['hill', 'Plush Hill', 79], ['hollow', 'Hollow Woods', 217], ['hollow2', 'Hollow Woods II', 196], ['post', 'Post', 594]];
+const GLIBS = [['seam', 'Seamrippers', 339], ['hill', 'Plush Hill', 79], ['hollow', 'Hollow Woods', 217], ['hollow2', 'Hollow Woods II', 196], ['post', 'Post', 804], ['farm', 'Farm', 466]];
 const PACK = new Map(), TOY = new Map(); let libGame = '', libAs = 'player', packBin = new Map();
 const AS2 = { player: 'Hero', enemy: 'Enemy', none: 'Friend' };
 try { const v = localStorage.getItem('gds.libgame') || ''; if (GLIBS.some(g => g[0] === v)) libGame = v; } catch (e) {}
@@ -12,12 +12,12 @@ const packFail = function (e) { toast(location.protocol === 'file:' ? 'The game 
 function loadPack(g) {
   if (PACK.has(g)) return Promise.resolve(PACK.get(g)); const p = (async function () {
     const r = await fetch('packs/' + g + '/index.json'); if (!r.ok) throw new Error('no pack ' + g); const j = await r.json(), im = new Image(); im.src = 'packs/' + g + '/thumbs.webp'; await im.decode();
-    j.im = im; j.list = j.toys.map(function (t, i) { const H = t[12] === 'prop' ? Math.round(120 * t[10]) : Math.round(152 * Math.sqrt(t[10] / 1.6)), o = { id: 'toy:' + g + '/' + t[0], key: t[0], name: t[1], cat: j.groups[t[2]], kind: t[3], about: t[4], f: t[5], at: t[6], len: t.slice(7, 10), tall: t[10], h: H, w: Math.max(16, Math.round(H * t[11])), prop: t[12] === 'prop', job: t[13] || 'none', color: '#ffffff', color2: '#ffffff', n: i, pack: j, game: g, toy: true }; Object.defineProperty(o, 'role', { get: function () { return this.prop ? this.job : libAs; } }); TOY.set(o.id, o); return o; });
+    j.im = im; j.list = j.toys.map(function (t, i) { const H = t[12] === 'prop' ? Math.round(120 * t[10]) : Math.round(152 * Math.sqrt(t[10] / 1.6)), o = { id: 'toy:' + g + '/' + t[0], key: t[0], name: t[1], cat: j.groups[t[2]], kind: t[3], about: t[4], f: t[5], at: t[6], len: t.slice(7, 10), tall: t[10], h: H, w: Math.max(16, Math.round(H * t[11])), prop: t[12] === 'prop', job: t[13] || 'none', color: '#ffffff', color2: '#ffffff', n: i, pack: j, game: g, src: t[14] || g, toy: true }; Object.defineProperty(o, 'role', { get: function () { return this.prop ? this.job : libAs; } }); TOY.set(o.id, o); return o; });
     PACK.set(g, j); return j;
   })(); PACK.set(g, p); p.catch(function () { PACK.delete(g); }); return p;
 }
 async function toyParts(d) {                         // its frame notes, its sheet and its model
-  const u = 'packs/' + d.game + '/toys-' + d.f + '.bin'; let b = packBin.get(u); if (!b) { packBin.set(u, b = fetch(u).then(function (r) { if (!r.ok) throw new Error('no file ' + u); return r.arrayBuffer(); })); b.catch(function () { packBin.delete(u); }); if (packBin.size > 12) packBin.delete(packBin.keys().next().value); }
+  const u = 'packs/' + d.src + '/toys-' + d.f + '.bin'; let b = packBin.get(u); if (!b) { packBin.set(u, b = fetch(u).then(function (r) { if (!r.ok) throw new Error('no file ' + u); return r.arrayBuffer(); })); b.catch(function () { packBin.delete(u); }); if (packBin.size > 12) packBin.delete(packBin.keys().next().value); }
   const a = new Uint8Array(await b), h0 = d.at, h1 = h0 + d.len[0], h2 = h1 + d.len[1]; return { head: JSON.parse(new TextDecoder().decode(a.subarray(h0, h1))), sheet: a.subarray(h1, h2), mesh: a.subarray(h2, h2 + d.len[2]) };
 }
 const b64of = u => new Promise(function (ok) { const f = new FileReader(); f.onload = function () { ok(f.result.slice(f.result.indexOf(',') + 1)); }; f.readAsDataURL(new Blob([u])); });
