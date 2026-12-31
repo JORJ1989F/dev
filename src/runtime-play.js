@@ -49,6 +49,7 @@ function createGame(host, projectIn, opts) {
   let camX = 0, camY = 0, lead = 0, shake = 0, freeze = 0, parts = [], shots = [], ebul = [], pops = [], hint = '', hintT = 0, banner = 0, ending = 0, endKind = '', respawn = { x: 0, y: 0 };
   let iris = 0, frozenT = 0, doubleT = 0, scrollX = 0, side = true, zoom = 1, vw = VW, vh = VH, gmul = 1, coinPop = 0;
   let raf = 0, last = 0, acc = 0, autoScale = 1, slow = 0, fpsN = 0, fpsT = 0, fps = 60;
+  let uz = 1;                                        // how far the player zoomed in or out, where the level lets them
   let camShot = null, camHold = 0, camGlide = 0, camGlide0 = 1, camArea = null, camEase = 0;
   let lastPower = '', keyBag = {}, hiddenL = [], zoomT = 1, blinkL = [], chainQ = [], jumpTo = -1, combo = 0, comboT = 0, quakeT = 0, meteorT = 0, drainT = 0;
   let hudR = 190, coinChan = {}, purse = 0, floorT = 0, arriveT = 0, giftT = 0, brk0 = 0, heroJump = 0, floodE = null, arrived = [];
@@ -143,7 +144,7 @@ function createGame(host, projectIn, opts) {
     sceneIx = clamp(ix | 0, 0, project.scenes.length - 1);
     scene = project.scenes[sceneIx];
     if (is3) leave3(); lookOf(); if (scene.kind === '3d') return load3();
-    side = scene.gravity !== false; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1; RU = scene.rules || {};
+    side = scene.gravity !== false; uz = 1; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1; RU = scene.rules || {};
     ents = scene.objects.map(o => makeEnt(JSON.parse(JSON.stringify(o))));   // copies: play never edits the project
     player = ents.find(e => e.role === 'player') || null;
     noPlayer = !player;
@@ -354,7 +355,7 @@ function createGame(host, projectIn, opts) {
     p.mute = fk === 'silence';
     if (fk === 'heal') { fz.healT = (fz.healT || 0) + dt; if (fz.healT >= 2) { fz.healT = 0; if (lives < project.lives) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); sfx('life'); } } }
     else if (fk === 'poison') { p.poisonT = (p.poisonT || 0) + dt; if (p.poisonT >= 1.5) { p.poisonT = 0; hurt(false, p.x, p.y + 100); } } else p.poisonT = 0;
-    if (zones.field.length || zones.camera.length) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : camZoom(); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
+    if (zones.field.length || zones.camera.length || (scene.cam && scene.cam.zoomable)) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : camZoom(); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
     for (const k in p.buff) if (p.buff[k] > 0 && !(RU.everPower && BADBUFF.indexOf(k) < 0)) p.buff[k] -= dt;
     if (!p.ghost) setSize(p.buff.tiny > 0 ? 0.5 : p.buff.giant > 0 ? 1.6 : 1);
     if (heroJump > 0) heroJump -= dt;
@@ -1125,10 +1126,10 @@ function createGame(host, projectIn, opts) {
     return best;
   }
   function camZoom() {
-    if (camShot && camShot.p.zoom > 0) return clamp(+camShot.p.zoom, 0.4, 2.5);
-    const z = zones.camera.length ? areaAt(player.x, player.y) : null;
-    if (z && z.p.fit) return clamp(Math.max(VW / z.w, VH / z.h), 0.4, 2.5);
-    return z && z.p.zoom > 0 ? clamp(+z.p.zoom, 0.4, 2.5) : (scene.zoom || 1);
+    if (camShot && camShot.p.zoom > 0) return clamp(+camShot.p.zoom, 0.25, 4);
+    const z = zones.camera.length ? areaAt(player.x, player.y) : null, by = scene.cam && scene.cam.zoomable ? uz : 1;
+    if (z && z.p.fit) return clamp(Math.max(VW / z.w, VH / z.h) * by, 0.2, 6);
+    return clamp((z && z.p.zoom > 0 ? +z.p.zoom : (scene.zoom || 1)) * by, 0.2, 6);
   }
   function updateCamera(dt, snap, a) {
     const p = player; if (!p) return;
@@ -1171,7 +1172,7 @@ function createGame(host, projectIn, opts) {
     if (scene.scroll > 0 && side) camX = scrollX;
     camX = scene.w > vw ? clamp(camX, 0, scene.w - vw) : (scene.w - vw) / 2;
     if (RU.noBack && side) camX = Math.max(camX, Math.min(backX, Math.max(0, scene.w - vw)));
-    camY = scene.h > vh ? clamp(camY, 0, scene.h - vh) : (scene.h - vh) / 2;
+    camY = scene.h > vh ? clamp(camY, 0, scene.h - vh) : side ? scene.h - vh : (scene.h - vh) / 2;   // zoomed far out, the ground stays at the bottom
   }
 
   /* ---------- drawing ---------- */
@@ -1426,7 +1427,7 @@ function createGame(host, projectIn, opts) {
     if (fresh) { score = 0; score0 = 0; totalTime = 0; startHearts(); }
     loadLevel(ix); play(); soundReset(); soundStep(1);
   }
-  function pause() { if (state !== 'play' || ending) return; if (is3) { if (g3 && !g3.paused) g3.pause(true); return; } audio.stopMusic(); audio.quiet(); show('pause'); }
+  function pause() { if (state !== 'play' || ending) return; if (is3) { if (g3 && !g3.paused) g3.pause(true); return; } audio.stopMusic(); audio.quiet(); zoomName(); show('pause'); }
   function act(a) {
     audio.wake(); sfx('menu');
     if (a === 'play') { const at = progress.done > 0 && progress.done < project.scenes.length ? progress.done : 0; startLevel(at, true); }
@@ -1435,6 +1436,7 @@ function createGame(host, projectIn, opts) {
     else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : sceneIx + 1, false);
     else if (a === 'again') startLevel(0, true);
     else if (a === 'settings') { labels(); show('settings'); }
+    else if (a === 'zoom') { const L = [0.5, 0.75, 1, 1.5, 2], i = L.findIndex(v => v > uz + 0.01); uz = i < 0 ? L[0] : L[i]; if (g3) g3.uz = uz; zoomName(); }
     else if (a === 'levels') show('levels');
     else if (a === 'back') show(prevScreen || 'pause');
     else if (a === 'full') {                         // some embeds refuse full screen: say so instead of doing nothing
@@ -1464,9 +1466,15 @@ function createGame(host, projectIn, opts) {
 
   /* ---------- input: keyboard, touch, gamepad ---------- */
   const JUMP = ['Space', 'ArrowUp', 'KeyW', 'KeyZ'];
+  /* ---------- the player's own zoom: the wheel, plus and minus, 0 to go back, or the button on the pause screen ---------- */
+  const freeZoom = () => is3 ? !!(g3 && g3.set && g3.set.free) : !!(scene.cam && scene.cam.zoomable);
+  function zoomBy(k) { if (!freeZoom()) return false; uz = k ? clamp(uz * k, 0.4, 2.5) : 1; if (Math.abs(uz - 1) < 0.06) uz = 1; if (g3) g3.uz = uz; zoomName(); return true; }
+  function zoomName() { const b = $('[data-act="zoom"]'); if (b) { b.hidden = !freeZoom(); b.textContent = 'Zoom: ' + Math.round(uz * 100) + '%'; } }
+  root.addEventListener('wheel', function (e) { if (state === 'play' && zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1)) e.preventDefault(); }, { passive: false });
   function onKeyDown(e) {
     if (destroyed || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.code;
+    if (state === 'play' && (k === 'Equal' || k === 'NumpadAdd' || k === 'Minus' || k === 'NumpadSubtract' || k === 'Digit0' && uz !== 1)) { if (zoomBy(k === 'Digit0' ? 0 : k === 'Equal' || k === 'NumpadAdd' ? 1.2 : 1 / 1.2)) { e.preventDefault(); return; } }
     if (state === 'play' && is3) { if (k === 'Escape') pause(); return; }
     if (state === 'play') {
       if (!e.repeat) {

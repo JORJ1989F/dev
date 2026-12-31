@@ -16,6 +16,8 @@ var bag_from := ""
 var had := {}
 var result := {}                 ## How the last 3D level ended.
 var filters := []                ## The filter of every level, or null.
+var free := []                   ## Whether the player may zoom, for every level.
+var near := 0.0                  ## The camera distance the level started with.
 
 
 ## The picture size, physics speed and controls each kind of level was made for.
@@ -42,6 +44,7 @@ func go(ix: int, two: Node) -> bool:
 	if not worlds.has(str(ix)):
 		return false
 	filters = two.data.get("filters", [])
+	free = two.data.get("free", [])
 	var d: Dictionary = worlds[str(ix)]
 	at = ix
 	score = two.score
@@ -59,6 +62,7 @@ func go(ix: int, two: Node) -> bool:
 func begun() -> void:
 	if at < 0:
 		return
+	near = Game.main.camera_distance
 	if at < filters.size() and filters[at] != null:
 		var layer := CanvasLayer.new()
 		layer.layer = 0
@@ -71,6 +75,21 @@ func begun() -> void:
 	if p and "health" in p and "max_health" in p and hearts < full:
 		p.health = maxi(1, roundi(float(p.max_health) * hearts / full))
 	Game.say(Game.main.title + ". " + Game._help(), 6.0)
+
+
+## The player's own zoom in a 3D level, where the level lets them: the wheel, plus and minus, 0 to go back.
+func _unhandled_input(e: InputEvent) -> void:
+	if at < 0 or at >= free.size() or not free[at] or Game.main == null or not e.is_pressed():
+		return
+	var k := 0.0
+	if e is InputEventMouseButton:
+		k = 1.1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.0
+	elif e is InputEventKey:
+		k = 1.2 if e.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD] else 1.0 / 1.2 if e.keycode in [KEY_MINUS, KEY_KP_SUBTRACT] else -1.0 if e.keycode == KEY_0 else 0.0
+	if k < 0.0:
+		Game.main.camera_distance = near
+	elif k > 0.0:
+		Game.main.camera_distance = clampf(Game.main.camera_distance / k, near / 2.5, near / 0.4)
 
 
 ## Called by the 3D game when its level ends. The menus are the ones of the 2D game.

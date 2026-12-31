@@ -195,7 +195,7 @@ function startCam() {
   const s = S(), p = s.objects.find(o => o.role === 'player');
   const px = p ? p.x : VW / 2, py = p ? p.y : s.h - VH / 2;
   const vw = VW / (s.zoom || 1), vh = VH / (s.zoom || 1);
-  return { x: clamp(px + 90 - vw / 2, 0, Math.max(0, s.w - vw)), y: clamp(s.gravity === false ? py - vh / 2 : py - vh * 0.6, 0, Math.max(0, s.h - vh)) };
+  return { x: s.w < vw ? (s.w - vw) / 2 : clamp(px + 90 - vw / 2, 0, s.w - vw), y: s.h < vh ? (s.gravity === false ? (s.h - vh) / 2 : s.h - vh) : clamp(s.gravity === false ? py - vh / 2 : py - vh * 0.6, 0, s.h - vh) };
 }
 function frameRect(x, y, w, hh, pad) {
   const W = wrap.clientWidth || 800, H = wrap.clientHeight || 500;
@@ -203,7 +203,7 @@ function frameRect(x, y, w, hh, pad) {
   view.x = x + w / 2 - W / view.z / 2; view.y = y + hh / 2 - H / view.z / 2;
   redraw();
 }
-function frameStart() { const c = startCam(); frameRect(c.x, c.y, VW, VH, 0.92); }
+function frameStart() { const c = startCam(), z = Math.min(1, S().zoom || 1); frameRect(c.x, c.y, VW / z, VH / z, 0.92); }
 function frameAll() { frameRect(0, 0, S().w, S().h); }
 function zoomAt(f, cx, cy) {
   const W = wrap.clientWidth, H = wrap.clientHeight;
@@ -295,7 +295,7 @@ function draw() {
   /* overlays in screen pixels */
   c.font = '600 11px "JetBrains Mono",ui-monospace,monospace'; c.textBaseline = 'bottom'; c.textAlign = 'left';
   const cs = toScreen(cam.x, cam.y);
-  c.fillStyle = '#f2b233'; c.fillText('START VIEW 3840 × 2160', clamp(cs.x + 4, 4, W - 170), clamp(cs.y - 4, 14, H - 4));
+  c.fillStyle = '#f2b233'; c.fillText('START VIEW ' + Math.round(VW / (S().zoom || 1)) + ' × ' + Math.round(VH / (S().zoom || 1)) + ((S().zoom || 1) === 1 ? '' : ', zoom ' + Math.round(S().zoom * 100) + '%'), clamp(cs.x + 4, 4, W - 250), clamp(cs.y - 4, 14, H - 4));
   const ws = toScreen(0, s.h);
   c.fillStyle = '#a1a4a8'; c.textBaseline = 'top';
   c.fillText('LEVEL ' + s.w + ' × ' + s.h + ' PX', Math.max(4, ws.x), Math.min(H - 14, ws.y + 5));
@@ -626,6 +626,7 @@ function refreshLevels() {
     field('lv-name', 'Name', h('input', { id: 'lv-name', type: 'text', value: s.name, maxlength: 60, onchange: function () { set('name', this.value.trim() || 'Level'); } })),
     field('lv-w', 'Width', h('span', { class: 'two' }, pre('×', numIn('lv-w', +(s.w / VW).toFixed(2), function (v) { set('w', Math.round(v * VW)); }, { min: 1, max: G.MAXW, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
     field('lv-h', 'Height', h('span', { class: 'two' }, pre('×', numIn('lv-h', +(s.h / VH).toFixed(2), function (v) { set('h', Math.round(v * VH)); }, { min: 1, max: 12, step: 0.5 })), h('span', { class: 'note', text: 'screens' }))),
+    ...zoomRows(s),
     field('lv-view', 'View', selIn('lv-view', s.gravity === false ? 'top' : 'side', [['side', 'Side view (jump)'], ['top', 'Top-down (fly)']], function (v) { set('gravity', v !== 'top'); })),
     field('lv-bg', 'Backdrop', selIn('lv-bg', s.bg, G.BACKDROPS.map(b => [b.id, b.name]), function (v) { set('bg', v); })),
     s.bg === 'plain' ? field('lv-top', 'Top colour', h('input', { id: 'lv-top', type: 'color', value: s.bgTop, onchange: function () { set('bgTop', this.value); } })) : [],
@@ -635,7 +636,6 @@ function refreshLevels() {
     [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
     field('lv-weather', 'Weather', selIn('lv-weather', s.weather || 'none', Object.keys(G.WEATHER).map(k => [k, G.WEATHER[k]]), function (v) { set('weather', v); })),
     [h('span'), checkIn('lv-dark', 'Dark: only lights show the way', !!s.dark, function (v) { set('dark', v); })],
-    field('lv-zoom', 'Zoom', selIn('lv-zoom', String(s.zoom || 1), [['0.6', 'Far: see 1.7 screens'], ['0.8', 'Wide'], ['1', 'Normal'], ['1.3', 'Close'], ['1.6', 'Very close']], function (v) { set('zoom', +v); })),
     field('lv-time', 'Time limit', h('span', { class: 'two' }, numIn('lv-time', s.timeLimit || 0, function (v) { set('timeLimit', Math.round(v)); }, { min: 0, max: 3600, step: 5 }), h('span', { class: 'note', text: 's, 0 = none' }))),
     s.gravity === false ? [] : field('lv-grav', 'Gravity', selIn('lv-grav', String(s.gravityMul || 1), [['0.4', 'Moon: long floaty jumps'], ['0.7', 'Light'], ['1', 'Normal'], ['1.5', 'Heavy']], function (v) { set('gravityMul', +v); })),
     s.gravity === false ? [] : field('lv-scroll', 'Auto-scroll', h('span', { class: 'two' }, numIn('lv-scroll', s.scroll || 0, function (v) { set('scroll', Math.round(v)); }, { min: 0, max: 2000, step: 20 }), h('span', { class: 'note', text: 'px/s, 0 = off' })))),

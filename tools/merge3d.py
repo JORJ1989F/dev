@@ -166,6 +166,10 @@ shell = (pathlib.Path(__file__).parent.parent / 'src/head.html').read_text(); sh
 both = sorted(cls(shell) & cls(css)); print('classes both halves use:', ' '.join(both))
 theme = (pathlib.Path(__file__).parent / 'theme3d.css').read_text()
 sub(E, "H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass", "H('Filter'), G.shell.filterBox(), H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass")
+# zoom: closer or further away, set for the level, and by the player where the level lets them
+sub('rt-game.js', "tz = P.p.z, d = s.dist;", "tz = P.p.z, zm = (s.zoom || 1) * (this.uz || 1), d = s.dist / zm; if (s.camera === 'first') c.fov = Math.min(120, s.fov / zm);")
+sub('godot.js', "camera_distance: n4(g.dist),", "camera_distance: n4(g.dist / (g.zoom || 1)),")
+sub(E, "slider('Distance', g.dist, 2, 40, .1,", "slider('Zoom', g.zoom || 1, .25, 4, .05, (v, d) => { g.zoom = v; d && commit(); }), toggle('Players can zoom (wheel, + and -)', !!g.free, v => { g.free = v; commit(); }), slider('Distance', g.dist, 2, 40, .1,")
 # the kind of game being made: its models first, its abilities first, and what it still needs
 sub(E, "!a.cut && (lib.g === 'All' || a.group === lib.g) &&", "!a.cut && (lib.g === 'All' || a.group === lib.g || (lib.g === G.shell.MODECAT && G.shell.mode()?.groups.includes(a.group))) &&")
 sub(E, "if (lib.g === 'My models') return myModels(); const q", "if (lib.g === G.shell.MODECAT && !G.shell.mode()) lib.g = 'All'; if (lib.g === 'My models') return myModels(); const q")

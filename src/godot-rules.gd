@@ -50,6 +50,7 @@ var camGlide0 = 1.0
 var camX = 0.0
 var backX = 0.0
 var zoomT = 1.0
+var uz = 1.0
 const BADBUFF = ["dizzy", "heavy", "chill"]
 var heroJump = 0.0
 var shots = []
@@ -602,7 +603,7 @@ func stepPlayer(dt):
 			hurt(false, p.x, p.y + 100.0)
 	else:
 		p.poisonT = 0.0
-	if zones.get("field").size() or zones.get("camera").size():
+	if zones.get("field").size() or zones.get("camera").size() or (scene.get("cam") and scene.get("cam").zoomable):
 		zoomT = clampf(num(fz.p.get("zoom"), 1.4), 0.5, 2.0) if fk == "zoom" else camZoom()
 		if absf(zoom - zoomT) > 0.002:
 			zoom = lerpf(zoom, zoomT, 1.0 - exp((-dt) * 4.0))
@@ -1478,7 +1479,7 @@ func updateCamera(dt, snap, a = null):
 	camX = clampf(camX, 0.0, N(scene.get("w")) - vw) if N(scene.get("w")) > vw else (N(scene.get("w")) - vw) / 2.0
 	if RU.get("noBack") and side:
 		camX = maxf(camX, minf(backX, maxf(0.0, N(scene.get("w")) - vw)))
-	camY = clampf(N(camY), 0.0, N(scene.get("h")) - vh) if N(scene.get("h")) > vh else (N(scene.get("h")) - vh) / 2.0
+	camY = clampf(N(camY), 0.0, N(scene.get("h")) - vh) if N(scene.get("h")) > vh else N(scene.get("h")) - vh if side else (N(scene.get("h")) - vh) / 2.0
 
 
 ## Camera: the level says how it follows, and camera pieces on the stage take over where they stand
@@ -1500,11 +1501,12 @@ func jumpV():
 
 func camZoom():
 	if camShot and N(camShot.p.get("zoom")) > 0.0:
-		return clampf(N(camShot.p.get("zoom")), 0.4, 2.5)
+		return clampf(N(camShot.p.get("zoom")), 0.25, 4.0)
 	var z = areaAt(player.x, player.y) if zones.get("camera").size() else null
+	var by = uz if scene.get("cam") and scene.get("cam").zoomable else 1.0
 	if z and z.p.get("fit"):
-		return clampf(maxf(VW / z.w, VH / z.h), 0.4, 2.5)
-	return clampf(N(z.p.get("zoom")), 0.4, 2.5) if z and N(z.p.get("zoom")) > 0.0 else num(scene.get("zoom"), 1.0)
+		return clampf(maxf(VW / z.w, VH / z.h) * by, 0.2, 6.0)
+	return clampf((N(z.p.get("zoom")) if z and N(z.p.get("zoom")) > 0.0 else num(scene.get("zoom"), 1.0)) * by, 0.2, 6.0)
 
 
 ## Tiny or giant: grows from the feet up, and only where there is room
@@ -3388,6 +3390,7 @@ func loadLevel(ix):
 	if scene.get("kind") == "3d":
 		pass
 	side = scene.get("gravity") != false
+	uz = 1.0
 	zoom = num(scene.get("zoom"), 1.0)
 	vw = VW / zoom
 	vh = VH / zoom

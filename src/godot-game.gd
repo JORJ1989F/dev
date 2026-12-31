@@ -116,6 +116,8 @@ func show_menu(kind: String) -> void:
 			menu_title.text = "Paused"
 			menu_text.text = level.title
 			list = [["Resume", resume], ["Restart level", func(): R.score = R.score0; start(level_ix, false)], ["Quit to title", to_title]]
+			if can_zoom():
+				list.insert(2, ["Zoom: %d%%" % roundi(R.uz * 100), func(): R.uz = {0.5: 0.75, 0.75: 1.0, 1.0: 1.5, 1.5: 2.0}.get(snappedf(R.uz, 0.25), 0.5); show_menu("pause")])
 		"done":
 			menu_title.text = "Level complete"
 			menu_text.text = "Score %d   Time %s   Collected %d of %d" % [int(score), clock_text(level_time), coins, coins_total]
@@ -188,6 +190,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		toggle_pause()
 	if state != "play":
 		return
+	if can_zoom():
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom_by(1.1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)
+		elif e is InputEventKey and e.pressed and e.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
+			zoom_by(1.2)
+		elif e is InputEventKey and e.pressed and e.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			zoom_by(1.0 / 1.2)
+		elif e is InputEventKey and e.pressed and e.keycode == KEY_0:
+			R.uz = 1.0
 	if e.is_action_pressed("jump"):
 		jump_pressed()
 	if e.is_action_pressed("fire"):
@@ -272,6 +283,17 @@ func _process(dt: float) -> void:
 		R.updateCamera(dt, false, 1.0)
 	place_camera()
 	show_pieces()
+
+
+## Whether the player may zoom in this level, and by how much they did.
+func can_zoom() -> bool:
+	return R.scene.get("cam") is Dictionary and R.T(R.scene.cam.get("zoomable"))
+
+
+func zoom_by(k: float) -> void:
+	R.uz = clampf(R.uz * k, 0.4, 2.5)
+	if absf(R.uz - 1.0) < 0.06:
+		R.uz = 1.0
 
 
 func place_camera() -> void:

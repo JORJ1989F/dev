@@ -211,3 +211,4 @@ var x = 0.0
 var x0 = 0.0
 var y = 0.0
 var zip = null
+var zoomable = null

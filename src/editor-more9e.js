@@ -20,6 +20,13 @@ function addCamera(shot) {                           // a camera piece where you
   if (shot === 'wall') { o.h = s.h; o.y = s.h / 2; o.x = sn(o.x); }
   s.objects.push(o); sel = new Set([o.id]); setTool('select'); commit(); refreshAll(); toast(nameOf(o) + ' added. Drag its corners to change what it covers.');
 }
+// How close the level is shown in the game, and whether the player may change it
+function zoomRows(s) {
+  const Z = s.zoom || 1, zv = h('b', { text: Math.round(Z * 100) + '%' }), zs = h('input', { id: 'lv-zoom', type: 'range', min: -2, max: 2, step: 0.05, value: Math.log2(Z), 'aria-label': 'Zoom in the game', oninput: function () { let z = Math.pow(2, +this.value); if (Math.abs(z - 1) < 0.04) z = 1; s.zoom = Math.round(z * 100) / 100; zv.textContent = Math.round(z * 100) + '%'; redraw(); }, onchange: function () { commit(); frameStart(); } }), zset = z => { s.zoom = clamp(Math.round(z * 1000) / 1000, 0.25, 4); commit(); refreshLevels(); frameStart(); }, zb = (t, z, tip) => h('button', { class: 'wide', type: 'button', text: t, title: tip, onclick: function () { zset(z()); } });
+  return [field('lv-zoom', 'Zoom', h('span', { class: 'two zm' }, zs, zv)),
+    [h('span'), h('div', { class: 'grid2' }, zb('Normal', () => 1, 'One screen is 3840 by 2160 stage pixels'), zb('Full height', () => VH / s.h, 'The whole height of the level fits the picture'), zb('Show all', () => Math.min(VW / s.w, VH / s.h), 'Everything at once, as far as the zoom goes'))],
+    [h('span'), checkIn('cm-free', 'Players can zoom: wheel, + and -, pause menu', !!(s.cam && s.cam.zoomable), function (v) { const c = Object.assign({}, s.cam); if (v) c.zoomable = true; else delete c.zoomable; s.cam = c; commit(); })]];
+}
 function cameraSection(s) {
   const C = s.cam || {}, setC = function (k, v) { const c = Object.assign({}, s.cam); if (v === '' || v == null) delete c[k]; else c[k] = v; s.cam = c; commit(); }, list = h('div', { class: 'list' }), cams = s.objects.filter(o => o.role === 'camera');
   const go = (t, k, tip) => h('button', { class: 'wide', type: 'button', text: t, title: tip, onclick: function () { addCamera(k); } });
