@@ -25,6 +25,12 @@ func _draw() -> void:
 	if game == null or game.R == null or game.state == "title" or game.level == null:
 		return
 	var R = game.R
+	if game.get_node("Look/Filter").visible:
+		var view: Rect2 = game.view_box()
+		var k: float = 3840.0 / view.size.x
+		draw_set_transform(-view.position * k, 0.0, Vector2(k, k))
+		game.fx.signs(self)
+		draw_set_transform(Vector2.ZERO)
 	var p = R.player
 	for i in int(maxf(0, R.lives)):
 		heart(Vector2(110 + i * 96, 110), 50, Color(0, 0, 0, 0.6))

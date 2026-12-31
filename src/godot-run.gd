@@ -15,6 +15,7 @@ var bag := {}                    ## Items kept between 3D levels of the same gam
 var bag_from := ""
 var had := {}
 var result := {}                 ## How the last 3D level ended.
+var filters := []                ## The filter of every level, or null.
 
 
 ## The picture size, physics speed and controls each kind of level was made for.
@@ -40,6 +41,7 @@ func go(ix: int, two: Node) -> bool:
 		worlds = two.data.get("worlds", {})
 	if not worlds.has(str(ix)):
 		return false
+	filters = two.data.get("filters", [])
 	var d: Dictionary = worlds[str(ix)]
 	at = ix
 	score = two.score
@@ -57,6 +59,14 @@ func go(ix: int, two: Node) -> bool:
 func begun() -> void:
 	if at < 0:
 		return
+	if at < filters.size() and filters[at] != null:
+		var layer := CanvasLayer.new()
+		layer.layer = 0
+		var f := ColorRect.new()
+		f.set_script(load("res://scripts/filter.gd"))
+		layer.add_child(f)
+		Game.main.add_child(layer)
+		f.look(filters[at])
 	var p = Game.player
 	if p and "health" in p and "max_health" in p and hearts < full:
 		p.health = maxi(1, roundi(float(p.max_health) * hearts / full))

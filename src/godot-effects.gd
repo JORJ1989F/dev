@@ -95,9 +95,15 @@ func _draw() -> void:
 		var c := Color(str(q.col))
 		c.a = clampf(q.life * 2, 0, 1)
 		say(str(q.text), Vector2(q.x, q.y), 54, c)
-	for e in R.ents:
+	if not game.get_node("Look/Filter").visible:
+		signs(self)
+
+
+## What the signs near the hero say. Under a filter the score draws them instead, so the words stay sharp.
+func signs(on: CanvasItem) -> void:
+	for e in game.R.ents:
 		if e.alive and e.role == "sign" and e.s.get("near"):
-			_sign(R, e)
+			_sign(game.R, e, on)
 
 
 func _piece(R, e, t: float) -> void:
@@ -167,7 +173,7 @@ func _hero(R, p, t: float) -> void:
 		draw_line(at - Vector2(0, 30), Vector2(p.zip.x, p.zip.y + p.hh), Color("c98b4e"), 9)
 
 
-func _sign(R, e) -> void:
+func _sign(R, e, on: CanvasItem) -> void:
 	var words := str(e.p.get("text") if e.p.get("text") else e.o.get("text", "")).split(" ", false)
 	var lines := []
 	var cur := ""
@@ -187,7 +193,7 @@ func _sign(R, e) -> void:
 	for l in lines:
 		w2 = maxf(w2, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x)
 	var b := Rect2(clampf(e.x - w2 / 2 - 48, R.camX + 30, R.camX + R.vw - w2 - 126), e.y - e.h / 2 - lines.size() * 74 - 96, w2 + 96, lines.size() * 74 + 56)
-	draw_rect(b, Color(0.05, 0.05, 0.06, 0.9))
-	draw_rect(Rect2(b.position, Vector2(b.size.x, 10)), Color(str(game.data.get("accent", "#f2b233"))))
+	on.draw_rect(b, Color(0.05, 0.05, 0.06, 0.9))
+	on.draw_rect(Rect2(b.position, Vector2(b.size.x, 10)), Color(str(game.data.get("accent", "#f2b233"))))
 	for i in lines.size():
-		draw_string(f, b.position + Vector2(48, 90 + i * 74), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 58, Color("f4f1ea"))
+		on.draw_string(f, b.position + Vector2(48, 90 + i * 74), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 58, Color("f4f1ea"))

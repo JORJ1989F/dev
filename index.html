@@ -194,6 +194,8 @@ body.nofilm #film,body.playing #film{display:none}
 #modeBtn{border:1px solid var(--line);height:26px;max-width:230px;overflow:hidden}#modeBtn>span:last-child{overflow:hidden;text-overflow:ellipsis}#modeBtn .mk{font:700 10px/1 var(--f-num);background:var(--amber);color:#16130a;padding:3px 4px}
 .kinds .card[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}.kindsdlg .gal{max-height:min(46vh,480px)}
 .kindinfo{border:1px solid var(--line);background:#1b1c1f;padding:12px;display:flex;flex-direction:column;gap:10px}.kindinfo b{font-size:17px}.kindinfo p{margin:4px 0 0}.kindinfo .row{flex-wrap:wrap}.kindinfo .row .wide{height:auto;min-height:34px;flex:1 1 170px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:4px;margin-bottom:8px}.ftile{padding:0;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:600 11px/1.15 var(--f-ui);display:flex;flex-direction:column;cursor:pointer;min-height:0;text-align:center}.ftile canvas{width:100%;aspect-ratio:16/9;display:block}.ftile span{padding:4px 2px 5px}.ftile:hover{border-color:var(--dim)}.ftile[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber);color:var(--amber)}
+.fsl{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px;min-height:28px}.fsl span{color:var(--dim)}.fsl b{font:600 12px/1 var(--f-num);text-align:right}.fsl input[type=range]{width:100%;accent-color:var(--amber)}.fsl input[type=color]{width:44px;height:24px;padding:0;border:1px solid var(--line);background:none}
 .chgs{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);background:#141517;padding:8px 10px}.chg{font:400 12.5px/1.7 var(--f-num);white-space:nowrap;border-left:3px solid var(--amber);padding-left:8px;margin:1px 0}.chg.n{border-color:var(--good)}.chg.g{border-color:var(--tally);text-decoration:line-through;color:var(--dim)}
 #ring{position:fixed;z-index:58;pointer-events:none;border:3px solid var(--amber);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 0 9999px rgba(0,0,0,.18);animation:ring9 1.1s ease-in-out infinite alternate}#ring.dot{border-radius:50%}@keyframes ring9{from{outline:0 solid rgba(242,178,51,.55)}to{outline:9px solid rgba(242,178,51,.12)}}
 #guide{position:fixed;z-index:59;width:min(350px,calc(100vw - 16px));background:var(--panel);border:2px solid var(--amber);box-shadow:0 14px 40px rgba(0,0,0,.6);padding:12px 14px;display:flex;flex-direction:column;gap:9px;transition:left .22s,top .22s}#guide[hidden],#ring[hidden]{display:none}#guide h3{margin:0;font-size:18px;line-height:1.2}#guide p{margin:0;line-height:1.45}#guide.good{border-color:var(--good)}#guide.play{opacity:.94;width:min(300px,calc(100vw - 16px))}
@@ -3805,7 +3807,7 @@ function normObject(o, assets) {
 function norm3(s) {
   const o = { id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(), kind: '3d', name: String(s.name || 'Level').slice(0, 60), w: VW, h: VH, bg: 'night', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', mus: {}, amb: 'none', ambVol: 0.5, weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, rules: {}, objects: [] };
   if (typeof s.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.pic) && s.pic.length < 60000) o.pic = s.pic;
-  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3;
+  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter);
   return o;
 }
 function normProject(p) {
@@ -3839,7 +3841,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', dark: !!s.dark, zoom: num(s.zoom, 1, 0.5, 2),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
   }
@@ -3930,7 +3932,7 @@ const GAME_HTML =
 
 function injectCSS() {
   if (document.getElementById('gds-game-css')) return;
-  const st = document.createElement('style'); st.id = 'gds-game-css'; st.textContent = GAME_CSS;
+  const st = document.createElement('style'); st.id = 'gds-game-css'; st.textContent = GAME_CSS + FILTER_CSS;
   document.head.appendChild(st);
 }
 
@@ -4421,6 +4423,69 @@ function stage3(p) {                                 // a finished game makes it
   scr.res = phone ? '1080p' : g.res || '4K'; return { world: world, screen: scr, sfx: new GDS3.Sfx(), cv: cv, done: function () {} };
 }
 /* =====================================================================
+   LEVEL FILTERS: one look over a whole level, 2D or 3D. Every filter is the same few numbers everywhere:
+   a colour matrix, a colour ramp, and grain, scan lines, dark corners, blocks, colour slip and blur.
+   The page draws them with an SVG filter and an overlay, Godot with a shader. Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const FILTERS = {
+  bw: { n: 'Black and white', gray: 1 }, sepia: { n: 'Sepia', sepia: 1 }, noir: { n: 'Noir', gray: 1, con: 1.55, bri: 0.92, vig: 0.6, grain: 0.22 }, film: { n: 'Old film', sepia: 0.8, con: 1.12, vig: 0.55, grain: 0.45, flick: 0.5 },
+  faded: { n: 'Faded photo', sat: 0.6, con: 0.86, bri: 1.08, tint: ['#f2d9b0', 0.14] }, ink: { n: 'Ink sketch', gray: 1, con: 2.1, bri: 1, post: 4 }, warm: { n: 'Warm', sat: 1.1, tint: ['#ff9a3c', 0.16] }, cool: { n: 'Cool', tint: ['#4aa3ff', 0.18] },
+  golden: { n: 'Golden hour', sat: 1.15, con: 1.06, tint: ['#ffb347', 0.24], vig: 0.25 }, moon: { n: 'Moonlight', sat: 0.45, bri: 0.72, tint: ['#2a4a9c', 0.34], vig: 0.4 }, frost: { n: 'Frozen', sat: 0.5, bri: 1.1, tint: ['#bfe6ff', 0.28] }, sea: { n: 'Under the sea', sat: 0.85, con: 0.95, tint: ['#0a7f9c', 0.34], vig: 0.35 },
+  dust: { n: 'Dust storm', sat: 0.6, con: 0.92, tint: ['#c98a3c', 0.32], grain: 0.14 }, toxic: { n: 'Toxic', sat: 1.3, hue: 38, tint: ['#8cff2a', 0.18] }, vivid: { n: 'Vivid', sat: 1.65, con: 1.1 }, pastel: { n: 'Pastel', sat: 0.7, con: 0.8, bri: 1.18, tint: ['#ffe3f0', 0.14] },
+  dream: { n: 'Dream', sat: 1.1, bri: 1.08, con: 0.9, blur: 5, tint: ['#fff0fa', 0.1], vig: 0.2 }, comic: { n: 'Comic', sat: 1.4, con: 1.15, post: 5 }, popart: { n: 'Pop art', map: ['#1b1464', '#e5176f', '#ffd23f', '#fffbe6'], step: 1 }, blueprint: { n: 'Blueprint', map: ['#0b2a6b', '#e8f1ff'] },
+  blood: { n: 'Blood moon', map: ['#120002', '#7a0a12', '#e5202a', '#ffe0d0'], vig: 0.35 }, thermal: { n: 'Heat camera', map: ['#05002e', '#5a0a9c', '#e0245e', '#ff9a1f', '#fff6b0'] }, nightvision: { n: 'Night vision', map: ['#031a08', '#0f5a1e', '#5dff7a', '#eaffea'], grain: 0.4, vig: 0.75, scan: 0.3 }, infra: { n: 'Infrared', hue: 150, sat: 1.2 },
+  negative: { n: 'Negative', inv: 1 }, pocket: { n: 'Pocket green', map: ['#0f2a12', '#2f5d34', '#86a84a', '#cfe08a'], step: 1, px: 10 }, amber: { n: 'Amber screen', map: ['#1a0d00', '#ffb000'], scan: 0.5, vig: 0.3 }, crt: { n: 'Old TV', sat: 1.15, con: 1.08, scan: 0.55, vig: 0.45, slip: 4 }, vhs: { n: 'Worn tape', sat: 0.85, con: 0.95, bri: 1.05, slip: 10, grain: 0.3, scan: 0.22 },
+  pixel: { n: 'Big pixels', px: 16 }, paper: { n: 'Paper', sat: 0.35, con: 1.05, bri: 1.06, tint: ['#f6ecd6', 0.18], grain: 0.25 }, own: { n: 'My own mix' }
+};
+const FKEYS = { bri: ['Brightness', 0.3, 2, 1, 0.05], con: ['Contrast', 0.3, 3, 1, 0.05], sat: ['Color', 0, 3, 1, 0.05], hue: ['Shift colors', -180, 180, 0, 5], gray: ['Gray', 0, 1, 0, 0.05], sepia: ['Sepia', 0, 1, 0, 0.05], inv: ['Negative', 0, 1, 0, 0.05], post: ['Flat colors', 0, 12, 0, 1], vig: ['Dark corners', 0, 1, 0, 0.05], grain: ['Grain', 0, 1, 0, 0.05], scan: ['Scan lines', 0, 1, 0, 0.05], px: ['Big pixels', 0, 60, 0, 2], slip: ['Color slip', 0, 30, 0, 1], blur: ['Soft', 0, 30, 0, 1], flick: ['Flicker', 0, 1, 0, 0.1] };
+const LUM = [0.2126, 0.7152, 0.0722], ID12 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+const mul12 = (a, b) => { const o = []; for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) o.push(a[r * 4] * b[q] + a[r * 4 + 1] * b[4 + q] + a[r * 4 + 2] * b[8 + q] + (q === 3 ? a[r * 4 + 3] : 0)); return o; };
+const rgb01 = h2 => [1, 3, 5].map(i => parseInt(h2.slice(i, i + 2), 16) / 255);
+function normFilter(f) {                             // what a level keeps: { id, k, mix: {...} }
+  if (!f || typeof f !== 'object' || !FILTERS[f.id]) return null; const o = { id: f.id, k: num(f.k, 1, 0, 1) }; if (f.id === 'own') { o.mix = {}; const m = f.mix || {}; for (const q in FKEYS) if (typeof m[q] === 'number' && m[q] !== FKEYS[q][3]) o.mix[q] = num(m[q], FKEYS[q][3], FKEYS[q][1], FKEYS[q][2]); if (Array.isArray(m.tint) && HEX.test(m.tint[0])) o.mix.tint = [m.tint[0], num(m.tint[1], 0, 0, 1)]; }
+  return o;
+}
+function filterOf(f) {                               // the numbers a filter comes down to, at the strength it is set to; null for none
+  f = normFilter(f); if (!f || !(f.k > 0)) return null; const q = f.id === 'own' ? f.mix : FILTERS[f.id], k = f.k; let m = ID12.slice(); const put = a => { m = mul12(a, m); };
+  if (q.gray || q.sat != null) { const s = q.gray ? 1 - q.gray : 1, t = q.sat != null ? q.sat * s : s; put([0, 1, 2].flatMap(r => [0, 1, 2].map(c => LUM[c] * (1 - t) + (r === c ? t : 0)).concat(0))); }
+  if (q.sepia) { const S = [0.393, 0.769, 0.189, 0.349, 0.686, 0.168, 0.272, 0.534, 0.131], a = q.sepia; put([0, 1, 2].flatMap(r => [0, 1, 2].map(c => S[r * 3 + c] * a + (r === c ? 1 - a : 0)).concat(0))); }
+  if (q.hue) { const a = q.hue * Math.PI / 180, C = Math.cos(a), Z = Math.sin(a); put([0.213 + C * 0.787 - Z * 0.213, 0.715 - C * 0.715 - Z * 0.715, 0.072 - C * 0.072 + Z * 0.928, 0, 0.213 - C * 0.213 + Z * 0.143, 0.715 + C * 0.285 + Z * 0.14, 0.072 - C * 0.072 - Z * 0.283, 0, 0.213 - C * 0.213 - Z * 0.787, 0.715 - C * 0.715 + Z * 0.715, 0.072 + C * 0.928 + Z * 0.072, 0]); }
+  const line = (a, b) => put([a, 0, 0, b, 0, a, 0, b, 0, 0, a, b]); if (q.con != null) line(q.con, 0.5 - q.con * 0.5); if (q.bri != null) line(q.bri, 0); if (q.inv) line(1 - 2 * q.inv, q.inv);
+  if (q.tint && q.tint[1] > 0) { const T2 = rgb01(q.tint[0]), a = q.tint[1], L = LUM.map(v => v * a * 0.75); put([0, 1, 2].flatMap(r => [0, 1, 2].map(c => (r === c ? 1 - a : 0) + L[c] * T2[r]).concat(T2[r] * a * 0.25))); }   // pulls toward the colour and keeps the light and dark
+  const at = v => +(v * k).toFixed(4); return { m: m.map((v, i) => +(ID12[i] + (v - ID12[i]) * k).toFixed(5)), map: q.map ? q.map.map(rgb01) : null, step: q.step ? 1 : 0, mix: k, post: Math.round(q.post || 0), vig: at(q.vig || 0), grain: at(q.grain || 0), scan: at(q.scan || 0), px: Math.round((q.px || 0) * k), slip: at(q.slip || 0), blur: at(q.blur || 0), flick: at(q.flick || 0) };
+}
+/* ---------- on a page: an SVG filter for the colours, a layer on top for grain, lines and corners ---------- */
+const NS9 = 'http://www.w3.org/2000/svg'; let svg9 = null, grain9 = '';
+function svgEl(n, a, kids) { const e = document.createElementNS(NS9, n); for (const k in a) e.setAttribute(k, a[k]); for (const q of kids || []) e.appendChild(q); return e; }
+function filterUrl(f, scale, name) {                 // scale: shown pixels for each stage pixel. Gives back a CSS filter, or ''
+  const q = filterOf(f); if (!q) return ''; if (!svg9 || !svg9.isConnected) { svg9 = svgEl('svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute;width:0;height:0;overflow:hidden' }); document.body.appendChild(svg9); }
+  const id = 'gdsf-' + (name || 'x'), F = svgEl('filter', { id: id, x: 0, y: 0, width: 1, height: 1, 'color-interpolation-filters': 'sRGB' }), add = (n, a, kids) => F.appendChild(svgEl(n, a, kids)); let last = 'SourceGraphic'; const px = Math.round(q.px * scale);
+  if (px >= 2) { const s = Math.max(2, px), h2 = s / 2; add('feFlood', { x: Math.floor(h2), y: Math.floor(h2), width: 1, height: 1, 'flood-color': '#000', result: 'd' }); add('feComposite', { in: 'd', in2: 'd', operator: 'over', x: 0, y: 0, width: s, height: s, result: 'c' }); add('feTile', { in: 'c', result: 't' }); add('feComposite', { in: last, in2: 't', operator: 'in', result: 'p' }); add('feMorphology', { in: 'p', operator: 'dilate', radius: Math.max(1, Math.ceil(h2)), result: 'px' }); last = 'px'; }
+  if (q.blur * scale > 0.3) { add('feGaussianBlur', { in: last, stdDeviation: (q.blur * scale).toFixed(2), edgeMode: 'duplicate', result: 'b' }); add('feComposite', { in: 'b', in2: last, operator: 'arithmetic', k1: 0, k2: 0.6, k3: 0.4, k4: 0, result: 'bl' }); last = 'bl'; }
+  if (q.slip * scale >= 0.5) { const d = q.slip * scale, only = (c, r) => svgEl('feColorMatrix', { in: r === 'R' ? 'o1' : r === 'B' ? 'o2' : last, type: 'matrix', values: [0, 1, 2].map(i => [0, 1, 2, 3, 4].map(j => i === c && j === c ? 1 : 0).join(' ')).join(' ') + ' 0 0 0 1 0', result: 's' + r }); add('feOffset', { in: last, dx: d.toFixed(2), dy: 0, result: 'o1' }); add('feOffset', { in: last, dx: (-d).toFixed(2), dy: 0, result: 'o2' }); F.appendChild(only(0, 'R')); F.appendChild(only(1, 'G')); F.appendChild(only(2, 'B')); add('feBlend', { in: 'sR', in2: 'sG', mode: 'screen', result: 'sg' }); add('feBlend', { in: 'sg', in2: 'sB', mode: 'screen', result: 'sl' }); last = 'sl'; }
+  const m = q.m; if (m.some((v, i) => Math.abs(v - ID12[i]) > 0.002)) { add('feColorMatrix', { in: last, type: 'matrix', values: [0, 1, 2].map(r => [m[r * 4], m[r * 4 + 1], m[r * 4 + 2], 0, m[r * 4 + 3]].join(' ')).join(' ') + ' 0 0 0 1 0', result: 'm' }); last = 'm'; }
+  const table = (v, type) => ['R', 'G', 'B'].map((c, i) => svgEl('feFunc' + c, { type: type, tableValues: v[i].map(x => x.toFixed(4)).join(' ') }));
+  if (q.map) { add('feColorMatrix', { in: last, type: 'matrix', values: [0, 1, 2].map(() => LUM.join(' ') + ' 0 0').join(' ') + ' 0 0 0 1 0', result: 'l' }); add('feComponentTransfer', { in: 'l', result: 'g' }, table([0, 1, 2].map(i => q.map.map(v => v[i])), q.step ? 'discrete' : 'table')); if (q.mix < 1) add('feComposite', { in: 'g', in2: last, operator: 'arithmetic', k1: 0, k2: q.mix, k3: 1 - q.mix, k4: 0, result: 'gm' }); last = q.mix < 1 ? 'gm' : 'g'; }
+  if (q.post > 1) { const v = []; for (let i = 0; i < q.post; i++) v.push(i / (q.post - 1)); add('feComponentTransfer', { in: last, result: 'po' }, table([v, v, v], 'discrete')); if (q.mix < 1) add('feComposite', { in: 'po', in2: last, operator: 'arithmetic', k1: 0, k2: q.mix, k3: 1 - q.mix, k4: 0 }); }
+  if (!F.childNodes.length) return ''; const old = svg9.querySelector('#' + id); if (old) old.replaceWith(F); else svg9.appendChild(F); return 'url(#' + id + ')';
+}
+function grainUrl() { if (!grain9) { const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d'), d = x.createImageData(200, 200); let s = 99; for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 256; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 127 ? 255 : 0; d.data[i + 3] = Math.abs(v - 127.5); } x.putImageData(d, 0, 0); grain9 = c.toDataURL('image/png'); } return grain9; }
+function filterOver(f, box) {                        // the layer over the picture. box: an empty element that covers it
+  const q = filterOf(f); box.textContent = ''; box.hidden = !q || !(q.vig || q.grain || q.scan || q.flick); if (box.hidden) return; const lay = css => { const d = document.createElement('i'); d.style.cssText = 'position:absolute;inset:0;pointer-events:none;' + css; box.appendChild(d); return d; };
+  if (q.scan) lay('background:repeating-linear-gradient(to bottom,rgba(0,0,0,' + (q.scan * 0.75).toFixed(3) + ') 0,rgba(0,0,0,' + (q.scan * 0.75).toFixed(3) + ') 50%,transparent 50%,transparent 100%) 0 0/100% max(3px,' + (100 / 240).toFixed(4) + '%)'); if (q.grain) lay('opacity:' + (q.grain * 0.8).toFixed(3) + ';background:url(' + grainUrl() + ') 0 0/300px;animation:gdsgrain .5s steps(1) infinite');
+  if (q.vig) lay('background:radial-gradient(ellipse at center,transparent 42%,rgba(0,0,0,' + (q.vig * 0.9).toFixed(3) + ') 105%)'); if (q.flick) lay('background:#000;opacity:0;animation:gdsflick 2.3s steps(1) infinite;--f:' + (q.flick * 0.16).toFixed(3));
+}
+const FILTER_CSS = '.gds-fil{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}.gds-fil[hidden]{display:none}@keyframes gdsgrain{0%{background-position:0 0}20%{background-position:-90px 60px}40%{background-position:70px -110px}60%{background-position:-40px -70px}80%{background-position:120px 90px}}@keyframes gdsflick{0%,100%{opacity:0}22%{opacity:var(--f)}24%{opacity:0}61%{opacity:calc(var(--f)*.6)}64%{opacity:0}81%{opacity:var(--f)}83%{opacity:0}}@media (prefers-reduced-motion:reduce){.gds-fil i{animation:none!important}}';
+/* for still pictures: the same look drawn onto a canvas (needs a browser that can filter while drawing; others leave the colours alone) */
+function filterCanvas(cv, f, x, y, w, hh, scale, flat) {
+  const q = filterOf(f); if (!q) return; const c = cv.getContext('2d'); x = x || 0; y = y || 0; w = w || cv.width; hh = hh || cv.height; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); const url = 'filter' in c ? filterUrl(f, scale || w / VW, 'still') : '';
+  if (url) { const t = document.createElement('canvas'); t.width = w; t.height = hh; t.getContext('2d').drawImage(cv, x, y, w, hh, 0, 0, w, hh); c.beginPath(); c.rect(x, y, w, hh); c.clip(); c.filter = url; c.drawImage(t, x, y); c.filter = 'none'; }
+  if (q.scan && !flat) { const s = Math.max(2, hh / 240); c.fillStyle = 'rgba(0,0,0,' + q.scan * 0.75 + ')'; for (let i = 0; i < hh; i += s) c.fillRect(x, y + i, w, s / 2); }
+  if (q.grain) { const t = document.createElement('canvas'); t.width = t.height = 200; const g = t.getContext('2d'), d = g.createImageData(200, 200); let s = 99; for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 256; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 127 ? 255 : 0; d.data[i + 3] = Math.abs(v - 127.5); } g.putImageData(d, 0, 0); c.globalAlpha = q.grain * 0.8; for (let a = 0; a < w; a += 300) for (let b = 0; b < hh; b += 300) c.drawImage(t, x + a, y + b, 300, 300); c.globalAlpha = 1; }
+  if (q.vig && !flat) { c.translate(x + w / 2, y + hh / 2); c.scale(w / 2, hh / 2); const g = c.createRadialGradient(0, 0, 0.594, 0, 0, 1.485); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + q.vig * 0.9 + ')'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); }
+  c.restore();
+}
+/* =====================================================================
    WEATHER: stateless particles drawn over the whole 3840 x 2160 view.
    ===================================================================== */
 function drawWeather(c, kind, t, camX, camY) {
@@ -4460,7 +4525,7 @@ function createGame(host, projectIn, opts) {
   root.style.setProperty('--acc', project.accent);
   root.innerHTML = GAME_HTML;                       // fixed markup only; names go in with textContent below
   host.appendChild(root);
-  const cv = root.querySelector('canvas'), c = cv.getContext('2d', { alpha: false });
+  const cv = root.querySelector('canvas'); let c = cv.getContext('2d', { alpha: false });
   const $ = s => root.querySelector(s), $$ = s => Array.prototype.slice.call(root.querySelectorAll(s));
   const setT = (k, v) => $$('[data-t="' + k + '"]').forEach(n => { n.textContent = v; n.hidden = !v; });
 
@@ -4493,6 +4558,18 @@ function createGame(host, projectIn, opts) {
   setT('levels', project.scenes.length === 1 ? '1 level' : project.scenes.length + ' levels');
   $$('[data-act="quit"]').forEach(b => { b.textContent = opts.standalone ? 'Quit to title' : 'Back to editor'; });
 
+  /* ---------- the filter of the level: on the picture, under the score and the menus ---------- */
+  let fil = null, fil3 = null, hudCv = null;
+  function lookOf() {
+    const f = scene.filter; if (!fil) { fil = document.createElement('div'); fil.className = 'gds-fil'; root.insertBefore(fil, cv.nextSibling); }
+    const on = !!f && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
+    if (on && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; root.insertBefore(hudCv, fil.nextSibling); } if (hudCv) { hudCv.hidden = !on; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
+    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } if (fil3.previousSibling !== st3.cv) st3.cv.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+  }
+  function hudLayer() {                              // with a filter on, the score has a layer of its own
+    if (!scene.filter || !hudCv) return drawHUD(); if (hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv.width = cv.width; hudCv.height = cv.height; } const c0 = c; c = hudCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hudCv.width, hudCv.height); c.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); try { if (!is3) { c.save(); c.scale(zoom, zoom); c.translate(-camX, -camY); drawSigns(); c.restore(); } drawHUD(); } finally { c = c0; }
+  }
+
   /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
   let is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
   const share3 = () => { const P = g3 && g3.pl; return P && P.maxHp > 0 && P.hp != null ? clamp(P.hp / P.maxHp, 0, 1) : 1; };
@@ -4503,14 +4580,14 @@ function createGame(host, projectIn, opts) {
     if (st3) return begin3(); let s; try { s = (opts.stage3 || stage3)(project); } catch (e) { return no(e); } if (s && s.then) s.then(ok, no); else ok(s);
   }
   function begin3() {
-    if (g3) { g3.dispose(); g3 = null; } if (st3.cv.parentNode !== box3) box3.replaceChildren(st3.cv); size3();
+    if (g3) { g3.dispose(); g3 = null; } if (st3.cv.parentNode !== box3) box3.replaceChildren(st3.cv); size3(); lookOf();
     const p = level3(project, scene), w = st3.world, n = project.scenes.length, same = scene.d3 && scene.d3.from && from3 === scene.d3.from, pl = opts.spawn3 && p.objects.find(o => (o.b || []).some(b => b.t === 'player')); if (pl) { pl.p = opts.spawn3; opts.spawn3 = null; }
     from3 = scene.d3 && scene.d3.from; had3 = same ? Object.assign({}, bag3) : {}; w.editor = false; st3.sfx.on = !!settings.sound; w.load(p);
     g3 = new GDS3.Game(w, w.proj, box3, { sfx: st3.sfx, carry: { items: had3, score: score, hp: 0, ammo: null }, restart: function () { act('restart'); }, goto: function (i) { over3(true, '', i); }, next: sceneIx + 1 < n ? function () { over3(true, ''); } : null, shell: { pause: function () { audio.quiet(); show('pause'); }, end: function (win, text) { over3(win, text); } } });
     const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
     if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
   }
-  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); }
+  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
   function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
   function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
   function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
@@ -4552,7 +4629,7 @@ function createGame(host, projectIn, opts) {
   function loadLevel(ix) {
     sceneIx = clamp(ix | 0, 0, project.scenes.length - 1);
     scene = project.scenes[sceneIx];
-    if (is3) leave3(); if (scene.kind === '3d') return load3();
+    if (is3) leave3(); lookOf(); if (scene.kind === '3d') return load3();
     side = scene.gravity !== false; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1; RU = scene.rules || {};
     ents = scene.objects.map(o => makeEnt(JSON.parse(JSON.stringify(o))));   // copies: play never edits the project
     player = ents.find(e => e.role === 'player') || null;
@@ -5700,18 +5777,7 @@ function createGame(host, projectIn, opts) {
     for (const q of pops) { c.globalAlpha = clamp(q.life * 2, 0, 1); text(q.text, q.x, q.y, 54, 'center', q.col, 800); }
     c.globalAlpha = 1;
     if (cheat.boxes) { c.lineWidth = 4; for (const e of ents) { if (!e.alive || e.role === 'none') continue; c.strokeStyle = e === player ? '#ffffff' : e.role === 'enemy' || e.role === 'hazard' ? '#ff5a4d' : blocks(e) && solids.indexOf(e) >= 0 ? '#57c27a' : '#f2b233'; c.strokeRect(e.x - e.hw, e.y + e.hoy - e.hh, e.hw * 2, e.hh * 2); } }
-    for (const e of ents) {                          // sign messages
-      if (!e.alive || e.role !== 'sign' || !e.s.near) continue;
-      const lines = wrap(e.p.text || e.o.text || '', 26);
-      if (!lines.length) continue;
-      c.font = '600 58px ' + FONT;
-      let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width);
-      const bw2 = w + 96, bh2 = lines.length * 74 + 56, bx = clamp(e.x - bw2 / 2, camX + 30, camX + vw - bw2 - 30), by = e.y - e.h / 2 - bh2 - 40;
-      c.fillStyle = 'rgba(12,13,16,.9)'; c.fillRect(bx, by, bw2, bh2);
-      c.fillStyle = project.accent; c.fillRect(bx, by, bw2, 10);
-      c.fillStyle = '#f4f1ea'; c.textAlign = 'left'; c.textBaseline = 'middle';
-      lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 + i * 74));
-    }
+    if (!scene.filter) drawSigns();
     c.restore();
     if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY);
     if (isDark()) {                                // darkness with holes cut by every light
@@ -5734,7 +5800,21 @@ function createGame(host, projectIn, opts) {
       const k = clamp(iris, 0, 1), r = (1 - k * k) * 2500, px = (lerp(player.px, player.x, a) - camX) * zoom, py = (lerp(player.py, player.y, a) - camY) * zoom;
       c.fillStyle = '#05060a'; c.beginPath(); c.rect(0, 0, VW, VH); c.arc(px, py, Math.max(0, r), 0, TAU, true); c.fill('evenodd');
     }
-    if (state === 'play' || state === 'pause' || ending) drawHUD();
+    if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
+  }
+  function drawSigns() {                             // under a filter they go on the clear layer, so the words stay sharp
+    for (const e of ents) {                          // sign messages
+      if (!e.alive || e.role !== 'sign' || !e.s.near) continue;
+      const lines = wrap(e.p.text || e.o.text || '', 26);
+      if (!lines.length) continue;
+      c.font = '600 58px ' + FONT;
+      let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width);
+      const bw2 = w + 96, bh2 = lines.length * 74 + 56, bx = clamp(e.x - bw2 / 2, camX + 30, camX + vw - bw2 - 30), by = e.y - e.h / 2 - bh2 - 40;
+      c.fillStyle = 'rgba(12,13,16,.9)'; c.fillRect(bx, by, bw2, bh2);
+      c.fillStyle = project.accent; c.fillRect(bx, by, bw2, 10);
+      c.fillStyle = '#f4f1ea'; c.textAlign = 'left'; c.textBaseline = 'middle';
+      lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 + i * 74));
+    }
   }
   function drawHUD() {
     for (let i = 0; i < Math.max(lives, 0); i++) { c.save(); c.translate(110 + i * 96, 110); if (player.inv > 0 && i === lives - 1) c.scale(1 + Math.sin(tGame * 20) * 0.08, 1 + Math.sin(tGame * 20) * 0.08); heartPath(c, 78, 74); fs(c, '#ff4d6d', 'rgba(12,13,16,.85)', 9); c.restore(); }
@@ -5777,7 +5857,7 @@ function createGame(host, projectIn, opts) {
     bw = Math.round(bw / 16) * 16;
     const bh = Math.round(bw * 9 / 16);
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-    labels();
+    lookOf(); labels();
   }
   function labels() {
     const onoff = v => v ? 'On' : 'Off';
@@ -6028,7 +6108,7 @@ function createGame(host, projectIn, opts) {
       return api;
     },
     destroy: function () {
-      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
+      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (root.parentNode) root.parentNode.removeChild(root);
@@ -6057,7 +6137,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
   c.save(); c.translate(-camX, -camY);
   for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
   c.restore();
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
 }
 
 /* Build a self-contained playable web page: this runtime plus the project. */
@@ -6083,6 +6163,7 @@ return {
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
   LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
+  FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
   has3: has3, level3: level3, stage3: stage3, norm3: norm3,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
@@ -6246,9 +6327,15 @@ func _draw() -> void:
 		var c := Color(str(q.col))
 		c.a = clampf(q.life * 2, 0, 1)
 		say(str(q.text), Vector2(q.x, q.y), 54, c)
-	for e in R.ents:
+	if not game.get_node("Look/Filter").visible:
+		signs(self)
+
+
+## What the signs near the hero say. Under a filter the score draws them instead, so the words stay sharp.
+func signs(on: CanvasItem) -> void:
+	for e in game.R.ents:
 		if e.alive and e.role == "sign" and e.s.get("near"):
-			_sign(R, e)
+			_sign(game.R, e, on)
 
 
 func _piece(R, e, t: float) -> void:
@@ -6318,7 +6405,7 @@ func _hero(R, p, t: float) -> void:
 		draw_line(at - Vector2(0, 30), Vector2(p.zip.x, p.zip.y + p.hh), Color("c98b4e"), 9)
 
 
-func _sign(R, e) -> void:
+func _sign(R, e, on: CanvasItem) -> void:
 	var words := str(e.p.get("text") if e.p.get("text") else e.o.get("text", "")).split(" ", false)
 	var lines := []
 	var cur := ""
@@ -6338,10 +6425,139 @@ func _sign(R, e) -> void:
 	for l in lines:
 		w2 = maxf(w2, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x)
 	var b := Rect2(clampf(e.x - w2 / 2 - 48, R.camX + 30, R.camX + R.vw - w2 - 126), e.y - e.h / 2 - lines.size() * 74 - 96, w2 + 96, lines.size() * 74 + 56)
-	draw_rect(b, Color(0.05, 0.05, 0.06, 0.9))
-	draw_rect(Rect2(b.position, Vector2(b.size.x, 10)), Color(str(game.data.get("accent", "#f2b233"))))
+	on.draw_rect(b, Color(0.05, 0.05, 0.06, 0.9))
+	on.draw_rect(Rect2(b.position, Vector2(b.size.x, 10)), Color(str(game.data.get("accent", "#f2b233"))))
 	for i in lines.size():
-		draw_string(f, b.position + Vector2(48, 90 + i * 74), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 58, Color("f4f1ea"))
+		on.draw_string(f, b.position + Vector2(48, 90 + i * 74), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 58, Color("f4f1ea"))
+</script>
+<script type="text/plain" id="godot-filter">
+extends ColorRect
+## The filter of a level: black and white, sepia, old TV and the rest, over the picture and under the score.
+## Every filter comes down to the same few numbers, kept for each level in game.json under "filters".
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+const CODE := "shader_type canvas_item;
+uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear;
+uniform vec2 area = vec2(3840.0, 2160.0);
+uniform vec3 red = vec3(1.0, 0.0, 0.0);
+uniform vec3 green = vec3(0.0, 1.0, 0.0);
+uniform vec3 blue = vec3(0.0, 0.0, 1.0);
+uniform vec3 lift = vec3(0.0);
+uniform vec3 ramp[8];
+uniform int ramps = 0;
+uniform bool steps = false;
+uniform float strength = 1.0;
+uniform int post = 0;
+uniform float blocks = 0.0;
+uniform float slip = 0.0;
+uniform float soft = 0.0;
+uniform float scan = 0.0;
+uniform float grain = 0.0;
+uniform float corners = 0.0;
+uniform float flicker = 0.0;
+
+vec3 at(vec2 uv) {
+	return texture(picture, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+}
+
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	if (blocks > 1.0) {
+		uv = (floor(uv * area / blocks) + 0.5) * blocks / area;
+	}
+	vec3 c = at(uv);
+	if (soft > 0.0) {
+		vec3 sum = c;
+		for (int i = 0; i < 16; i++) {
+			float a = float(i) * 2.399963;
+			float r = sqrt(float(i + 1) / 16.0) * soft * 2.0;
+			sum += at(uv + vec2(cos(a), sin(a)) * r / area);
+		}
+		c = mix(c, sum / 17.0, 0.6);
+	}
+	if (slip > 0.0) {
+		c.r = at(uv - vec2(slip / area.x, 0.0)).r;
+		c.b = at(uv + vec2(slip / area.x, 0.0)).b;
+	}
+	c = clamp(vec3(dot(red, c), dot(green, c), dot(blue, c)) + lift, 0.0, 1.0);
+	if (ramps > 1) {
+		float l = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+		vec3 m;
+		if (steps) {
+			m = ramp[min(int(l * float(ramps)), ramps - 1)];
+		} else {
+			float f = l * float(ramps - 1);
+			int i = min(int(f), ramps - 2);
+			m = mix(ramp[i], ramp[i + 1], f - float(i));
+		}
+		c = mix(c, m, strength);
+	}
+	if (post > 1) {
+		vec3 p = min(floor(c * float(post)), vec3(float(post - 1))) / float(post - 1);
+		c = mix(c, p, strength);
+	}
+	if (scan > 0.0 && fract(UV.y * 240.0) < 0.5) {
+		c *= 1.0 - scan * 0.75;
+	}
+	if (grain > 0.0) {
+		vec2 g = floor(UV * vec2(900.0, 900.0 * area.y / area.x)) + floor(TIME * 10.0) * 17.0;
+		float n = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+		c = mix(c, vec3(step(0.5, n)), abs(n - 0.5) * grain * 0.8);
+	}
+	float far = length((UV - 0.5) * 2.0);
+	c *= 1.0 - corners * 0.9 * clamp((far - 0.594) / 0.891, 0.0, 1.0);
+	float beat = fract(TIME / 2.3);
+	if ((beat > 0.22 && beat < 0.24) || (beat > 0.61 && beat < 0.64) || (beat > 0.81 && beat < 0.83)) {
+		c *= 1.0 - flicker * 0.16;
+	}
+	COLOR = vec4(c, 1.0);
+}"
+
+var game = null
+var seen := -1
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = CODE
+	material = m
+
+
+func _process(_dt: float) -> void:
+	if game and game.level_ix != seen:
+		seen = game.level_ix
+		var all: Array = game.data.get("filters", [])
+		look(all[seen] if seen < all.size() else null)
+	if visible:
+		material.set_shader_parameter("area", Vector2(3840.0, 3840.0 * size.y / maxf(1.0, size.x)))
+
+
+## Sets the numbers of one filter, or switches it off with null.
+func look(f) -> void:
+	visible = f != null
+	if f == null:
+		return
+	var m: Array = f.m
+	material.set_shader_parameter("red", Vector3(m[0], m[1], m[2]))
+	material.set_shader_parameter("green", Vector3(m[4], m[5], m[6]))
+	material.set_shader_parameter("blue", Vector3(m[8], m[9], m[10]))
+	material.set_shader_parameter("lift", Vector3(m[3], m[7], m[11]))
+	var list := PackedVector3Array()
+	for c in f.map if f.map else []:
+		list.append(Vector3(c[0], c[1], c[2]))
+	material.set_shader_parameter("ramps", list.size())
+	while list.size() < 8:
+		list.append(Vector3.ZERO)
+	material.set_shader_parameter("ramp", list)
+	material.set_shader_parameter("steps", f.step > 0)
+	material.set_shader_parameter("strength", f.mix)
+	material.set_shader_parameter("post", int(f.post))
+	var names := {"blocks": "px", "slip": "slip", "soft": "blur", "scan": "scan", "grain": "grain", "corners": "vig", "flicker": "flick"}
+	for k in names:
+		material.set_shader_parameter(k, float(f[names[k]]))
 </script>
 <script type="text/plain" id="godot-game">
 extends Node2D
@@ -6437,7 +6653,7 @@ func _ready() -> void:
 	R.hushed.connect(func(all): snd.quiet() if all else snd.stop_music())
 	R.rumbled.connect(func(ms, power): for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, power * 0.6, power, ms / 1000.0))
 	R.ended.connect(func(kind): show_menu(kind))
-	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Touch/Buttons]:
+	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Look/Filter, $Touch/Buttons]:
 		n.game = self
 	if run and run.come_back(self):
 		return
@@ -10912,6 +11128,7 @@ var bag := {}                    ## Items kept between 3D levels of the same gam
 var bag_from := ""
 var had := {}
 var result := {}                 ## How the last 3D level ended.
+var filters := []                ## The filter of every level, or null.
 
 
 ## The picture size, physics speed and controls each kind of level was made for.
@@ -10937,6 +11154,7 @@ func go(ix: int, two: Node) -> bool:
 		worlds = two.data.get("worlds", {})
 	if not worlds.has(str(ix)):
 		return false
+	filters = two.data.get("filters", [])
 	var d: Dictionary = worlds[str(ix)]
 	at = ix
 	score = two.score
@@ -10954,6 +11172,14 @@ func go(ix: int, two: Node) -> bool:
 func begun() -> void:
 	if at < 0:
 		return
+	if at < filters.size() and filters[at] != null:
+		var layer := CanvasLayer.new()
+		layer.layer = 0
+		var f := ColorRect.new()
+		f.set_script(load("res://scripts/filter.gd"))
+		layer.add_child(f)
+		Game.main.add_child(layer)
+		f.look(filters[at])
 	var p = Game.player
 	if p and "health" in p and "max_health" in p and hearts < full:
 		p.health = maxi(1, roundi(float(p.max_health) * hearts / full))
@@ -11062,6 +11288,12 @@ func _draw() -> void:
 	if game == null or game.R == null or game.state == "title" or game.level == null:
 		return
 	var R = game.R
+	if game.get_node("Look/Filter").visible:
+		var view: Rect2 = game.view_box()
+		var k: float = 3840.0 / view.size.x
+		draw_set_transform(-view.position * k, 0.0, Vector2(k, k))
+		game.fx.signs(self)
+		draw_set_transform(Vector2.ZERO)
 	var p = R.player
 	for i in int(maxf(0, R.lives)):
 		heart(Vector2(110 + i * 96, 110), 50, Color(0, 0, 0, 0.6))
@@ -11753,7 +11985,7 @@ const icon = n => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" st
 document.querySelectorAll('i[data-ic]').forEach(n => { n.outerHTML = icon(n.dataset.ic); });
 
 /* ---------- state ---------- */
-let project = null, sceneIx = 0, sel = new Set(), tool = 'select', armed = 'hero-bot', snap = true, grid = 120, showBoxes = false;
+let project = null, sceneIx = 0, sel = new Set(), tool = 'select', armed = 'hero-bot', snap = true, grid = 120, showBoxes = false, showFilter = true;
 let live = false, rulers = true, minimap = true, scatter = false, playSpawn = null;
 const brush = { on: false, color: '#f2b233', color2: '#ffffff' }, testOpt = { god: false, slow: false, boxes: false };
 let game = null, history = [], hIx = 0, dirty = true, saveTimer = 0, libCat = 'All', spaceDown = false, clip = [], coach = '';
@@ -11977,6 +12209,7 @@ function draw() {
     G.drawObject(c, o, et, live ? livePose(o, et) : null, project);
   }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
+  if (s.filter && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.filterCanvas(stage, s.filter, x0, y0, x1 - x0, y1 - y0, z * dpr, true); }
   if (showBoxes) {
     c.lineWidth = 2 / z;
     for (const o of s.objects) {
@@ -14959,12 +15192,12 @@ if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 
   }
   for (const r of ambRefs) { const q = G.ambSamples(r), f = nameFor(r, 'wav'); add('sound/' + f, G.wavBytes(q.chans, q.rate, true, false)); files['amb:' + r] = { file: f, vol: 1 }; }
   add('sound/sources.json', JSON.stringify(SRCS, null, 1));
-  add('game.json', JSON.stringify({ worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, accent: p.accent, lives: p.lives, levels: levels, music: p.scenes.map(s => s.music || 'none'), kit: kit, roles: roles, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay == null ? 3 : A.stay, events: G.EVENTS, own_events: A.events || {}, sounds: sounds, files: files } }, null, 1));
-  for (const k of ['game', 'rules', 'rules_base', 'thing', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'touch']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
+  add('game.json', JSON.stringify({ worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, accent: p.accent, lives: p.lives, levels: levels, music: p.scenes.map(s => s.music || 'none'), filters: p.scenes.map(s => G.filterOf(s.filter)), kit: kit, roles: roles, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay == null ? 3 : A.stay, events: G.EVENTS, own_events: A.events || {}, sounds: sounds, files: files } }, null, 1));
+  for (const k of ['game', 'rules', 'rules_base', 'thing', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'filter', 'touch']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
   const col = 'Color(' + [1, 3, 5].map(i => gdNum(parseInt(p.accent.slice(i, i + 2), 16) / 255)).join(', ') + ', 1)';
-  const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
+  const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch', 'filter'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
   add('main.tscn', '[gd_scene load_steps=' + (ids.length + 1) + ' format=3]\n\n' + ids.map((k, i) => '[ext_resource type="Script" path="res://scripts/' + k + '.gd" id="' + (i + 1) + '"]').join('\n') + '\n' + node('Game', 'Node2D', '', sc('game')) + node('Camera', 'Camera2D', '.') + node('Effects', 'Node2D', '.', 'z_index = 50\n' + sc('effects')) + node('Sound', 'Node', '.', sc('sound')) +
-    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
+    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Look', 'CanvasLayer', '.', 'layer = 3\n') + node('Filter', 'ColorRect', 'Look', 'visible = false\n' + full + sc('filter')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
     node('Menu', 'CanvasLayer', '.', 'layer = 10\n') + node('Panel', 'ColorRect', 'Menu', full.replace('mouse_filter = 2\n', '') + 'color = Color(0.05, 0.055, 0.07, 0.78)\n') + node('Box', 'VBoxContainer', 'Menu/Panel', 'layout_mode = 1\n' + full.replace('mouse_filter = 2\n', '') + 'alignment = 1\ntheme_override_constants/separation = 48\n') + node('Title', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 200\ntheme_override_colors/font_color = ' + col + '\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Text', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 64\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Buttons', 'VBoxContainer', 'Menu/Panel/Box', 'layout_mode = 2\nsize_flags_horizontal = 4\ntheme_override_constants/separation = 24\n'));
   add('project.godot', '; Godot 4 project made with 4K Game Dev Studio. ' + p.credits.replace(/[\r\n]+/g, ' ') + '\n\nconfig_version=5\n\n[application]\n\nconfig/name=' + gdText(p.name) + '\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("4.2")\nboot_splash/bg_color=Color(0, 0, 0, 1)\nconfig/icon="res://icon.png"\n\n[display]\n\nwindow/size/viewport_width=3840\nwindow/size/viewport_height=2160\nwindow/size/window_width_override=1600\nwindow/size/window_height_override=900\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="keep"\n\n[physics]\n\ncommon/physics_ticks_per_second=120\n\n[rendering]\n\ntextures/canvas_textures/default_texture_filter=2\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n');
   const ib = await iconBlob(512, p); add('icon.png', new Uint8Array(await ib.arrayBuffer())); add('.gitignore', '.godot/\n');
@@ -14990,7 +15223,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '5.7';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '5.8';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   dialog('The studio has been updated', [h('p', { text: 'This page was open while a new version came in, so its 3D half does not fit any more. Your game is saved. Reload the page to go on.' })], [['Later'], ['Reload', go, 'primary']]); return new Promise(function () {});
@@ -15946,6 +16179,43 @@ function changes9(k, entries, name, pack, was) {
     }, 'primary']] : [])); $('dlg').classList.add('big');
 }
 MENUS.File = (old => () => { const L = old(), x = L.find(q => q && q[0] === 'Export'), sub0 = x[3].sub; x[3].sub = () => { const S2 = sub0(), at = S2.findIndex(q => q[0] === 'Export Godot project') + 1, seen = k => { const w = lastExport(k); return w ? 'since ' + new Date(w.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'pick the last one'; }; S2.splice(at, 0, 'Only what changed', ['Web app: changed files', () => checkPlayers(() => { only9 = true; exportWebApp(); }), seen('web')], ['Godot project: changed files', () => checkPlayers(() => { only9 = true; exportGodot(); }), seen('godot')]); return S2; }; return L; })(MENUS.File);
+/* =====================================================================
+   FILTERS IN THE EDITOR: the chooser with a picture of each, the strength, your own mix, and the preview on the stage.
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+function setFilter(f, all) { f = G.normFilter(f); for (const s of all ? project.scenes : [S()]) if (f) s.filter = copyOf(f); else delete s.filter; commit(); redraw(); look3(); queueSave(); }
+function look3() {                                   // the same look over the 3D view while building
+  const v = $('view3'), cv = $('c3'); if (!v || !cv || game) return; const f = in3d() && showFilter ? S().filter : null; cv.style.filter = f ? G.filterUrl(f, (v.clientWidth || 960) / VW, 'ed3') : ''; let o = v.querySelector('.gds-fil'); if (!o) { o = h('div', { class: 'gds-fil' }); cv.after(o); } G.filterOver(f, o);
+}
+let basePic = null, baseKey = '';
+function filterBase() {                              // the open level without its filter, small
+  const s = S(), key = s.id + '|' + hIx + '|' + (PIC3.get(s.id) || '').length; if (basePic && key === baseKey) return basePic; const c = h('canvas', { width: 160, height: 90 }); baseKey = key; basePic = c; const x = c.getContext('2d');
+  if (is3d(s)) { const u = PIC3.get(s.id); if (u) { const im = new Image(); im.onload = function () { x.drawImage(im, 0, 0, 160, 90); c.dispatchEvent(new Event('ready')); }; im.src = u; } else { G.renderStill(c, project, demoLevel(DEMO_BY_ID.apple, 0).scene, 0, 0, 0); } return c; }
+  const v = viewBox(), z = s.zoom || 1; c._plain = true; x.save(); G.renderStill(c, project, s, clamp(v.cx - VW / z / 2, 0, Math.max(0, s.w - VW)), clamp(v.cy - VH / z / 2, 0, Math.max(0, s.h - VH)), 0); x.restore(); return c;
+}
+function filterBox(three) {
+  const box = h('div', { class: 'filters' }), grid9 = h('div', { class: 'fgrid' }), more = h('div', {}), cur = () => S().filter || null, base = filterBase(), B = [];
+  const paint = function () { const b0 = base; for (const q of B) { const c = q.querySelector('canvas'), x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(b0, 0, 0, 96, 54); if (q.dataset.f) G.filterCanvas(c, q.dataset.f === 'own' ? { id: 'own', k: 1, mix: (cur() && cur().id === 'own' ? cur().mix : null) || { sat: 1.3, con: 1.1, vig: 0.3 } } : { id: q.dataset.f, k: 1 }, 0, 0, 96, 54, 96 / VW * 3); } };
+  const mark = () => { for (const q of B) q.setAttribute('aria-pressed', String((cur() || { id: '' }).id === q.dataset.f)); };
+  for (const id of [''].concat(Object.keys(G.FILTERS))) { const b = h('button', { type: 'button', class: 'ftile', 'data-f': id, title: id ? G.FILTERS[id].n : 'No filter', onclick: function () { const was = cur(); setFilter(id ? { id: id, k: was ? was.k : 1, mix: id === 'own' ? (was && was.mix) || { sat: 1.3, con: 1.1, vig: 0.3 } : undefined } : null); mark(); side(); } }, h('canvas', { width: 96, height: 54 }), h('span', { text: id ? G.FILTERS[id].n : 'None' })); B.push(b); grid9.appendChild(b); }
+  const slide = function (label, v, a, b, st, on) { const out = h('b', { text: String(v) }), i = h('input', { type: 'range', min: a, max: b, step: st, value: v, 'aria-label': label, oninput: function () { out.textContent = this.value; on(+this.value, false); }, onchange: function () { on(+this.value, true); } }); return h('label', { class: 'fsl' }, h('span', { text: label }), i, out); };
+  let wait = 0; const push = (f, done) => { if (done) { clearTimeout(wait); setFilter(f); } else { S().filter = G.normFilter(f); clearTimeout(wait); wait = setTimeout(function () { redraw(); look3(); }, 30); } };
+  const side = function () {
+    more.textContent = ''; const f = cur(); if (!f) return; more.appendChild(slide('Strength', Math.round(f.k * 100), 5, 100, 5, (v, d) => push(Object.assign({}, cur(), { k: v / 100 }), d)));
+    if (f.id === 'own') { for (const k in G.FKEYS) { const q = G.FKEYS[k]; more.appendChild(slide(q[0], f.mix[k] == null ? q[3] : f.mix[k], q[1], q[2], q[4], (v, d) => push(Object.assign({}, cur(), { mix: Object.assign({}, cur().mix, { [k]: v }) }), d))); }
+      const t = f.mix.tint || ['#ffb347', 0]; more.appendChild(h('label', { class: 'fsl' }, h('span', { text: 'Tint' }), h('input', { type: 'color', value: t[0], 'aria-label': 'Tint color', onchange: function () { push(Object.assign({}, cur(), { mix: Object.assign({}, cur().mix, { tint: [this.value, (cur().mix.tint || ['', 0.25])[1] || 0.25] }) }), true); side(); } }))); more.appendChild(slide('Tint strength', t[1], 0, 1, 0.05, (v, d) => push(Object.assign({}, cur(), { mix: Object.assign({}, cur().mix, { tint: [(cur().mix.tint || ['#ffb347'])[0], v] }) }), d))); }
+    more.appendChild(h('div', { class: three ? 'btns' : 'row' }, h('button', { class: three ? '' : 'wide', type: 'button', text: 'Use on every level', onclick: function () { setFilter(cur(), true); toast(G.FILTERS[cur().id].n + ' is on all ' + project.scenes.length + ' levels'); } })));
+  };
+  box.append(grid9, more); mark(); side(); base.addEventListener('ready', paint, { once: true }); requestAnimationFrame(paint); return box;
+}
+const filterSection = () => sec('Filter', h('p', { class: 'note', text: 'One look over the whole level. The score and the menus stay clear.' }), filterBox());
+{ const lv0 = refreshLevels; refreshLevels = function () { lv0(); if (is3d(S())) return; const p = $('pane-levels'), cam = [...p.querySelectorAll('.sec h3')].find(q => q.textContent === 'Camera'); p.insertBefore(filterSection(), cam ? cam.closest('.sec') : p.lastElementChild); }; }
+Object.assign(SHELL3, { filterBox: () => filterBox(true) });
+{ const st0 = stopPlay, sy0 = sync3, re0 = restore; stopPlay = function () { st0(); look3(); }; sync3 = function () { sy0(); look3(); }; restore = function (q) { re0(q); look3(); }; }
+if (window.ResizeObserver) new ResizeObserver(look3).observe($('view3'));
+OPT9.filter = ['Show the filter while building', () => showFilter, v => { showFilter = v; redraw(); look3(); }];
+MENUS.View = (old => () => { const L = old(); L.splice(L.length - 2, 0, flip9('filter')); return L; })(MENUS.View);
+MENUS.Level = (old => () => { const L = old(), c = (S().filter || {}).id || ''; L.splice(2, 0, ['Filter', () => {}, c ? G.FILTERS[c].n : '', { sub: () => [['No filter', () => { setFilter(null); refreshAll(); }, '', { on: !c }], null].concat(Object.keys(G.FILTERS).filter(k => k !== 'own').map(k => [G.FILTERS[k].n, () => { setFilter({ id: k, k: 1 }); refreshAll(); if (in3d() && ed3 && ed3.tab === 'world') ed3.drawLeft(); }, '', { on: c === k }])) }], null); return L; })(MENUS.Level);
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */

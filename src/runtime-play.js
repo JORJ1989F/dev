@@ -38,7 +38,7 @@ function createGame(host, projectIn, opts) {
   root.style.setProperty('--acc', project.accent);
   root.innerHTML = GAME_HTML;                       // fixed markup only; names go in with textContent below
   host.appendChild(root);
-  const cv = root.querySelector('canvas'), c = cv.getContext('2d', { alpha: false });
+  const cv = root.querySelector('canvas'); let c = cv.getContext('2d', { alpha: false });
   const $ = s => root.querySelector(s), $$ = s => Array.prototype.slice.call(root.querySelectorAll(s));
   const setT = (k, v) => $$('[data-t="' + k + '"]').forEach(n => { n.textContent = v; n.hidden = !v; });
 
@@ -71,6 +71,18 @@ function createGame(host, projectIn, opts) {
   setT('levels', project.scenes.length === 1 ? '1 level' : project.scenes.length + ' levels');
   $$('[data-act="quit"]').forEach(b => { b.textContent = opts.standalone ? 'Quit to title' : 'Back to editor'; });
 
+  /* ---------- the filter of the level: on the picture, under the score and the menus ---------- */
+  let fil = null, fil3 = null, hudCv = null;
+  function lookOf() {
+    const f = scene.filter; if (!fil) { fil = document.createElement('div'); fil.className = 'gds-fil'; root.insertBefore(fil, cv.nextSibling); }
+    const on = !!f && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
+    if (on && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; root.insertBefore(hudCv, fil.nextSibling); } if (hudCv) { hudCv.hidden = !on; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
+    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } if (fil3.previousSibling !== st3.cv) st3.cv.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+  }
+  function hudLayer() {                              // with a filter on, the score has a layer of its own
+    if (!scene.filter || !hudCv) return drawHUD(); if (hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv.width = cv.width; hudCv.height = cv.height; } const c0 = c; c = hudCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hudCv.width, hudCv.height); c.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); try { if (!is3) { c.save(); c.scale(zoom, zoom); c.translate(-camX, -camY); drawSigns(); c.restore(); } drawHUD(); } finally { c = c0; }
+  }
+
   /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
   let is3 = false, g3 = null, st3 = null, box3 = null, bag3 = {}, from3 = null, had3 = {}, msg3 = '';
   const share3 = () => { const P = g3 && g3.pl; return P && P.maxHp > 0 && P.hp != null ? clamp(P.hp / P.maxHp, 0, 1) : 1; };
@@ -81,14 +93,14 @@ function createGame(host, projectIn, opts) {
     if (st3) return begin3(); let s; try { s = (opts.stage3 || stage3)(project); } catch (e) { return no(e); } if (s && s.then) s.then(ok, no); else ok(s);
   }
   function begin3() {
-    if (g3) { g3.dispose(); g3 = null; } if (st3.cv.parentNode !== box3) box3.replaceChildren(st3.cv); size3();
+    if (g3) { g3.dispose(); g3 = null; } if (st3.cv.parentNode !== box3) box3.replaceChildren(st3.cv); size3(); lookOf();
     const p = level3(project, scene), w = st3.world, n = project.scenes.length, same = scene.d3 && scene.d3.from && from3 === scene.d3.from, pl = opts.spawn3 && p.objects.find(o => (o.b || []).some(b => b.t === 'player')); if (pl) { pl.p = opts.spawn3; opts.spawn3 = null; }
     from3 = scene.d3 && scene.d3.from; had3 = same ? Object.assign({}, bag3) : {}; w.editor = false; st3.sfx.on = !!settings.sound; w.load(p);
     g3 = new GDS3.Game(w, w.proj, box3, { sfx: st3.sfx, carry: { items: had3, score: score, hp: 0, ammo: null }, restart: function () { act('restart'); }, goto: function (i) { over3(true, '', i); }, next: sceneIx + 1 < n ? function () { over3(true, ''); } : null, shell: { pause: function () { audio.quiet(); show('pause'); }, end: function (win, text) { over3(win, text); } } });
     const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
     if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
   }
-  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); }
+  function leave3() { is3 = false; if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
   function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
   function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
   function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
@@ -130,7 +142,7 @@ function createGame(host, projectIn, opts) {
   function loadLevel(ix) {
     sceneIx = clamp(ix | 0, 0, project.scenes.length - 1);
     scene = project.scenes[sceneIx];
-    if (is3) leave3(); if (scene.kind === '3d') return load3();
+    if (is3) leave3(); lookOf(); if (scene.kind === '3d') return load3();
     side = scene.gravity !== false; zoom = scene.zoom || 1; vw = VW / zoom; vh = VH / zoom; gmul = scene.gravityMul || 1; RU = scene.rules || {};
     ents = scene.objects.map(o => makeEnt(JSON.parse(JSON.stringify(o))));   // copies: play never edits the project
     player = ents.find(e => e.role === 'player') || null;
@@ -1278,18 +1290,7 @@ function createGame(host, projectIn, opts) {
     for (const q of pops) { c.globalAlpha = clamp(q.life * 2, 0, 1); text(q.text, q.x, q.y, 54, 'center', q.col, 800); }
     c.globalAlpha = 1;
     if (cheat.boxes) { c.lineWidth = 4; for (const e of ents) { if (!e.alive || e.role === 'none') continue; c.strokeStyle = e === player ? '#ffffff' : e.role === 'enemy' || e.role === 'hazard' ? '#ff5a4d' : blocks(e) && solids.indexOf(e) >= 0 ? '#57c27a' : '#f2b233'; c.strokeRect(e.x - e.hw, e.y + e.hoy - e.hh, e.hw * 2, e.hh * 2); } }
-    for (const e of ents) {                          // sign messages
-      if (!e.alive || e.role !== 'sign' || !e.s.near) continue;
-      const lines = wrap(e.p.text || e.o.text || '', 26);
-      if (!lines.length) continue;
-      c.font = '600 58px ' + FONT;
-      let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width);
-      const bw2 = w + 96, bh2 = lines.length * 74 + 56, bx = clamp(e.x - bw2 / 2, camX + 30, camX + vw - bw2 - 30), by = e.y - e.h / 2 - bh2 - 40;
-      c.fillStyle = 'rgba(12,13,16,.9)'; c.fillRect(bx, by, bw2, bh2);
-      c.fillStyle = project.accent; c.fillRect(bx, by, bw2, 10);
-      c.fillStyle = '#f4f1ea'; c.textAlign = 'left'; c.textBaseline = 'middle';
-      lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 + i * 74));
-    }
+    if (!scene.filter) drawSigns();
     c.restore();
     if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY);
     if (isDark()) {                                // darkness with holes cut by every light
@@ -1312,7 +1313,21 @@ function createGame(host, projectIn, opts) {
       const k = clamp(iris, 0, 1), r = (1 - k * k) * 2500, px = (lerp(player.px, player.x, a) - camX) * zoom, py = (lerp(player.py, player.y, a) - camY) * zoom;
       c.fillStyle = '#05060a'; c.beginPath(); c.rect(0, 0, VW, VH); c.arc(px, py, Math.max(0, r), 0, TAU, true); c.fill('evenodd');
     }
-    if (state === 'play' || state === 'pause' || ending) drawHUD();
+    if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
+  }
+  function drawSigns() {                             // under a filter they go on the clear layer, so the words stay sharp
+    for (const e of ents) {                          // sign messages
+      if (!e.alive || e.role !== 'sign' || !e.s.near) continue;
+      const lines = wrap(e.p.text || e.o.text || '', 26);
+      if (!lines.length) continue;
+      c.font = '600 58px ' + FONT;
+      let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width);
+      const bw2 = w + 96, bh2 = lines.length * 74 + 56, bx = clamp(e.x - bw2 / 2, camX + 30, camX + vw - bw2 - 30), by = e.y - e.h / 2 - bh2 - 40;
+      c.fillStyle = 'rgba(12,13,16,.9)'; c.fillRect(bx, by, bw2, bh2);
+      c.fillStyle = project.accent; c.fillRect(bx, by, bw2, 10);
+      c.fillStyle = '#f4f1ea'; c.textAlign = 'left'; c.textBaseline = 'middle';
+      lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 + i * 74));
+    }
   }
   function drawHUD() {
     for (let i = 0; i < Math.max(lives, 0); i++) { c.save(); c.translate(110 + i * 96, 110); if (player.inv > 0 && i === lives - 1) c.scale(1 + Math.sin(tGame * 20) * 0.08, 1 + Math.sin(tGame * 20) * 0.08); heartPath(c, 78, 74); fs(c, '#ff4d6d', 'rgba(12,13,16,.85)', 9); c.restore(); }
@@ -1355,7 +1370,7 @@ function createGame(host, projectIn, opts) {
     bw = Math.round(bw / 16) * 16;
     const bh = Math.round(bw * 9 / 16);
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-    labels();
+    lookOf(); labels();
   }
   function labels() {
     const onoff = v => v ? 'On' : 'Off';
@@ -1606,7 +1621,7 @@ function createGame(host, projectIn, opts) {
       return api;
     },
     destroy: function () {
-      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
+      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (root.parentNode) root.parentNode.removeChild(root);

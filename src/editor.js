@@ -41,7 +41,7 @@ const icon = n => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" st
 document.querySelectorAll('i[data-ic]').forEach(n => { n.outerHTML = icon(n.dataset.ic); });
 
 /* ---------- state ---------- */
-let project = null, sceneIx = 0, sel = new Set(), tool = 'select', armed = 'hero-bot', snap = true, grid = 120, showBoxes = false;
+let project = null, sceneIx = 0, sel = new Set(), tool = 'select', armed = 'hero-bot', snap = true, grid = 120, showBoxes = false, showFilter = true;
 let live = false, rulers = true, minimap = true, scatter = false, playSpawn = null;
 const brush = { on: false, color: '#f2b233', color2: '#ffffff' }, testOpt = { god: false, slow: false, boxes: false };
 let game = null, history = [], hIx = 0, dirty = true, saveTimer = 0, libCat = 'All', spaceDown = false, clip = [], coach = '';
@@ -265,6 +265,7 @@ function draw() {
     G.drawObject(c, o, et, live ? livePose(o, et) : null, project);
   }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
+  if (s.filter && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.filterCanvas(stage, s.filter, x0, y0, x1 - x0, y1 - y0, z * dpr, true); }
   if (showBoxes) {
     c.lineWidth = 2 / z;
     for (const o of s.objects) {

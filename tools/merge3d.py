@@ -165,6 +165,7 @@ cls = lambda t: set(re.findall(r'\.([a-zA-Z][\w-]*)', re.sub(r'\{[^}]*\}', '{}',
 shell = (pathlib.Path(__file__).parent.parent / 'src/head.html').read_text(); shell = shell[shell.index('<style>'):shell.index('</style>')]
 both = sorted(cls(shell) & cls(css)); print('classes both halves use:', ' '.join(both))
 theme = (pathlib.Path(__file__).parent / 'theme3d.css').read_text()
+sub(E, "H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass", "H('Filter'), G.shell.filterBox(), H('Grass'), el('div', { class: 'cols' }, slider('Height', w.grass")
 # the kind of game being made: its models first, its abilities first, and what it still needs
 sub(E, "!a.cut && (lib.g === 'All' || a.group === lib.g) &&", "!a.cut && (lib.g === 'All' || a.group === lib.g || (lib.g === G.shell.MODECAT && G.shell.mode()?.groups.includes(a.group))) &&")
 sub(E, "if (lib.g === 'My models') return myModels(); const q", "if (lib.g === G.shell.MODECAT && !G.shell.mode()) lib.g = 'All'; if (lib.g === 'My models') return myModels(); const q")

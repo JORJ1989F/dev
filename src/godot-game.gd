@@ -91,7 +91,7 @@ func _ready() -> void:
 	R.hushed.connect(func(all): snd.quiet() if all else snd.stop_music())
 	R.rumbled.connect(func(ms, power): for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, power * 0.6, power, ms / 1000.0))
 	R.ended.connect(func(kind): show_menu(kind))
-	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Touch/Buttons]:
+	for n in [hud, fx, $Sky/Picture, $Over/Weather, $Over/Dark, $Look/Filter, $Touch/Buttons]:
 		n.game = self
 	if run and run.come_back(self):
 		return

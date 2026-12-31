@@ -12,11 +12,11 @@ const text = n => src.slice(n.start, n.end), die = (n, m) => { throw new Error('
 
 /* what to take: everything these need, except what Godot does its own way */
 const START = ['step', 'loadLevel', 'fire', 'pressJump', 'updateCamera', 'pickMusic', 'lightOf', 'groundBelow', 'canFire', 'isDark'];
-const HAND = new Set(['readInput', 'soundStep', 'finish', 'rumble', 'sfx', 'show', 'setT', 'near', 'nearPlats', 'live', 'eventSong', 'startMax', 'makeObject', 'hitboxOf', 'load3', 'leave3', 'audio', 'settings', 'opts', '$', '$$', 'cheat', 'project', 'say3']);
+const HAND = new Set(['readInput', 'soundStep', 'finish', 'rumble', 'sfx', 'show', 'setT', 'near', 'nearPlats', 'live', 'eventSong', 'startMax', 'makeObject', 'hitboxOf', 'load3', 'leave3', 'lookOf', 'audio', 'settings', 'opts', '$', '$$', 'cheat', 'project', 'say3']);
 const OUTER = { clamp: 'num', lerp: 'num', TILE: 'num', VW: 'num', VH: 'num', TAU: 'num', STEP: 'num', FEEL: 'dict', CAT_BY_ID: 'dict', ROLES: 'dict', LIGHTS: 'dict', CH: 'dict', hash: 'num', makeObject: 'dict', hitboxOf: 'thing', AMB: 'dict', EVENTS: 'arr', uid: 'str', near: 'arr', nearPlats: 'arr', live: 'arr', rumble: 'any', sfx: 'any', readInput: 'any', soundStep: 'any', finish: 'any', eventSong: 'str', startMax: 'num' };
 const FEEL = { accel: 10800, stop: 13200, airControl: 0.65, timeUp: 0.36, fallBoost: 1.6, cutBoost: 2.4, maxFall: 2700, coyote: 0.09, buffer: 0.12 };
 const DICTPROP = new Set(['p', 'm', 'o', 's', 'buff']), DICTVAR = new Set(['RU', 'scene', 'keyBag', 'chanOn', 'coinChan', 'zones', 'muHold', 'project', 'AU', 'CAT_BY_ID', 'ROLES', 'LIGHTS', 'CH', 'AMB', 'PNAME', 'settings', 'opts']);
-const DROP = /\$\(|\$\$\(|\bopts\b|\bis3\b|load3|leave3|setT\(/;
+const DROP = /\$\(|\$\$\(|\bopts\b|\bis3\b|load3|leave3|lookOf|setT\(/;
 const RET = { ovl: 'bool', blocks: 'bool', active: 'bool', has: 'bool', isDark: 'bool', standing: 'bool', hazardOn: 'bool', pushCrate: 'bool' };
 const RESERVED = new Set(('in is as self super var func pass and or not match when signal class enum static const extends tool await yield void null true false if elif else for while break continue return assert breakpoint preload PI TAU INF NAN ' +
   'range str int float bool len load print abs ceil floor round sign sin cos tan min max pow sqrt exp log wrap snapped randf fmod posmod move_toward hash lerp clamp char ord step get set free call script notification dict num').split(' '));
