@@ -784,8 +784,9 @@ function preload(project) {
 
 /* Which frame of a sheet to show: standing, walking, going up, coming down, hurt or acting. */
 function toyFrame(f, t, s) {
-  const at = function (k, u) { const a = f[k] || f.idle; return a[0] + Math.floor((u - Math.floor(u)) * a[1]) % a[1]; };
+  const at = function (k, u) { const a = f[k] || f.idle; if (a[2]) u = t * a[2]; return a[0] + Math.floor((u - Math.floor(u)) * a[1]) % a[1]; };
   if (!s) return at('idle', t * 0.7);
+  if (f.on && (s.on || s.open)) return at('on', t);
   if (s.hurt) return at('hit', t * 2);
   if (s.act) return at('act', t * 2);
   if (s.mv) return at('walk', t * 1.5);

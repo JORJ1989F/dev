@@ -1,5 +1,5 @@
 /* 4K Game Dev Studio, 3D half. Toys: characters and pieces from finished games, one skinned model each. A toy keeps its model in the game file.
-   t: { id, name, tall, j: { n: joints, m: size, g: parts }, d: packed model, rig: how it moves (human unless it says quad or bat), prop: 1 for a piece that is not alive }
+   t: { id, name, tall, j: { n: joints, m: size, g: parts }, d: packed model, rig: how it moves (human unless it says quad or bat), prop: 1 for a piece that is not alive, soft: 1 for one you can walk through, b: its job }
    Produced by Jack Orville Rose Jr. */
 (() => {
 'use strict';
@@ -16,6 +16,13 @@ const inflate = b => {
   } while (!last); return out.slice(0, n);
 };
 const lin = Float32Array.from({ length: 256 }, (_, i) => i / 255 <= .04045 ? i / 255 / 12.92 : ((i / 255 + .055) / 1.055) ** 2.4), al = o => o + 3 & ~3;
+/* what stops you: the piece cut into upright slices, each as tall and as deep as what is in it, so an arch can be walked through */
+const columns = (P, I, B) => {
+  const n = 9, w = (B.max.x - B.min.x) / n || .01, S = Array.from({ length: n }, () => [1e9, -1e9, 1e9, -1e9]), H = B.max.y - B.min.y || .01;
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, m = Math.min(12, Math.ceil(Math.max(Math.abs(P[a] - P[b]), Math.abs(P[b] - P[c]), Math.abs(P[c] - P[a]), .01) / w * 1.5)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const f = u / m, g = v / m, h = 1 - f - g, x = P[a] * f + P[b] * g + P[c] * h, y = P[a + 1] * f + P[b + 1] * g + P[c + 1] * h, z = P[a + 2] * f + P[b + 2] * g + P[c + 2] * h, s = S[Math.min(n - 1, Math.max(0, (x - B.min.x) / w | 0))]; if (y < s[0]) s[0] = y; if (y > s[1]) s[1] = y; if (z < s[2]) s[2] = z; if (z > s[3]) s[3] = z; } }
+  const out = []; let c = null; S.forEach((s, i) => { if (s[0] > s[1]) { c = null; return; } if (c && Math.abs(c.s[0] - s[0]) < H * .08 && Math.abs(c.s[1] - s[1]) < H * .08) { c.n++; c.s = [Math.min(c.s[0], s[0]), Math.max(c.s[1], s[1]), Math.min(c.s[2], s[2]), Math.max(c.s[3], s[3])]; } else out.push(c = { i, n: 1, s: s.slice() }); });
+  return out.map(q => ({ k: 'box', p: [B.min.x + (q.i + q.n / 2) * w, (q.s[0] + q.s[1]) / 2, (q.s[2] + q.s[3]) / 2], s: [q.n * w, Math.max(.04, q.s[1] - q.s[0]), Math.max(.04, (q.s[3] - q.s[2]) * .92)], r: [0, 0, 0] }));
+};
 /* the model as one skin for the screen, and as a set of stiff parts for files and other engines. Parts overlap at the joints, so nothing gapes when they turn. */
 const build = t => {
   const s = atob(t.d), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); const b = inflate(u), J = t.j, N = J.n, at = {}; for (const [n, p, q] of N) at[n] = p ? at[p].clone().add(new V3(...q)) : new V3(...q);
@@ -28,7 +35,7 @@ const build = t => {
   const F = (a, n) => new T.Float32BufferAttribute(a, n), geo = new T.BufferGeometry(); geo.setAttribute('position', F(P, 3)); geo.setAttribute('normal', F(Q, 3)); geo.setAttribute('color', F(X, 3)); geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', F(SW, 4)); geo.setIndex(I); const mats = gr.map((g, i) => { geo.addGroup(g[1], g[2], i); return { mat: g[0] }; }); geo.computeBoundingBox(); geo.computeBoundingSphere();
   const nodes = N.map(([name, parent, pos], k) => { const g = new T.BufferGeometry(), p = [], q = [], x = [], ix = [], map = new Map(), ms = [], c = at[name]; part[k].forEach((L, gi) => { const st = ix.length; for (const v of L) { let e = map.get(v); if (e === undefined) { map.set(v, e = p.length / 3); p.push(P[v * 3] - c.x, P[v * 3 + 1] - c.y, P[v * 3 + 2] - c.z); q.push(Q[v * 3], Q[v * 3 + 1], Q[v * 3 + 2]); x.push(X[v * 3], X[v * 3 + 1], X[v * 3 + 2]); } ix.push(e); } g.addGroup(st, ix.length - st, ms.length); ms.push({ mat: gr[gi][0] }); });
     g.setAttribute('position', F(p, 3)); g.setAttribute('normal', F(q, 3)); g.setAttribute('color', F(x, 3)); g.setIndex(ix); if (p.length) { g.computeBoundingBox(); g.computeBoundingSphere(); } return { name, pos: [...pos], parent: parent || null, geo: g, mats: ms }; });
-  const B = geo.boundingBox, cols = t.prop && !t.soft ? [{ k: 'box', p: [(B.min.x + B.max.x) / 2, (B.min.y + B.max.y) / 2, (B.min.z + B.max.z) / 2], s: [(B.max.x - B.min.x) * .9, B.max.y - B.min.y, (B.max.z - B.min.z) * .9], r: [0, 0, 0] }] : [];
+  const cols = t.prop && !t.soft ? columns(P, I, geo.boundingBox) : [];
   return { nodes, cols, skin: N.length > 1 ? { geo, mats, inv: N.map(n => new T.Matrix4().makeTranslation(-at[n[0]].x, -at[n[0]].y, -at[n[0]].z)), names: N.map(n => n[0]) } : null };
 };
 G.toy = t => A[t.id] || (A[t.id] = { id: t.id, name: t.name, group: 'Toys', cut: 1, toy: 1, beh: t.b || [], src: G.KIT, ...(t.prop ? {} : { rig: t.rig || 'human', h: Math.max(t.rig ? .35 : .9, Math.min(2.1, t.tall || 1.6)) * .97, rad: t.rig ? Math.max(.25, Math.min(.7, (t.tall || 1) * .45)) : .34 }), build: k => { const m = build(t); k.done = () => m; } });

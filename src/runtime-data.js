@@ -55,11 +55,11 @@ function normObject(o, assets) {
   }
   return r;
 }
-/* A sheet of frames: w, h one frame, c how many across, b the body inside a frame, and for each state [first frame, how many]. */
+/* A sheet of frames: w, h one frame, c how many across, b the body inside a frame, and for each state [first frame, how many, times round in a second]. */
 function normSheet(f) {
   if (!f || typeof f !== 'object' || !Array.isArray(f.b) || f.b.length !== 4 || !Array.isArray(f.idle)) return null;
   const r = { w: Math.round(num(f.w, 64, 4, 2048)), h: Math.round(num(f.h, 64, 4, 2048)), c: Math.round(num(f.c, 1, 1, 64)), b: f.b.map(v => num(v, 0, 0, 2048)) }; if (r.b[2] - r.b[0] < 1 || r.b[3] - r.b[1] < 1) return null;
-  for (const k of ['idle', 'walk', 'jump', 'fall', 'hit', 'act']) if (Array.isArray(f[k])) r[k] = [Math.round(num(f[k][0], 0, 0, 4000)), Math.round(num(f[k][1], 1, 1, 200))];
+  for (const k of ['idle', 'walk', 'jump', 'fall', 'hit', 'act', 'on']) if (Array.isArray(f[k])) { r[k] = [Math.round(num(f[k][0], 0, 0, 4000)), Math.round(num(f[k][1], 1, 1, 200))]; if (f[k][2] > 0) r[k].push(num(f[k][2], 1, 0.05, 30)); }
   return r;
 }
 /* A 3D level sits in the same list. Its world, land, roads, objects and rules are in d3, in the 3D engine's own form. */

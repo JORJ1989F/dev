@@ -1175,8 +1175,9 @@ function preload(project) {
 
 /* Which frame of a sheet to show: standing, walking, going up, coming down, hurt or acting. */
 function toyFrame(f, t, s) {
-  const at = function (k, u) { const a = f[k] || f.idle; return a[0] + Math.floor((u - Math.floor(u)) * a[1]) % a[1]; };
+  const at = function (k, u) { const a = f[k] || f.idle; if (a[2]) u = t * a[2]; return a[0] + Math.floor((u - Math.floor(u)) * a[1]) % a[1]; };
   if (!s) return at('idle', t * 0.7);
+  if (f.on && (s.on || s.open)) return at('on', t);
   if (s.hurt) return at('hit', t * 2);
   if (s.act) return at('act', t * 2);
   if (s.mv) return at('walk', t * 1.5);
@@ -3821,11 +3822,11 @@ function normObject(o, assets) {
   }
   return r;
 }
-/* A sheet of frames: w, h one frame, c how many across, b the body inside a frame, and for each state [first frame, how many]. */
+/* A sheet of frames: w, h one frame, c how many across, b the body inside a frame, and for each state [first frame, how many, times round in a second]. */
 function normSheet(f) {
   if (!f || typeof f !== 'object' || !Array.isArray(f.b) || f.b.length !== 4 || !Array.isArray(f.idle)) return null;
   const r = { w: Math.round(num(f.w, 64, 4, 2048)), h: Math.round(num(f.h, 64, 4, 2048)), c: Math.round(num(f.c, 1, 1, 64)), b: f.b.map(v => num(v, 0, 0, 2048)) }; if (r.b[2] - r.b[0] < 1 || r.b[3] - r.b[1] < 1) return null;
-  for (const k of ['idle', 'walk', 'jump', 'fall', 'hit', 'act']) if (Array.isArray(f[k])) r[k] = [Math.round(num(f[k][0], 0, 0, 4000)), Math.round(num(f[k][1], 1, 1, 200))];
+  for (const k of ['idle', 'walk', 'jump', 'fall', 'hit', 'act', 'on']) if (Array.isArray(f[k])) { r[k] = [Math.round(num(f[k][0], 0, 0, 4000)), Math.round(num(f[k][1], 1, 1, 200))]; if (f[k][2] > 0) r[k].push(num(f[k][2], 1, 0.05, 30)); }
   return r;
 }
 /* A 3D level sits in the same list. Its world, land, roads, objects and rules are in d3, in the 3D engine's own form. */
@@ -16162,7 +16163,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '6.2';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '6.3';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   dialog('The studio has been updated', [h('p', { text: 'This page was open while a new version came in, so its 3D half does not fit any more. Your game is saved. Reload the page to go on.' })], [['Later'], ['Reload', go, 'primary']]); return new Promise(function () {});
@@ -17237,7 +17238,7 @@ const LUSE = {"level.weather":[[["adventure",1],["runner",0],["garden",0],["appl
    mixes with the main pieces. Files are in packs/<game>/ and are read when
    they are first needed. Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const GLIBS = [['seam', 'Seamrippers', 339], ['hill', 'Plush Hill', 79]];
+const GLIBS = [['seam', 'Seamrippers', 339], ['hill', 'Plush Hill', 79], ['hollow', 'Hollow Woods', 217], ['hollow2', 'Hollow Woods II', 196]];
 const PACK = new Map(), TOY = new Map(); let libGame = '', libAs = 'player', packBin = new Map();
 const AS2 = { player: 'Hero', enemy: 'Enemy', none: 'Friend' };
 try { const v = localStorage.getItem('gds.libgame') || ''; if (GLIBS.some(g => g[0] === v)) libGame = v; } catch (e) {}
@@ -17245,7 +17246,7 @@ const packFail = function (e) { toast(location.protocol === 'file:' ? 'The game 
 function loadPack(g) {
   if (PACK.has(g)) return Promise.resolve(PACK.get(g)); const p = (async function () {
     const r = await fetch('packs/' + g + '/index.json'); if (!r.ok) throw new Error('no pack ' + g); const j = await r.json(), im = new Image(); im.src = 'packs/' + g + '/thumbs.webp'; await im.decode();
-    j.im = im; j.list = j.toys.map(function (t, i) { const H = t[12] === 'prop' ? Math.round(120 * t[10]) : Math.round(152 * Math.sqrt(t[10] / 1.6)), o = { id: 'toy:' + g + '/' + t[0], key: t[0], name: t[1], cat: j.groups[t[2]], kind: t[3], about: t[4], f: t[5], at: t[6], len: t.slice(7, 10), tall: t[10], h: H, w: Math.max(16, Math.round(H * t[11])), prop: t[12] === 'prop', color: '#ffffff', color2: '#ffffff', n: i, pack: j, game: g, toy: true }; Object.defineProperty(o, 'role', { get: function () { return this.prop ? 'none' : libAs; } }); TOY.set(o.id, o); return o; });
+    j.im = im; j.list = j.toys.map(function (t, i) { const H = t[12] === 'prop' ? Math.round(120 * t[10]) : Math.round(152 * Math.sqrt(t[10] / 1.6)), o = { id: 'toy:' + g + '/' + t[0], key: t[0], name: t[1], cat: j.groups[t[2]], kind: t[3], about: t[4], f: t[5], at: t[6], len: t.slice(7, 10), tall: t[10], h: H, w: Math.max(16, Math.round(H * t[11])), prop: t[12] === 'prop', job: t[13] || 'none', color: '#ffffff', color2: '#ffffff', n: i, pack: j, game: g, toy: true }; Object.defineProperty(o, 'role', { get: function () { return this.prop ? this.job : libAs; } }); TOY.set(o.id, o); return o; });
     PACK.set(g, j); return j;
   })(); PACK.set(g, p); p.catch(function () { PACK.delete(g); }); return p;
 }
@@ -17257,7 +17258,7 @@ const b64of = u => new Promise(function (ok) { const f = new FileReader(); f.onl
 const toyKey = d => (d.game + d.key).replace(/[^a-z0-9]/gi, '').slice(0, 24);
 async function toy2(d, role) {                       // the toy as a picture of this game, ready to place
   const k = toyKey(d); if (!project.assets[k]) { const p = await toyParts(d).catch(packFail), fr = p.head.fr; project.assets[k] = { id: k, name: d.name, src: 'data:image/webp;base64,' + await b64of(p.sheet), w: fr.w, h: fr.h, dw: d.w, dh: d.h, fr: fr, toy: d.game + '/' + d.key }; await G.preload(project); }
-  project.assets[k].role = d.prop ? 'none' : role || libAs; return 'img:' + k;
+  project.assets[k].role = d.prop ? d.job : role || libAs; return 'img:' + k;
 }
 async function armToy(id) {
   const d = TOY.get(id); if (!d) return; const role = libAs, a = await toy2(d, role); if (!d.prop && role === 'player') {   // a level has one hero: the toy takes over from the one that is there
@@ -17291,8 +17292,10 @@ function renderGame() {
 drawGameBar();
 
 /* the same libraries for 3D levels */
+const SOFT3 = ['coin', 'powerup', 'life', 'key', 'goal', 'ladder', 'checkpoint'];              // things you touch or walk through
 async function toy3(d) {                             // the toy as a model of this game
-  const P = ed3.P, id = 'toy-' + toyKey(d); let r = (P.toys || []).find(t => t.id === id); if (!r) { const p = await toyParts(d).catch(packFail); r = { id: id, name: d.name, from: d.game, tall: d.tall, j: p.head.j, d: await b64of(p.mesh) }; if (p.head.rig) r.rig = p.head.rig; if (d.prop) r.prop = 1; (P.toys || (P.toys = [])).push(r); } GDS3.toy(r); return id;
+  if (!d.len[2]) { const c = await cutOut(await toy2(d, 'none')); if (!c) throw new Error('nothing to show'); return c.id; }   // a picture with no model stands up as a cut-out
+  const P = ed3.P, id = 'toy-' + toyKey(d); let r = (P.toys || []).find(t => t.id === id); if (!r) { const p = await toyParts(d).catch(packFail); r = { id: id, name: d.name, from: d.game, tall: d.tall, j: p.head.j, d: await b64of(p.mesh) }; if (p.head.rig) r.rig = p.head.rig; if (d.prop) { r.prop = 1; const b = copyOf(JOB3[d.job] || []); if (b.length) r.b = b; if (SOFT3.indexOf(d.job) >= 0 || p.head.soft) r.soft = 1; } (P.toys || (P.toys = [])).push(r); } GDS3.toy(r); return id;
 }
 function games3(el, pick, note, act) {               // act: { place(id), swap(id, name), P }
   const head = pick('Library', libGame, gameOpts(), setGame); if (!libGame) return [head]; const j = PACK.get(libGame), info = GLIBS.find(x => x[0] === libGame), g = libGame;
@@ -17309,7 +17312,7 @@ const fromGames = () => ['Characters from your games', () => {}, '', { sub: () =
 const toysIn = s => s.objects.some(o => o.a && (project.assets[o.a.slice(4)] || {}).toy);
 function gameSteps2(hero) {
   const L = [{ t: 'Characters from your games', say: 'The list at the top of the Library switches it to one of your games. Each game keeps to its own library. Pick Seamrippers: ' + GLIBS[0][2] + ' riders, all sewn and ready to move.', enter: function () { setGame(''); open9('lib'); }, at: () => el9('#libGame'), done: () => libGame === 'seam', auto: () => { setGame('seam'); }, after: hero ? null : () => setGame('') }];
-  if (hero) L.push({ t: 'Make one of them the hero', say: 'With "Hero" picked, press any rider. It takes over from the hero that is there and keeps its moves. "Enemy" and "Friend" put a new one on the stage.', enter: function () { libAs = 'player'; $('libSearch').value = ''; libCat = 'All'; drawGameBar(); renderLibrary(); }, at: () => el9('#libGrid .tile[data-a="toy:seam/biscuit"]') || el9('#libGrid'), done: () => toysIn(S()), auto: () => { loadPack('seam').then(() => armToy('toy:seam/biscuit')); }, after: () => setGame('') });
+  if (hero) L.push({ t: 'Make one of them the hero', say: 'With "Hero" picked, press any rider. It takes over from the hero that is there and keeps its moves. "Enemy" and "Friend" put a new one on the stage.', enter: function () { libAs = 'player'; $('libSearch').value = ''; libCat = 'All'; drawGameBar(); renderLibrary(); }, at: () => el9('#libGrid .tile[data-a="toy:seam/biscuit"]') || el9('#libGrid'), done: () => toysIn(S()), auto: () => { loadPack('seam').then(() => armToy('toy:seam/biscuit')); }, after: () => setGame('') }, { t: 'Things from your games', say: 'Some games bring their things too. Pick Hollow Woods at the top, press its crate, then click the stage near the hero. A thing keeps its job: a crate can be pushed, a lever switches, a lantern is a checkpoint.', enter: function () { setGame('hollow'); open9('lib'); $('libSearch').value = 'crate'; libCat = 'All'; renderLibrary(); }, at: () => (armed && armed.indexOf('img:hollow') === 0 ? el9('#stage') : el9('#libGrid .tile[data-a="toy:hollow/r_crate"]')) || el9('#libGrid'), done: () => S().objects.some(o => (project.assets[(o.a || '').slice(4)] || { toy: '' }).toy === 'hollow/r_crate'), auto: function () { loadPack('hollow').then(function () { return toy2(TOY.get('toy:hollow/r_crate')); }).then(function (a) { const p = S().objects.find(o => o.role === 'player'), d = TOY.get('toy:hollow/r_crate'), o = G.makeObject(a, p.x + 260, p.y + p.h / 2 - d.h / 2); o.a = a; o.color = o.color2 = '#ffffff'; o.w = d.w; o.h = d.h; o.role = 'crate'; S().objects.push(o); sel = new Set([o.id]); commit(); refreshAll(); }); }, after: function () { $('libSearch').value = ''; setGame(''); setTool('select'); } });
   return L;
 }
 function gameSteps3(X) {
