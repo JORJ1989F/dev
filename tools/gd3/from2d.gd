@@ -50,7 +50,7 @@ var fires: Array = []
 var rocks: Array = []
 var steps: Array = []
 var wait := {}
-var lava: MeshInstance3D
+var lava: Node3D
 var got := 0
 var sample: Node3D
 var clock := 0.0
@@ -102,16 +102,7 @@ func _say_survive() -> void:
 		Game.say("Hold on for %d seconds" % int(num(twist, "survive")), 4.0)
 
 func _make_lava() -> void:
-	lava = MeshInstance3D.new()
-	var p := PlaneMesh.new()
-	p.size = Vector2.ONE * float(Game.main.get_node("Land").size) * 1.4
-	var q := StandardMaterial3D.new()
-	q.albedo_color = Color(1.0, 0.29, 0.07)
-	q.emission_enabled = true
-	q.emission = Color(1.0, 0.23, 0.03)
-	q.emission_energy_multiplier = 1.6
-	p.material = q
-	lava.mesh = p
+	lava = Game.main.model("f2_lavasea")
 	Game.main.add_child(lava)
 	var y: float = Game.player.global_position.y if Game.player else 0.0
 	lava.position.y = maxf(Game.main.floor_level + 0.5, y - 9.0)
@@ -261,7 +252,7 @@ func ledge(p: CharacterBody3D) -> Vector3:
 			if not h or h.normal.y < 0.7:
 				continue
 			var d := p.global_position.distance_to(h.position)
-			if d < near and not ray(h.position + Vector3.UP * 0.1, h.position + Vector3.UP * 1.9):
+			if d < near and absf(floor_at(h.position + f * 0.5 + Vector3.UP, 2.0) - h.position.y) < 0.4 and absf(floor_at(h.position + side * 0.5 + Vector3.UP, 2.0) - h.position.y) < 0.4 and not ray(h.position + Vector3.UP * 0.1, h.position + Vector3.UP * 1.9):
 				near = d
 				best = h.position + Vector3.UP * 0.05
 	return best
