@@ -1,10 +1,10 @@
-"""Packs one game's characters for the studio's game libraries.   python3 tools/packgame.py seam [per file]
+"""Packs one game's characters for the studio's game libraries.   python3 tools/packgame.py seam [per file] [first of the later ones] [per file for those]
 Reads /home/claude/bake/out/<game>/*.json, writes packs/<game>/ (index.json, thumbs.webp, toys-N.bin).
 A toy in a .bin file is: its frame and joint notes as JSON, its 2D sheet (webp), its 3D mesh (raw deflate).
 Produced by Jack Orville Rose Jr."""
 import sys, json, base64, io, pathlib, re, shutil
 from PIL import Image
-game = sys.argv[1]; per = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+game = sys.argv[1]; per = int(sys.argv[2]) if len(sys.argv) > 2 else 5; cut = int(sys.argv[3]) if len(sys.argv) > 3 else 10 ** 9; per2 = int(sys.argv[4]) if len(sys.argv) > 4 else per
 # people move with eleven joints: the ones a figure lacks are added, empty, so nothing that moves it stops at a missing one
 def joints(d):
     j = d.get('j') if isinstance(d, dict) else None
@@ -47,7 +47,7 @@ for i, k in enumerate(order):
     anim = d.get('anim') or {'idle': [0, 2], 'walk': [2, 6], 'jump': [8, 1], 'fall': [9, 1], 'hit': [10, 1], 'act': [11, 1]}
     head = json.dumps({'fr': dict(anim, w=fw, h=fh, c=cols, b=[round(v, 1) for v in bx]), 'j': d.get('j'), **({'rig': d['rig']} if d.get('rig') else {}), **({'soft': 1} if d.get('soft') else {})}, separators=(',', ':')).encode()
     thumb(d['thumb'], i)
-    if n == per: (out / f'toys-{fi}.bin').write_bytes(buf); buf = b''; n = 0; fi += 1
+    if n == (per2 if i >= cut else per) or i == cut and n: (out / f'toys-{fi}.bin').write_bytes(buf); buf = b''; n = 0; fi += 1
     name = d.get('n') or k[0].upper() + k[1:]; row = [k, name, of[k], d.get('kind') or '', d.get('sew') or '', fi, len(buf), len(head), len(sheet), len(mesh), round(d.get('tall') or 1.6, 2), round((bx[2] - bx[0]) / H, 3)]
     if d.get('prop'): row += ['prop', d.get('role') or 'none']
     elif d.get('as'): row.append(d['as'])

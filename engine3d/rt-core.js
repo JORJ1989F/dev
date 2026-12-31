@@ -2,7 +2,7 @@
    Produced by Jack Orville Rose Jr. */
 'use strict';
 (() => {
-const T = THREE, G = window.GDS3 = window.GDS3 || {}; G.BUILD = '6.8';
+const T = THREE, G = window.GDS3 = window.GDS3 || {}; G.BUILD = '6.9';
 const V3 = T.Vector3;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
