@@ -170,7 +170,7 @@ sub(E, "!a.cut && (lib.g === 'All' || a.group === lib.g) &&", "!a.cut && (lib.g 
 sub(E, "if (lib.g === 'My models') return myModels(); const q", "if (lib.g === G.shell.MODECAT && !G.shell.mode()) lib.g = 'All'; if (lib.g === 'My models') return myModels(); const q")
 sub(E, "[['All', 'All models'], ['2D pieces',", "[...(G.shell.mode() ? [[G.shell.MODECAT, 'For: ' + G.shell.mode().name]] : []), ['All', 'All models'], ['2D pieces',")
 sub(E, "if (!L.length) return [H('View'),", "if (!L.length) return [G.shell.modeBox(), H('View'),")
-sub(E, "group, ungroup, mirror, arrange, finder,", "libGroup: g => { lib.g = g; lib.q = ''; if (tab === 'add') drawLeft(); }, showGrid, get gridOn() { return !!gridH; }, group, ungroup, mirror, arrange, finder,")
+sub(E, "group, ungroup, mirror, arrange, finder,", "libGroup: g => { lib.g = g; lib.q = ''; if (tab === 'add') drawLeft(); }, showGrid, get gridOn() { return !!gridH; }, libFind: q => { lib.g = 'All'; lib.q = q; tab = 'add'; drawLeft(); }, get placing() { return placing && placing.asset; }, look3: v => { setView(v); wake(20); }, get tab() { return tab; }, group, ungroup, mirror, arrange, finder,")
 sub(E, "el('option', { value: '', textContent: 'Add an ability' }), Object.entries(G.BEH)", "el('option', { value: '', textContent: 'Add an ability' }), G.shell.mode() ? el('optgroup', { label: 'For: ' + G.shell.mode().name }, G.shell.mode().abil.filter(k => G.BEH[k] && !(o.b || []).some(b => b.t === k)).map(k => el('option', { value: k, textContent: G.BEH[k].name }))) : '', Object.entries(G.BEH)")
 (out / 'studio3d.css').write_text('/* 4K Game Dev Studio, the 3D half. Produced by Jack Orville Rose Jr. */\n' + ''.join(':where(.ed3) .%s{all:revert}' % c for c in both) + '\n' + walk(css) + theme)
 
@@ -249,6 +249,8 @@ sub('godot.js', "node('Objects', 'Node3D', '.'); const taken", "{ const S2 = b =
 sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy || B.boss)) node('Tricks', 'Node', path, { script: script('tricks'), t: val(B.tricks) }); if (B.field) node('Field', 'Node3D', path, { script: script('field'), kind: str(B.field.kind), power: n4(B.field.power), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` }); if (B.cannon) node('Cannon', 'Node3D', path, { script: script('cannon'), power: n4(B.cannon.power), up: n4(B.cannon.up), wait: n4(B.cannon.wait), reach: `Vector2(${n4(.35 + .9 * s[0])}, ${n4(1.9 * s[1])})` });\n    if (B.camspot) node('CameraSpot', 'Node3D', path, { script: script('camspot'), when: str(B.camspot.when), reach: n4(B.camspot.reach), view: str(B.camspot.view), dist: n4(B.camspot.dist), lens: n4(B.camspot.fov), ease_in: n4(B.camspot.ease), hold: n4(B.camspot.hold), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` });\n    if (B.breakable) node('Breakable',")
 files['starters4.js'] = (pathlib.Path(__file__).parent / 'starters4.js').read_text()
 files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
+V = (pathlib.Path(__file__).parent.parent / 'src/version.txt').read_text().strip()
+files['rt-core.js'] = files['rt-core.js'].replace('G = window.GDS3 = window.GDS3 || {};', "G = window.GDS3 = window.GDS3 || {}; G.BUILD = '" + V + "';", 1); assert 'G.BUILD' in files['rt-core.js']
 for k, v in files.items(): (out / k).write_text(v)
 for d in ('thumbs', 'vendor'): shutil.copytree(src / d, out / d)
 for f in (pathlib.Path(__file__).parent / 'thumbs').glob('*.jpg'): shutil.copy(f, out / 'thumbs')

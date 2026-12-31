@@ -17,5 +17,5 @@ cd "$(dirname "$0")"
   for f in src/editor-more*.js; do [ -f "$f" ] && cat "$f"; done
   cat src/editor-tail.js
   printf '</script>\n</body>\n</html>\n'
-} > index.html
+} | sed "s/@BUILD@/$(cat src/version.txt)/" > index.html
 wc -c index.html

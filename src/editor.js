@@ -910,8 +910,8 @@ async function exportWebApp() {
       'INSTALL IT\r\nOnce it is online over https, open it in Chrome, Edge or Safari and choose Install or Add to Home Screen. After the first visit it also plays with no connection.\r\n\r\n' +
       'WHAT IS HERE\r\nindex.html            the page\r\ngame.js               the game engine\r\nproject.js            your levels, settings, songs and sound effects\r\nassets/               your imported pictures (' + n + ') and audio files (' + nA + ')\r\nmanifest.webmanifest  name, colours and icons for installing\r\nicon-192.png, icon-512.png\r\nsw.js                 offline support\r\n\r\n' +
       'The game draws at up to 3840 x 2160. Settings in the game has a Picture option to force 4K.\r\n');
-    if (await saveFile(id + '-web-app.zip', await zipBest(entries), 'application/zip')) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') : '') + (nA ? ', ' + nA + (nA === 1 ? ' audio file' : ' audio files') : '') + '. Unzip it and open index.html.', 6000);
-  } catch (e) { toast('The web app export failed: ' + (e && e.message ? e.message : 'unknown error')); }
+    if (await deliver9('web', entries, id + '-web-app.zip', zipBest)) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') : '') + (nA ? ', ' + nA + (nA === 1 ? ' audio file' : ' audio files') : '') + '. Unzip it and open index.html.', 6000);
+  } catch (e) { only9 = false; toast('The web app export failed: ' + (e && e.message ? e.message : 'unknown error')); }
 }
 function exportPicture() {
   if (in3d()) return ed3.photo();

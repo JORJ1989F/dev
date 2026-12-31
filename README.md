@@ -27,6 +27,7 @@ Open `index.html` in a browser. With GitHub Pages switched on for this repositor
 
 - **Menu bar:** File, Edit, Add, View, Level, Game, Play, Options and Help, for 2D and 3D levels. F10 opens it, the arrow keys move through it. On a phone it is one button.
 - **Kinds of game:** 32 of them (17 in 2D, 14 in 3D, one with both). Each loads its own mode: an example or an empty start, the pieces that suit it, the level settings, the builder and a checklist. `test/modes.py` starts every one both ways.
+- **Guided demos:** one for each kind of game, 15 to 24 steps. An example is taken apart and put back together by hand, with a ring on the real button for each step, then played. "Do it for me" does a step, "Watch" does them all. `test/guides.py` runs all of them.
 - **Library:** 1,141 vector pieces in eleven groups (heroes, enemies, ground, pick-ups, power-ups, level pieces, machines, cameras, sound, scenery, shapes), plus your own pictures and stamps. Pick a piece, then click the stage to place it. Drag to stretch ground or lay out a row; hold Shift and drag to fill a box.
 - **Inspector:** set what a selected piece does and how it moves, recolour it, align, turn, flip, mirror, swap it for another piece, or save the selection as a stamp.
 - **Cameras:** nine camera pieces (one screen at a time, stand still, close up, wide, look ahead, look at this, stop here, this floor, opening shot) and four ways to follow the hero. In 3D levels, a camera spot can be placed from the current view. They work in the web exports and in Godot.
@@ -53,6 +54,7 @@ Exported games have a title screen, level select with stars and best times, paus
 ## Exports
 
 - **Web app with assets (.zip):** page, engine, levels, each imported picture as a file in `assets/`, icons, install manifest, offline support and a README.
+- **Only what changed (.zip):** for the web app and the Godot project. It holds the new and changed files in their own folders, and `CHANGES.txt` with what to replace, add and delete. It compares with the last full export made in this browser, or with a zip or folder you pick.
 - **Single-file game (.html):** one self-contained page.
 - **4K picture (.png):** the level's start view at 3840 x 2160, every level's picture in one zip, or the whole level as one wide picture.
 - **Project file (.gds.json):** reopen it later with File, Open.
