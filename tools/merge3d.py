@@ -328,6 +328,7 @@ sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy 
 sub(E, '/* ---------------- picking */', (pathlib.Path(__file__).parent / 'grips3.js').read_text() + '/* ---------------- picking */')
 sub(E, 'orbit.update(); sizeHandles();', 'orbit.update(); sizeHandles(); grips();')
 files['starters4.js'] = (pathlib.Path(__file__).parent / 'starters4.js').read_text()
+files['worlds3.js'] = (pathlib.Path(__file__).parent / 'worlds3.js').read_text()
 files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
 files['rt-toy.js'] = (pathlib.Path(__file__).parent / 'rt-toy.js').read_text()
 V = (pathlib.Path(__file__).parent.parent / 'src/version.txt').read_text().strip()
