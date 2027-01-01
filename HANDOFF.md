@@ -1,0 +1,63 @@
+# 4K Game Dev Studio: how to add to it
+
+For anyone (or any chat) picking this up. Produced by Jack Orville Rose Jr.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| The studio's source (work here) | `JORJ1989F/dev`, branch `main` |
+| The live copy people open | `JORJ1989F/JORJ1989F44`, folder `games/game-dev-studio` |
+| The library that lists it | `JORJ1989F/JORJ1989F10` (`library/games.json`, `games.json`, `picks/games.json`) |
+| 2D half: runtime, editor, Godot scripts | `src/` |
+| 3D half | `engine3d/` is **made by a script**. Change `tools/` instead, never `engine3d/` by hand |
+| Characters and pieces from the finished games | `packs/<game>/` |
+| New assets waiting to be added | `incoming/<set name>/` |
+| Finished games made with the studio | `games/` |
+
+## Build and check
+
+```sh
+sh build.sh          # joins src/ into the single page index.html
+```
+
+`build.sh` puts files together in name order: `src/runtime-art*.js`, `src/runtime-data*.js`, `src/runtime-play.js`, `src/runtime-tail.js`, then `src/editor.js`, `src/editor-more*.js`, `src/editor-tail.js`. A new file with a matching name is picked up by itself. Never edit `index.html` directly, because the next build replaces it.
+
+Serve the folder (`python3 -m http.server 8000`) and open `http://localhost:8000/`. Opening the file by double-click leaves the game libraries out.
+
+## Adding pieces to the Library (the easy, safe way)
+
+Make a **new file** such as `src/runtime-art8z-myset.js` and leave every other file alone:
+
+```js
+/* My set. Produced by Jack Orville Rose Jr. */
+ART['sc-mything'] = function (c, w, h, o, t) {     // draw inside a box w by h, with 0,0 in the middle
+  c.fillStyle = o.color; c.fillRect(-w / 2, -h / 2, w, h);
+};
+add('sc-mything', 'My thing', 'Scenery', 240, 300, 'none', '#57c27a', '#8a5f3c', { sit: 1 });
+```
+
+* The name must sort **before** `runtime-art9.js`, so use `runtime-art8…`.
+* `add(id, name, group, width, height, acts as, color, second color, extra)`
+* Groups: Heroes, Enemies, Ground, Pick-ups, Power-ups, Level, Machines, Scenery, Shapes.
+* Acts as: none, player, solid, platform, coin, life, key, door, enemy, hazard, goal, spring, checkpoint, sign, ladder, water, crumble, breakable, crate, switch, gate, teleport, fan, powerup, hill. The full list is `ROLES` in `runtime-art.js`, `runtime-art2.js` and `runtime-art7.js`.
+* One tile is 120 pixels. A hero is about 92 by 124. Use `sit: 1` for things that stand on the ground and `tile: 1` for ground that stretches.
+* Ids start with `hero-`, `en-`, `t-`, `it-`, `pu-`, `lv-`, `mc-` or `sc-`, and must be new.
+
+Pictures instead of code: put PNG or WebP files with see-through backgrounds in `incoming/<set>/` with a `list.json` of `[{ "file": "fox.png", "name": "Fox", "group": "Enemies" }]`. They are added to the Library from there.
+
+## Releasing
+
+1. Raise the number in `src/version.txt`.
+2. If that number or anything in `tools/` changed, the 3D half has to be made again with `tools/merge3d.py`. It needs the separate 3D studio files, which are not in this repo. If you don't have them, **keep the number as it is**: the 2D and 3D halves check that they carry the same number.
+3. Run `sh build.sh`, open the page, place the new pieces, press Play, and check the browser console for errors.
+4. Commit and push `dev`.
+5. Copy `index.html`, `engine3d/` and `packs/` over the same names in `JORJ1989F44/games/game-dev-studio/`, commit and push.
+6. The library in `JORJ1989F10` only needs a change when the name, version text or pictures change.
+
+## Please don't
+
+* Rewrite or reformat existing files. Add new ones.
+* Force-push, or change history.
+* Touch `JORJ1989F33`.
+* Use art from other companies' games.
