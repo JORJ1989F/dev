@@ -1,0 +1,88 @@
+=Spooky and monsters
+Skeleton|@skull:cr|||  |bones:bk:cr|line:bk:cr|bone||cr
+Skeleton Knight|@skull:cr|||open:dg:dr|plate:dg:dr|armor:dg:bk|sword:dg:br|round:dr:dg|cr
+Skeleton Dancer|@skull:w|||sombr|hawaii:mg:yl:cy|flare:bk:mg|mic|guitar:tl:or|w
+Zombie Clerk|mt|zombie|side:dg||suit:br:sa:gr|shorts:dg:br|case:br:dg|
+Zombie Chef|lm|zombie+must:dg|sides:dg|chef:sa|apron:sa:lg:dr|plain:dg:bk|pan|brainh
+Zombie Bride|tl|zombie|long:lg|flowers:lg:dg|dress:sa:lg|gown:sa:lg|bouquet:lg:dg|||veil:w
+Vampire|w|fang|top:bk:bk||tux:bk:w:rd|plain:bk:bk|cane:bk:rd|||cape:bk:rd
+Vampire Lady|w|fang+lash2|long:bk||dress:dr:bk|gown:dr:bk|mug:dr||bk|batw:bk:dr
+Mummy|@mummy:cr|||  |wraps:cr:sa|stripe:cr:sa|scarab:go||cr
+Golden Mummy|@mummy:go|||pharaoh:tl:go|wraps:go:tl|stripe:go:tl|crook:tl||go|sash:tl:go
+Stitched Giant|@stitch:mt:bk|||  |jacket:dg:br|plain:bk:br|flower:yl:or|||spikes:si|b
+Mad Doctor|a|goggles:gg+grin|wild:lg||lab:w:gr:lm|plain:dg:bk|tube:gg:gp|bolt:gl|bk
+Ghost|w|ghosty|| |sheet:w|ghost:w|candle||w
+Ghost Pirate|sk|ghosty|long:sk|tricorn:bl:sk|tails:bl:sk|ghost:bl|katana:cy:sk||sk
+Ghost Bride|lv|sad|flip:w:lv|tiara:w:lv|dress:w:lv|ghost:w|bouquet:lv:w||w|veil:lv
+Werewolf|@wolf:br:tn|||  |check:rd:bk|shorts:bl:br|bone|||bush:br:tn|b
+Cat Burglar|a|warp:bk+calm|short:bk|beanie:bk:dg|stripes:w:bk|plain:bk:bk|sack:tn:br|flash:dg|bk
+Pumpkin Head|@pumpkin:or|||  |coat:bk:or|plain:bk:br|scyth:si:br|lantern:bk:gw|br|cape:dr:or
+Scarecrow|sa|button|straws|witch:br:rd|check:or:br|plain:bl:sa|crow||sa|kneck:rd
+Gargoyle|@rock:gy:dg|||horns:dg:dg|plain:gy|bare:gy:gy|spear:dg:gy|||batw:gy:dg
+Cyclops|pu|cyclops|tuft:bk|horns:cr:cr|loin:tn:tn|bare:pu:pu|clubw||||b
+Swamp Monster|ol|glow|seaw:dk||plain:ol:dk|bare:ol:dk|oar:br:dk|fish:lm:gr||seawb|b
+Slime Monster|@slime:mg:pu|||  |plain:mg|ghost:mg|spoon|potion:gg|
+Lava Monster|@fire:or:yl|||  |cracks:bk:gc|boots:bk:gc|flameh|flameh|gc
+Plant Monster|@maneater:gr:mg|||  |leafy:gr:lm|bare:gr:dk|water:rd:si||gr|leafw:gr:lm
+Little Devil|rd|fang|tuft:bk|horns:bk:bk|plain:rd|shorts:bk:rd|fork:go:bk|||devil:rd:bk|k
+Grim Gardener|w|skull||hood:bk:bk|robe:bk:pu|robe:bk:pu|scyth:si:br|water:pu:si|cr
+Moth Man|dg|glowr|crest:lg:dg|antenna:dg:lg|fur:dg:lg|bare:dg:dg|lantern:bk:gw|||wings:gy:lg
+Living Doll|pe|button+blush|tails:mg:cy|bow:cy:w|dress:cy:w|stripe:w:mg|teddy:mg:pk|||key:go
+Dragon Kin|@lizard:rd:or|||  |plate:go:dr|bare:rd:or|axe:go|||batw:rd:or+lizt:rd:or
+Ice Ghoul|cy|mad|ice2|ice:cy:w|poncho:w:sk:cy|boots:sk:cy|crystal:gl|glove:cy
+Eye Guy|@eyeball:gr|||  |vest:w:dr|plain:dg:bk|monoc|cane:bk:go|w
+Trick-or-Treater|b|laugh|short:or|witch:pu:gr|plain:bk:or|stripe:or:bk|pumpb|lolly:or:pu||cape:pu:gr|k
+=Heroes and villains
+Captain Sunrise|d|grin|quiff:bk|| hero:or:yl:sun|boots:or:yl|glove:yl|||cape:yl:or
+Lightning Lass|a|warp:yl+smile|flip:yl:bl||hero:bl:yl:bolt|boots:bl:yl|bolt:gw||yl|cape:bl:yl
+Steel Auntie|e|stern+shades|afro:lg||hero:si:rd:heart|armor:si:rd|handb|umbr2|rd|cape:rd:si|b
+Moonbeam|c|warp:nv+calm|bob:si||hero:nv:si:moon|boots:nv:si|disc:si:w||si|cape:nv:lv
+Leaf Lad|b|grin+freck|spiky:gr||hero:gr:yl:leaf|boots:gr:br|flower:gr:yl||yl|leafw:gr:lm|k
+Aqua Ace|d|goggles:cy+smile|mohawk:cy||hero:tl:cy:drop|boots:tl:cy|trident:cy:bl||cy|tank:cy:w
+Flame Dame|c|warp:rd+grin|flamehr||hero:rd:or:star|boots:rd:or|flameh|flameh|or|cape:or:yl
+Rock Solid|@rock:ho:br|||  |hero:br:tn:rock|bare:ho:br|brick:gy||||g
+Mega Brain|a|calm+glasses|bigh||hero:pu:w:eye|plain:pu:w|tablet:dg:gp||w|cape:w:pu
+Speed Kid|e|goggles:rd+grin|crest:rd:yl||hero:yl:rd:bolt|boots:yl:rd|cup:rd:w||rd|scarf:rd:yl|k
+Invisible Uncle|sk|shades|  |bowler:sk:w|suit:sk:w:cy|plain:sk:w|cane:sk:w||w
+Hound Hero|@dog:tn:br|||  |hero:rd:w:paw|boots:rd:w|bone||w|cape:w:rd
+Cat Crusader|@cat:or:w:gr|||  |hero:gr:go:paw|boots:gr:go|lassoh||go|cape:go:gr+tail:or:w
+Ring Master Hero|d|warp:tl+calm|dreads:bk:tl||hero:mg:tl:ring|boots:mg:tl|hoop:tl:w||tl|cape:tl:mg
+Gem Guardian|e|warp:pk+lash|puffs:pk||hero:lv:mg:gem|boots:lv:mg|gem:gp||mg|cape:mg:lv
+Professor Sinister|a|goggles:rd+mad|  ||coat:bk:rd|boots:bk:rd|ray:rd:gg|clip|rd|cape:rd:bk
+Doctor Frost|sk|stern+goat:w|crest:w:sk||coat:sk:w|boots:w:bl|ray:cy:gl||bl|cape:bl:w
+Madame Poison|mt|lash|flip:pu:lm||hero:bk:lm:drop|boots:bk:lm|potion:gg|flower:pu:gg|lm|cape:lm:bk
+The Clockmaker|@clock:go:rd|||  |tails:br:go|line:br:go|cane:go:go|clockh|go|key:go:go
+Trash Titan|@can:si:dg|||  |cracks:dg:lm|boots:dg:br|sack:bk:lm|banana|lm||b
+Baron Bubblegum|pk|handle:mg+grin|quiff:mg||tux:pk:w:mg|plain:mg:pk|balloon:pk:pk|lolly:mg:w||cape:mg:pk
+The Masked Magpie|c|warp:bk+grin|side:w|feather:bk:w|tux:bk:w:tl|plain:bk:bk|gem:gl|sack:bk:go|w|wings:bk:tl
+Octo Boss|@squid:or:dr|||tophat:bk:go|suit:bk:w:or|plain:bk:bk|cane:bk:or|trumpetb|or||b
+Henchman|b|warp:bk+calm|short:bk|cap:yl:bk|stripes:bk:yl|plain:bk:bk|crate|||
+=Long ago and far away
+Cave Man|b|grin+beard|wild:db||loin:or:or|bare:b:b|clubw|meat
+Cave Woman|c|smile|bun:or:w||loin:br:br|bare:c:c|torch|basket:rd:ho
+Egyptian Queen|d|lash|  |pharaoh:bl:go|dressbare:w:go|gown:w:go|crook:go|flail||kneckg:go:tl
+Pyramid Builder|c|calm|short:bk|band:w|loin:w:w|bare:c:tn|hammer:br:br|blockh
+Roman Soldier|a|stern|short:db|brushh:go:rd|plate:go:dr|kilt:dr:go|spear:si:br|shield:rd:go||cape:rd:dr
+Roman Senator|b|calm|sides:gy|laurel:gr|toga:w:dr|bare:b:tn|scroll|
+Gladiator|d|mad|short:bk|open:br:go|strapg|kilt:br:go|sword:si:br|round:go:br|||b
+Greek Athlete|c|smile|curly:db|laurel:go|toga:cr:bl|bare:c:tn|disc:go:br|
+Viking|a|grin+long:or|braids:or:go|viking:si:cr|chain:dg:br|boots:br:db|axe:si|round:bl:go||cape:br:tn|b
+Shield Maiden|b|stern|braids:oc:rd|band:go|chain:dg:rd|skirt:rd:br|sword:si:br|round:rd:go|
+Samurai|b|stern+goat:bk|top:bk|samurai:dr:go|plate:dr:bk|armor:dr:bk|katana:si:rd|||banner:w:rd
+Ninja|a|eyes2||ninja:bk:rd|wrap:bk:rd|plain:bk:bk|starn|katana:si:rd|bk|swords:br:rd
+Silk Merchant|c|smile+goat:bk|top:bk||wrap:tl:go|robe:tl:go|fan:go:rd|cloth
+Tea Master|b|calm|bun:bk:go||wrap:pk:mg|robe:pk:mg|teapot:br:bk|fan:w:pk
+Desert Trader|d|calm+beard|short:bk|turban:w:bl|robe:sk:go|robe:sk:go|lampg|sack:or:br
+Carpet Weaver|c|smile|long:bk|turban:mg:go|belt:cr:mg|flare:mg:go|rugr|
+Plague Doctor|lg|beaky||bowler:bk:dg|coat:bk:br|plain:bk:bk|cane:br:go|lantern:dg:gg|br
+Explorer|a|calm+must:or|short:or|pith:sa:br|scout:sa:br:dr|boots:tn:br|mapbig|lens:go||pack:br:tn
+Wagon Driver|b|grin+beard|side:br|cowboy:tn:br|vest:sk:br|boots:bl:br|whip|lantern:dg:gw
+Sheriff|e|stern+must:bk|short:bk|cowboy:bk:go|jacket:br:w|plain:bl:bk|badge|ropeh||kneck:rd
+Gold Panner|c|laugh+long:lg|sides:lg|fisher:br:tn|overalls:rd:br|boots:br:db|pang|pick:si:br
+Musketeer|d|calm+handle:bk|long:bk|feather:bl:w|tabard:w:bl:w|boots:br:db|epee|||cape:bl:w
+Chimney Sweep|a|smile+smudge|short:db|cap:dg:bk|jacket:dg:gy|plain:bk:bk|brushc|bucket:dg:bk
+Newspaper Boy|b|oh+freck|short:or|cap:br:br|vest:w:br|shorts:br:bk|paper|bag:tn:rd|||k
+Disco Dancer|d|shades+grin|afro:bk||jacket:w:pk|flare:w:pk|discob|||beads:go:go
+Space Age Waitress|c|lash|flip:mg:cy|visor:cy:cy|dress:cy:w|skirt:cy:w|tray:mg:yl|cup:mg:w
+Inca Runner|c|calm|long:bk|crownf|poncho:rd:yl:tl|shorts:tn:br|horn:tn|sack:tn:rd
+Wood Carver|d|smile|top:bk:gr||tank:br:go|shorts:br:bk|mallet:br:br|paddlec||beads:gr:cr

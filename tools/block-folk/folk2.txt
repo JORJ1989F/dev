@@ -1,0 +1,135 @@
+=Music, stage and hobbies
+Garage Guitarist|a|grin|long:oc|band:rd|tee:bk:rd|line:bl:rd|guitar:rd:bk|||beads:si:bk
+Punk Singer|b|mad|mohawk:lm||vest:tn:bk|stripe:rd:bk|mic|||spikes:si
+Jazz Player|e|shades+smile|short:lg|bowler:pu:go|suit:pu:bk:go|plain:pu:bk|sax:go|
+Violinist|c|calm|long:bk||dress:dr:go|gown:dr:go|violin:ho|
+Drummer|d|laugh|dreads:bk:or||tank:or:bk|shorts:bk:or|stick:tn|drum:rd:go
+Trumpeter|e|smile|short:bk|captain:w:rd|tails:rd:w|line:w:go|horn:go|
+Keyboard Wizard|b|shades+grin|wild:cy||jacket:mg:cy|plain:bk:w|keys:dg|
+DJ|d|grin|curly:bk|phones:gg:bk|hoodie:bk:gg|plain:dg:w|disc:bk:gp|
+Opera Singer|a|lash+oh|braids:oc:go|viking:go:cr|armor:pu:go|gown:pu:go|spear:go:br|
+Country Singer|b|smile|flip:or:bl|cowboy:pk:w|check:pk:w|flare:bl:br|guitar:ho:br|
+Orchestra Conductor|c|stern|wild:lg||tux:bk:w:w|plain:bk:bk|wandb|
+Marching Drummer|d|calm|short:bk|police:gr:go|tails:gr:go|line:w:go|stick:br|drum:gr:go
+Ballerina|a|lash|bun:db:pk|tiara:go:pk|strap:pk:w|skirt:pk:pk|ribbon|
+Breakdancer|e|grin|short:bk|back:rd:w|jersey:yl:rd:88|plain:rd:w|radio|
+Magician|b|handle:bk+smile|side:bk|tophat:bk:rd|tux:bk:w:rd|plain:bk:bk|wand:gw:bk|cards||cape:bk:rd
+Juggler|c|laugh|curly:mg|prop:yl:cy|stripes:yl:mg|stripe:cy:mg|ball:rd:w|ball:lm:w
+Clown|lt|clown+grin|puffs:or|bowler:gr:yl|hawaii:yl:rd:bl|flare:cy:rd|balloon:rd:bl||w|ruff:w
+Sad Mime|w|sad|side:bk|beret:bk:rd|stripes:w:bk|plain:bk:bk|flower:rd:yl||w
+Jester|a|wink|short:or|jester:rd:gr|pin:rd:yl|stripe:gr:yl|stickj|||ruff:yl
+Ringmaster|d|handle:bk+grin|short:bk|tophat:rd:go|tails:rd:go|boots:w:bk|whip|mega:go:rd
+Strongman|a|handle:db+calm|top:db||singlet:dr:w|stripe:w:dr|barb:bk||||b
+Ventriloquist|b|calm|side:or||suit:or:w:gr|plain:br:db|puppet|
+Puppeteer|e|smile|bob:pu||pin:bk:pu|plain:bk:pu|puppet|puppet2
+Kite Flyer|c|laugh|short:db|beanie:yl:or|knit:or:w|plain:bl:br|kite:rd:yl||||k
+Knitter|a|glasses+smile|bun:or:mg||knit:mg:w|plain:tn:mg|needles|yarn||scarf:yl:or
+=Castle and quest
+Silver Knight|a|none||knight:si:rd|armor:si:rd|armor:si:dg|sword:si:br|shield:rd:go|si
+Gold Knight|a|none||knight:go:bl|armor:go:bl|armor:go:br|battle:si:br|shield:bl:go|go|cape:bl:go
+Shadow Knight|a|none||knight:dg:pu|plate:dg:pu|armor:dg:bk|mallet:dg:br|round:pu:bk|dg|cape:pu:bk|b
+Squire|b|smile+freck|bowl:or||tabard:lg:gr:go|boots:tn:br|banner:gr:go|bucket:si:cy|||k
+Lady Knight|c|stern|pony:db:rd|open:si:rd|plate:si:rd|armor:si:br|lance:rd:w|shield:w:rd|si
+Queen's Guard|e|calm||open:go:nv|chain:dg:nv|boots:nv:br|spear:si:br|shield:nv:go
+King|a|smile+long|long:w|crown:go:rd|robe:rd:w|robe:rd:w|staff:rd:go|||cape:dr:w|b
+Queen|d|lash|afro:db|crown:go:pu|dress:pu:go|gown:pu:go|scepter|||ruff:w
+Prince|b|wink|quiff:oc|band:go|tunic:sk:go|boots:w:br|flower:rd:yl|||cape:bl:w
+Princess|e|lash|dreads:bk:go|tiara:go:rd|dress:or:go|gown:or:yl|book:rd:go||
+Royal Cook|a|grin+must:or|sides:or|beret:w:w|tabard:tn:w:rd|plain:br:db|ladle:go|cake:w:pk|||b
+Blacksmith|d|stern+beard|sides:bk|band:br|apron:tn:db:dg|boots:dg:bk|hammer:dg:br|horseshoe|br||b
+Court Wizard|a|long+calm|long:w|wizard:bl:go|robe:bl:go|robe:bl:go|staff:gl:br|book:pu:go
+Fire Mage|c|stern|spiky:bk|fireh:or:yl|robe:dr:or|robe:dr:or|staff:gc:db|
+Ice Mage|a|calm|bob:w|ice:cy:w|robe:lv:cy|robe:lv:cy|crystal:gl|
+Swamp Witch|lm|grin+nose|long:dk|witch:dk:or|robe:dk:or|robe:dk:bk|broom:tn:br|potion:gg
+Kind Witch|d|smile|curly:pu|witch:pk:w|dress:pk:w|skirt:pk:bk|wand:gw:w|cat2||beads:gr:go
+Alchemist|b|goggles:go+oh|sides:or|hood:br:go|belt:br:gg|boots:br:db|potion:gp|potion:gl
+Forest Ranger|c|calm|long:db|hood:ol:br|tunic:ol:br|boots:br:db|bow:ho|||quiver:br:w
+Rogue|d|wink+mask:bk|short:bk|hood:dg:rd|wrap:dg:rd|boots:bk:br|dagger|dagger|bk
+Bard|a|smile+goat|short:or|feather:rd:yl|tunic:yl:rd|stripe:rd:yl|lute|
+Monk|b|calm|sides:br||robe:br:sa|robe:br|mug:br|bread:ho|||b
+Healer|e|smile|braids:bk:w|hood:w:go|robe:w:go|robe:w:go|potion:gc|flower:w:yl
+Barbarian|a|mad+beard|long:or||loin:br:br|shorts:br:tn|battle:dg:br||||b
+Dwarf Miner|b|stern+long:or|short:or|miner:or:go|plate:dg:go|boots:br:dg|pick:si:br|lantern:go:gw|||k
+Dwarf Smith|c|grin+long:bk|sides:bk|viking:si:cr|apron:dr:br:go|boots:dg:bk|mallet:dg:br||||k
+Elf Archer|a|calm|long:w|elfe|tunic:mt:si|boots:w:gr|bow:w|||quiver:si:mt|t
+Elf Scholar|d|glasses+calm|braids:lv:si|elfe|robe:tl:si|robe:tl:si|book:si:tl|wand:gl:si||
+Goblin Trader|lm|grin|tuft:bk|gob|vest:tn:br|shorts:br:lm|sack:tn:rd|coin|||k
+Goblin King|gr|mad|tuft:bk|crown:go:rd|loin:pu:pu|bare:gr:gr|clubw|||cape:pu:w
+Orc Warrior|ol|mad+tusks|mohawk:bk||plate:dg:br|boots:br:bk|axe:dg|round:br:si|||b
+Orc Cook|gr|grin+tusks|top:bk|chef:w|apron:tn:w:rd|plain:br:bk|ladle:si|chickenl|||b
+Troll|tl|sad+nose|wild:mg||loin:br:br|bare:tl:tl|clubw||||b
+Giant|c|oh+beard|short:or||vest:sa:br|plain:br:db|treeh||||g
+Treasure Hunter|d|grin|short:bk|pith:tn:br|belt:sa:go|boots:br:db|chest:go:br|torch||
+Sky Captain|a|goggles:go+grin|pony:or:tl|aviator:br:gl|coat:br:go|boots:tn:br|scope:br:go|||jet:go:br
+Gear Maker|e|monocle+smile|afro:dr|gear:bk:rd|vest:w:dr|skirt:br:bk|wrench:go|gearh||
+Dragon Tamer|b|scar+calm|dreads:rd:go||plate:dr:go|boots:bk:dr|whip|egg:rd:go|||
+Fortune Teller|c|lash|curly:bk|bandana:pu:go|dress:mg:go|robe:pu:go|orb|cards||beads:go:rd
+Village Elder|e|glasses+long:w|sides:w||poncho:tn:rd:go|robe:br:tn|crook:br|||beads:tl:w
+=Sea and pirates
+Pirate Captain|a|patch+beard|long:bk|skulltri:bk:go|tails:rd:go|boots:tn:bk|katana:si:go|||hookl
+First Mate|d|stern|dreads:bk:rd|tricorn:br:go|vest:w:br|boots:bl:br|scope:go:br|map
+Peg Leg Pete|b|grin+scar|sides:lg|bandana:rd:w|stripes:w:bl|peg:br:db|shovel:si:br|chest:go:dg
+Pirate Cook|c|laugh+must:bk|short:bk|bandana:w:rd|apron:bl:w:bk|plain:br:bk|fish:si:bl|ladle:si|||b
+Pirate Queen|e|lash+patch|flip:rd:go|tricorn:pu:go|tails:pu:go|boots:bk:go|sword:si:go|gem:gp
+Cabin Kid|a|oh+freck|bowl:or|bandana:gr:yl|stripes:w:rd|shorts:tn:a|mop:w:br|key:go|||k
+Gunner|d|mad|mohawk:bk||vestbare:d:d|boots:dg:bk|bomb|torch||sash:rd:go|b
+Bone Pirate|@skull:cr|none||skulltri:dr:go|bones:dg:cr|peg:bk:cr|katana:si:go|lantern:go:gg|cr
+Parrot Keeper|b|smile|curly:db|tricorn:gr:yl|pin:w:gr|boots:dk:br|parrot|||
+Sea Captain|a|calm+beard|side:w|captain:w:nv|uniform:nv:go:go|plain:nv:bk|compass:go|mug:w
+Sailor|c|wink|short:db|sailor:w:bl|tee:w:bl|flare:w:bk|ropeh|||kneck:bl
+Submarine Skipper|e|goggles:yl+grin|short:bk|captain:yl:or|uniform:or:yl|plain:br:bk|wheelh|||
+Deep Sea Diver|a|none||dive:go:br|space:tn:go|boots:tn:go|lantern:go:gl||tn|tank:go:br|b
+Scuba Diver|b|goggles:cy+calm|short:bk||wet:bk:cy|plain:bk:cy|flash:yl|shellh||tank:yl:cy
+Mermaid|d|lash|long:bk:or|flowers:w:pk|strap:pu:w|tail:or:yl|shellh|mirror||
+Merman King|c|calm+long:tl|long:tl|crown:go:cy|vestbare:c:c|tail:bl:cy|trident:go:cy|||beads:w:go
+Lighthouse Keeper|a|calm+beard|sides:lg|fisher:yl:bk|coat:yl:bk|boots:bl:bk|lantern:rd:gw|||
+Lobster Catcher|b|grin|short:or|fisher:or:dg|overalls:cr:or|boots:or:dg|lobster|net:br||
+Canoe Guide|d|smile|braids:bk:tl|band:tl:w|tank:tl:w|shorts:tn:br|oar:ho:tl|||life2
+Pearl Diver|c|calm|bun:bk:w|band:w|wet:w:tl|shorts:w:c|pearl|basket:w:w
+Sailing Racer|e|shades+grin|short:bk|visor:rd:rd|jacket:rd:w|shorts:w:rd|flag:rd:w|||
+Ice Fisher|a|smile|short:oc|zoo:lg:w:bear|jacket:bl:lg|boots:dg:lg|rod:br:cy|bucket:bl:w
+Castaway|b|sad+long:or|wild:or||tee:sa:tn|shorts:br:b|letterb|coconut
+Beach Kid|d|laugh|braids:bk:yl|fisher:yl:tl|tank:cy:yl|shorts:tl:d|trowel:si:rd|bucket:rd:yl|||k
+=Space and robots
+Astronaut|a|smile|short:db|space:w:or|space:w:or:bl|boots:w:or|flag:or:w||w|life:w:or
+Moon Walker|d|grin|short:bk|space:lg:bl|space:lg:bl:yl|boots:lg:bl|moonrock||lg|life:lg:bl
+Mars Engineer|c|calm|bob:db|space:or:w|space:or:dg:cy|boots:or:dg|drill:yl||w|life:w:or
+Star Pilot|e|stern|short:bk|race:gr:go|space:gr:go:or|boots:gr:bk|ray:si:gc||bk|jet:gr:go
+Space Medic|b|smile|pony:or:w|space:w:rd|space:w:rd:rd|boots:w:rd|medic||rd|tank:w:rd
+Space Cook|a|laugh|curly:bk|space:pk:yl|apron:lv:w:pk|boots:lv:pk|cream:gp:gl||w
+Ship Commander|c|stern|bob:gy|band:si|uniform:dr:go:go|boots:bk:dr|tablet:dg:gl||
+Bounty Chaser|a|none||race:pu:yl|coat:pu:yl|boots:bk:yl|ray:dg:gc|ropeh|bk|cape:yl:pu
+Laser Fencer|d|calm|top:bk||coat:cy:w|plain:w:cy|saber:gl||bk|
+Junk Collector|b|goggles:or+smile|puffs:or:tn|hood:tn:br|poncho:tn:or:br|boots:br:dg|wrench:or|gearh||load:or:cy
+Little Grey Visitor|@greys:lg|||  |plain:lg|bare:lg:lg|orb|||
+Green Martian|@eyestalk:lm:or|||  |space:pu:yl:cy|boots:pu:yl|ray:mg:gl||lm
+Three-Eyed Tourist|cy|three|tuft:mg||hawaii:or:yl:pu|shorts:pu:cy|camera:bk:mg|||
+Cloud Alien|lv|alien||antenna:lv:gp|robe:w:cy|ghost:lv|flower:cy:gp|||
+Squid Ambassador|@squid:mg:pk|||  |robe:nv:go|robe:nv:go|scroll|case:go:bk
+Bug Soldier|@bugh:gr:gg|||  |plate:dk:lm|boots:dk:lm|spear:gg:dk||gr|wings:lm:gg
+Rock Alien|@rock:gy:dg|||  |plain:gy|bare:gy:dg|clubw||||b
+Crystal Alien|@gem:cy:bl|||  |plate:sk:cy|boots:sk:bl|crystal:gl||cy
+Brain in a Jar|@jar:dg:pk|||  |gear:lg:gp:gg|wheel:lg:gp|tablet:bk:gg||dg
+Jelly Alien|@slime:lm:gr|||  |plain:lm|ghost:lm|spoon|||
+Red Robot|@bot:rd:gl|||  |gear:rd:yl:gl|boots:rd:dg|wrench:si||dg
+Blue Robot|@bot:bl:gw|||  |gear:bl:w:gw|boots:bl:lg|oilcan||lg
+TV Robot|@tv:or:gl|||  |gear:cr:or:gl|boots:cr:or|remote||or
+Dome Robot|@dome:lg:gc|||  |studs:lg:rd|wheel:lg:rd|flash:rd||dg
+Camera Robot|@cam:yl:gl|||  |gear:yl:bk:gc|spring:yl:dg|film:bk:yl||dg
+Police Robot|@visor:nv:gc|||police:nv:go|armor:nv:lg|armor:nv:lg|stop:rd||lg
+Nurse Robot|@visor:w:gp|||nurse:w:rd|gear:w:pk:gp|wheel:w:pk|medic||pk
+Chef Robot|@bot:cr:gg|||chef:w|apron:si:w:rd|boots:si:dg|whisk|pan|si
+Butler Robot|@dome:go:gw|||bowler:bk:dg|tux:bk:w|line:go:bk|tray:go:cr||w
+Dance Robot|@tv:mg:gg|||  |hero:bk:mg:note|flare:mg:gg|radio|disc:bk:gl|mg
+Garden Robot|@bulb:gr:gg|||straw:sa:rd|gear:gr:w:gg|boots:gr:br|water:lm:si||gr|
+Robot Dog Walker|@cam:tl:gw|||cap:or:or|hivis:tl:or|boots:tl:dg|bone||dg
+Mining Robot|@visor:or:gw|||hard:yl:yl|armor:or:dg|armor:or:dg|pick:si:dg|claw:dg|dg|mag:dg:gw|b
+Snow Robot|@bot:w:gl|||muffs:cy:bk|gear:w:cy:gl|boots:w:cy|shovel:cy:si||cy|
+War Robot|@visor:dg:gc|||horns:rd:rd|armor:dg:rd|armor:dg:rd|claw:rd|glove:rd|dg|mag:dg:gc|b
+Old Tin Robot|@bot:go:gc|||cone:si:rd|studs:go:rd|plain:go:si|oilcan||si|key:go:rd
+Wind-Up Soldier|pe|must:bk+calm|short:bk|busby|tails:rd:bl|line:bl:rd|drumst|drum:bl:go|w|key:go:go
+Mini Robot|@dome:lm:gl|||  |gear:lm:dg:gl|wheel:lm:dg|flower:gl:gw||dg||k
+Giant Robot|@visor:bl:gw|||  |armor:bl:yl|armor:bl:rd|||rd|jet:rd:yl|g
+Repair Robot|@bot:tl:gg|||antenna:tl:or|belt:tl:or|wheel:tl:or|drill:or|hammer:si:or|or
+Light Robot|@bulb:si:gw|||  |gear:dg:si:gw|boots:dg:si|lantern:si:gw||si
+Cyborg|e|half+stern|short:bk||plate:dg:cy|armor:dg:cy|claw:dg|saber:gp|dg

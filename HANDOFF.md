@@ -76,7 +76,7 @@ Kept up to date with each release. In this order:
 4. Cutscene editor, background maker, 100 parallax backgrounds.
 5. 500 animated things, scary pack of 200, 25 more of each Library group, 3D models and levels.
 6. Import of an HTML game with an exact Godot copy.
-7. Piece editor with versions, 25 more level builders, one level from up to 100 kinds, last 3D extras.
+7. Piece editor with versions, one level from up to 100 kinds, last 3D extras.
 8. 99 demos, one for each art style.
 9. Full tutorial mode (drafts are not in this repo).
 

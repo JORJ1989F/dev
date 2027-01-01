@@ -1,0 +1,5 @@
+import {createRequire} from 'module';const require=createRequire('/home/claude/.npm-global/lib/node_modules/');const {chromium}=require('playwright');import fs from 'fs';
+fs.mkdirSync('out',{recursive:true});const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});
+const fresh=async()=>{const p=await b.newPage({viewport:{width:800,height:600}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://127.0.0.1:8124/work/blocks/bake.html');await p.waitForFunction(()=>window.READY,null,{timeout:60000});return p};let p=await fresh();const n=await p.evaluate(()=>READY);const t0=Date.now();
+for(let i=0;i<n;i++){const f=`out/${String(i).padStart(3,'0')}.json`;if(fs.existsSync(f))continue;if(i&&i%100===0){await p.close();p=await fresh()}const r=await p.evaluate(i=>bake(i),i);fs.writeFileSync(f,JSON.stringify(r));if(i%50===49)console.log(i+1,Math.round((Date.now()-t0)/1000)+'s')}
+await b.close();console.log('BAKED',fs.readdirSync('out').length);

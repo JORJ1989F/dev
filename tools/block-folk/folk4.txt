@@ -1,0 +1,85 @@
+=Holidays and food
+Santa|a|smile+long:w|sides:w|santa:rd:w|coat:rd:w|boots:rd:bk|sack:rd:go|bell:go|gr||b
+Holiday Baker|d|smile+glasses|bun:w:rd||apron:rd:w:gr|skirt:rd:bk|cookie|candy||shawl:gr
+Workshop Elf|b|grin|short:or|elf:gr:rd|tunic:gr:rd|stripe:rd:w|hammer:rd:go|toyt|||k
+Elf on Wrapping Duty|c|laugh|tails:bk:rd|elf:rd:gr|stripes:rd:w|shorts:gr:rd|gift:cy:rd|ruler:rd|||k
+Snowman|@snow:w|||tophat:bk:rd|snowb:w|ghost:w|broom:tn:br||bk|scarf:rd:gr
+Gingerbread Man|@ginger:um:w|||  |ginger:um:w|stripe:um:w|candy||um|tie:rd
+Nutcracker|pe|beard:w+teeth|side:w|busby2|tails:bl:rd|line:rd:go|sword:go:rd|nut|w
+Reindeer Helper|@deer:br:rd|||  |knit:gr:rd|plain:br:bk|lantern:rd:gw|bell:go|db|scarf:rd:w
+Snow Child|a|blush+smile|fringe:or|muffs:pk:lv|knit:lv:w|boots:pu:pk|snowball|snowball|pk|scarf:pk:w|k
+Ice Queen|d|lash|bob:w|ice:lv:w|dress:pu:si|gown:pu:si|scepter|||cape:lv:w
+Leprechaun|a|wink+beard|short:or|tophat:gr:go|tails:gr:go|shorts:gr:bk|sack:gr:go|clover|||k
+Egg Hunt Bunny|@rabbit:w:pk|||bow:yl:mg|overalls:yl:lv|shorts:lv:w|basket:cy:mg|egg:mg:yl||puff:w
+Valentine Archer|e|wink|curly:go|halo|tunic:pk:rd|bare:e:e|bow:rd|hearth||angel:w
+New Year Host|c|laugh+glasses|side:bk|party:go:bk|tux:nv:w:go|plain:nv:bk|cup:go:w|balloon:go:si
+Birthday Kid|d|laugh|puffs:bk:cy|party:cy:mg|tee:yl:mg|shorts:cy:w|cake:pk:w|balloon:rd:yl|||k
+Fireworks Maker|b|goggles:or+grin|spiky:bk|band:rd:go|wrap:rd:go|plain:bk:rd|rocketh|torch|bk
+Turkey Cook|e|smile|dreads:bk:or|chef:or|apron:or:cr:br|plain:br:db|turkey|spat:si:rd
+Pumpkin Farmer|a|grin+freck|braids:or:br|straw:sa:or|check:or:br|flare:bl:br|pumph|
+Carnival Dancer|d|lash+paint:go|  |crownf2|strap:mg:go|bare:d:go|maracas|maracas2||fan:mg:cy
+Maypole Dancer|a|smile|braids:oc:rd|flowers:pk:w|tunic:w:gr|skirt:gr:br|ribbon|flower:pk:yl
+Burger Buddy|@burger|||  |tee:rd:yl|shorts:yl:rd|flag:rd:yl||oc
+Pineapple Pal|@pine:yl:gr|||  |hawaii:cy:yl:w|shorts:gr:tn|coconut|maracas|yl
+Ice Cream Kid|@cone:pk:mt|||  |stripes:pk:w|plain:mt:w|spoon||pk||k
+Donut Cop|@donut:pk:or|||police:nv:go|uniform:nv:go:go|plain:nv:bk|mug:w|radio|oc
+Pizza Hero|@pizzah|||  |hero:rd:yl:star|boots:rd:yl|pizza||oc|cape:gr:w
+Cupcake Lady|@cupcake:mg:pk|||  |dress:pk:w|skirt:mg:w|whisk|cake:cy:w|ho
+Taco Troubadour|@taco|||sombr|jacket:gr:w|flare:gr:go|guitar:or:br||ho
+Carrot Coach|@carroth|||  |jersey:gr:or:1|shorts:gr:w|whistle|bell2:gr|or
+Popcorn Usher|@popcorn|||  |uniform:rd:go:go|line:bk:rd|flash:rd|ticket|cr
+Lemon Seller|@lemon|||visor:gr:gr|apron:w:yl:gr|shorts:w:yl|cup:yl:w|signl|yl||k
+Mushroom Forager|@shroom:rd:w|||  |tunic:cr:rd|plain:tn:br|basket:rd:ho|cane:br:br|cr
+Cactus Cowboy|@cactus:gr:pk|||  |vest:tn:br|boots:bl:br|lasso|horseshoe|gr
+Flower Fairy|@flower:pk:yl|||  |dress:gr:lm|skirt:gr:pk|wand:gw:gr||gr|wings:pk:w|k
+Strawberry Singer|@berry|||  |jacket:w:rd|plain:gr:rd|mic||rd
+Cookie Kid|@cookieh|||back:bl:bl|hoodie:bl:w|shorts:tn:w|mug:w||ho||k
+Egg Waiter|@eggh|||  |tux:bk:w:rd|plain:bk:bk|tray:yl:br|tablec|w
+=Animal people
+Ginger Cat|@cat:or:cr:gr|||  |hoodie:bl:w|plain:dg:or|fish:sk:bl|||tail:or:cr
+Tuxedo Cat|@cat:bk:w:yl|||  |tux:bk:w:mg|plain:bk:w|cane:bk:si||w|tail:bk:w
+Siamese Dancer|@cat:cr:db:cy|||  |strap:tl:go|skirt:tl:db|ribbon|||tail:cr:db
+Sheepdog Shepherd|@dog:w:dg|||straw:sa:bl|poncho:bl:w:sk|plain:br:dg|crook:br|||bush:w:dg
+Beagle Detective|@dog:cr:br|||hunterc|coat:br:tn|plain:dg:br|lens:go|clip||wagt:cr
+Husky Explorer|@wolf:gy:w|||zoo:or:br:none|jacket:or:br|boots:br:gy|flag:or:w|lantern:bk:gw||pack:br:or+bush:gy:w
+Poodle Artist|@poodle|||beret:pk:pk|pin:w:pk|plain:bk:w|brush:mg|palette||puff:w
+Brown Bear Chef|@bear:br:tn|||chef:w|apron:gr:w:go|plain:tn:br|ladle:go|honey||puff:br|b
+Polar Bear Skier|@bear:w:lg|||beanie:bl:w|jacket:bl:cy|plain:nv:w|skis:cy:bl|pole:bl||puff:w|b
+Panda Gardener|@panda:w:bk|||  |overalls:lm:gr|plain:gr:bk|bamboo|water:gr:si|bk|puff:bk
+Red Fox Ranger|@fox:or:w|||pith:ol:br|scout:ol:br:or|boots:tn:bk|map|torch|bk|bush:or:w
+Arctic Fox Scientist|@fox:w:lg|||  |lab:w:cy:bl|plain:sk:w|flask:gl|tablet:bl:gl||bush:w:lg
+Gym Lion|@lion:oc:br|||  |singlet:rd:go|shorts:rd:oc|bell2:dg|||tail:oc:br|b
+Tiger Boxer|@tiger:or:bk|||  |tank:bk:or|shorts:go:or|glove:rd|glove:rd||tail:or:bk
+Rabbit Runner|@rabbit:tn:pk|||band:cy|jersey:cy:w:4|shorts:w:cy|clockh|||puff:w
+Carrot Thief|@rabbit:gy:pk|||  |stripes:w:bk|plain:bk:gy|carrot:or|sack:tn:or||puff:w|k
+Pig Farmer|@pig:pk:mg|||straw:sa:br|overalls:w:bl|boots:bl:gr|fork:si:br|||curl:pk|b
+Pig Pilot|@pig:pe:pk|||aviator:br:gl|jacket:br:sa|boots:tn:br|key:si|||curl:pe+scarf:w:rd
+Cow Milk Seller|@cow:w:bk|||  |apron:sk:w:bk|skirt:sk:bk|milk|bell:go||tail:w:bk|b
+Mouse Mail|@mouse:gy:pk|||cap:bl:rd|uniform:bl:rd:go|shorts:bl:gy|letter|bag:bl:rd||devil2:pk|k
+Lab Mouse|@mouse:w:pk|||  |lab:w:lv:gr|plain:lv:w|tube:cy:mg|cheese||devil2:pk|k
+Monkey Climber|@monkey:br:tn|||  |tee:yl:br|shorts:rd:br|banana|ropeh||tail:br:br
+Monkey Drummer|@monkey:db:ho|||bowler:rd:go|vest:w:rd|stripe:rd:go|cymbal|cymbal||tail:db:db
+Elephant Librarian|@elephant:gy:pk|||  |vest:w:tl|plain:tl:dg|book:tl:go|bell:go|||b
+Koala Camper|@koala:gy:w|||  |check:gr:w|shorts:tn:gy|lantern:gr:gw|leafh||pack:or:br
+Owl Professor|@owl:br:tn|||grad:bk:go|robe:nv:go|robe:nv:or|scroll|book:nv:go|or|angel:br
+Duck Sailor|@duck:yl:or|||fisher:yl:or|coat:yl:or|boots:yl:or|oar:tn:or|||puff:yl
+Duck Detective|@duck:w:or|||bowler:dg:bk|coat:tn:br|bare:or:or|lens:si|paper||puff:w
+Rooster Rocker|@chicken:w:rd|||  |jacket:bk:rd|plain:rd:yl|guitar:yl:bk|||fan:gr:rd
+Hen Baker|@chicken:br:rd|||  |apron:rd:w:yl|skirt:rd:yl|basket:w:br|pin:tn:br||fan:br:or
+Frog Prince|@frog:gr:lm|||crown:go:rd|tails:rd:go|shorts:w:gr|scepter|||cape:bl:w
+Frog Fisher|@frog:lm:cr|||  |vest:w:br|boots:br:dk|rod:gr:bl|net:w
+Shark Lifeguard|@shark:gy:w|||  |tank:rd:w|shorts:rd:gy|whistle|lifering||finb:gy|b
+Shark Banker|@shark:bl:w|||  |suit:dg:w:rd|plain:dg:bk|case:bk:go|sack:sa:go||finb:bl
+Crocodile Dentist|@croc:gr:lm|||  |lab:w:sk:rd|plain:sk:w|brush:w|||lizt:gr:dk
+Penguin Waiter|@penguin:bk:or|||  |tux:bk:w:rd|bare:bk:or|tray:cy:rd|fish:si:sk|bk||k
+Penguin Skater|@penguin:nv:or|||muffs:rd:go|knit:rd:w|bare:nv:or|stickh:rd:w||nv|scarf:go:rd|k
+Parrot Pirate|@bird:rd:yl|||tricorn:bk:go|tails:bl:go|bare:yl:yl|katana:si:go|map||angel:rd
+Turtle Postman|@turtle:lm:dk|||police:bl:go|uniform:bl:go:w|bare:lm:lm|paper|bag:bl:w||shell:br:ol
+Turtle Chess Player|@turtle:mt:gr|||  |vest:tl:go|shorts:br:mt|pawnw|cup:w:br||shell:br:go
+Lizard Biker|@lizard:tl:or|||bandana:rd:w|jacket:bk:w|plain:bl:bk|wrench:si|||lizt:tl:or
+Dino Kid|a|laugh|bowl:db|zoo:gr:yl:dino|tunic:gr:yl|boots:gr:yl|eggd|||lizt:gr:yl|k
+Horned Dino Guard|@tri:tl:or|||  |chain:dg:or|kilt:or:br|spear:or:br|shield:or:tl||lizt:tl:or|b
+Unicorn Skater|@unicorn:w:pk|||  |jersey:lv:mg:99|shorts:cy:w|skate:cy:pk|||rainb
+Horse Cowboy|@horse:ho:db|||cowboy:db:rd|check:gr:w|flare:bl:br|lasso|||rainb:db
+Sheep Knitter|@sheep:cr:db|||  |knit:mt:mg|skirt:mg:db|needles|yarn||puff:cr
+Bee Keeper's Bee|a|smile+blush|tails:db:yl|zoo:yl:bk:bee|stripes:yl:bk|plain:bk:bk|honey|flower:w:yl||wings:sk:w|k

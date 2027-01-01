@@ -27,5 +27,5 @@ at.save(P / 'covers.webp', quality=80, method=6); json.dump(names, open(P / 'nam
 print(len(L), 'libraries,', sum(len(j['toys']) for _, _, j in L), 'pieces, covers', (P / 'covers.webp').stat().st_size // 1024, 'KB, names', (P / 'names.json').stat().st_size // 1024, 'KB')
 t = R / 'repo/game-dev-studio.txt'
 if t.exists():
-    import re; s = t.read_text(); n = sum(len(j['toys']) for _, _, j in L); line = f'+ star All your games: {len(L)} games with {n:,} pieces of their own, each game in its own library. **See games** at the top of the Library shows them with pictures, and its search box finds a game or a thing in any of them.'
+    import re; s = t.read_text(); OWN = {'block-folk'}; n = sum(len(j['toys']) for _, g, j in L if g not in OWN); line = f'+ star All your games: {len(L) - sum(g in OWN for _, g, j in L)} games with {n:,} pieces of their own, each game in its own library, and Block Folk beside them. **See games** at the top of the Library shows them with pictures, and its search box finds a game or a thing in any of them.'
     s2 = re.sub(r'^\+ star All your games:.*$', line, s, flags=re.M) if '+ star All your games:' in s else s.replace('+ star Seamrippers:', line + '\n+ star Seamrippers:', 1); t.write_text(s2)

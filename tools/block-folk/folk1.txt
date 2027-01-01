@@ -1,0 +1,140 @@
+=Town and work
+Baker|c|smile+must|short:db|chef:w|apron:w:sk:rd|plain:gy:bk|pin:tn:br|bread:ho
+Firefighter|b|calm|short:db|fire:rd:go|hivis:bk:yl|stripe:bk:yl|hose:rd|axe:rd
+Mail Carrier|d|smile|bun:bk|cap:bl:nv|uniform:sk:nv:w|shorts:nv:bk|paper|bag:nv:w
+Police Officer|a|calm|pony:oc:nv|police:nv:go|uniform:nv:go:go|plain:nv:bk|flash:bk|
+Crossing Guard|e|grin|sides:lg|cap:yl:or|hivis:or:yl|plain:nv:bk|stop:rd|
+Doctor|d|smile+glasses|short:bk||lab:w:sk:bl|plain:gy:bk|clip|||steth
+Nurse|c|lash|bun:db|nurse:w:rd|tunic:mt:w|plain:mt:w|medic|
+Dentist|b|grin|side:oc||lab:w:mt|plain:mt:w|brush:cy|cup:w:sk
+Vet|a|smile+freck|pony:or:gr||coat:tl:w|plain:tn:db|teddy:tn:cr|medic||steth
+Builder|c|grin|short:db|hard:yl:w|hivis:or:yl|plain:bl:tn|hammer:si:or|brick:rd
+Electrician|e|calm|dreads:bk:yl|hard:w:bl|belt:bl:yl|plain:nv:bk|pliers:rd|bolt:gw
+Plumber|b|smile|sides:lg|cap:tl:tl|overalls:lg:nv|plain:nv:rd|plunger:rd|wrench:si
+Carpenter|a|smile+beard|short:ho||belt:rd:sa|plain:br:tn|saw:or|pencil:yl
+Painter|d|laugh|curly:bk|cap:w:sk|overalls:sk:w|plain:w:tn|roller:mg|can:mg
+Welder|c|none|short:bk|helmet:dg:or|coat:br:tn|plain:dg:bk|drill:rd|
+Road Digger|b|stern|short:db|hard:or:w|hivis:yl:or|plain:dg:tn|shovel:si:br|
+Mechanic|d|smile|mohawk:bk|back:rd:bk|overalls:gy:bl:rd|plain:bl:bk|wrench:si|
+Garbage Collector|a|smile+goat|short:or|cap:gr:gr|hivis:gr:yl|plain:dk:bk|sack:bk:yl|
+Window Washer|e|smile|bob:bk||overalls:cy:w|plain:w:bl|mop:cy:w|bucket:yl:cy
+Gardener|b|laugh|braids:lg:gr|straw:sa:gr|apron:lv:gr|plain:br:gr|water:tl:go|flower:pk:yl
+Farmer|a|calm|sides:or|straw:sa:rd|overalls:rd:bl|plain:bl:br|fork:si:br|
+Beekeeper|c|smile|long:db|pith:w:yl|plain:w:yl|plain:w:yl|lantern:si:or|net:w
+Fisher|d|calm+beard|short:lg|fisher:ol:tn|vest:sk:ol|boots:ol:dk|rod:br:or|bucket:si:cy
+Lumberjack|b|grin+beard|short:or|beanie:rd:dr|check:rd:bk|boots:bl:br|axe:rd|
+Park Ranger|e|smile|bun:bk|pith:tn:dk|scout:tn:dk:gr|shorts:ol:br|map|scope:go:br
+Teacher|d|glasses+smile|curly:bk||knit:or:yl|skirt:br:db|ruler:yl|apple:rd
+Librarian|a|glasses+calm|bun:lg:pu||vest:w:pu|skirt:pu:bk|book:dr:go|book:dk:go
+Principal|b|stern+glasses|side:gy||suit:gy:w:dr|plain:gy:bk|bell:go|clip
+Lunch Cook|c|smile|curly:lg|band:mt|apron:pk:w|plain:w:w|ladle:si|tray:rd:or
+School Kid|b|grin|bowl:or||stripes:gr:w|shorts:bl:rd|pencil:yl|book:bl:w||pack:rd:yl|k
+Science Kid|d|goggles:gr+grin|spiky:bk||lab:w:rd|plain:bl:w|flask:gg|tube:rd:cy|||k
+Jump Rope Kid|e|laugh|tails:bk:yl||tee:yl:rd|shorts:rd:w|hoop:pk:cy||||k
+Toddler|a|oh|flip:or:cy||overalls:w:cy|plain:cy:w|lolly:rd:w|teddy:br:tn|||k
+Grandma|a|glasses+smile|bun:lg:pk||knit:lv:pk|skirt:pu:bk|tray:br:oc|cane:br:go
+Grandpa|c|calm+handle:w|sides:w|beret:gy:dg|vest:sa:br|plain:br:db|cane:db:go|paper
+Scientist|b|goggles:bk+oh|wild:w||lab:w:lg:gr|plain:bk:bk|flask:gp|clip
+Astronomer|e|smile|dreads:bk:go||coat:nv:sk|plain:bk:bk|scope:go:nv|globe
+Detective|d|stern|short:bk|bowler:br:db|coat:tn:br|plain:db:bk|lens:go|
+Reporter|a|grin|quiff:oc|bowler:gy:bk|suit:tn:w:rd|plain:br:db|mic|clip
+Photographer|c|wink|bob:bk|beret:rd:dr|stripes:w:bk|plain:bk:rd|camera:bk:si|||sash:br
+Film Director|b|shades+smile|pony:gy|back:bk:rd|hoodie:bk:w|plain:tn:w|clapper|mega:w:rd
+Pilot|d|smile|short:bk|captain:w:nv|uniform:nv:go:go|plain:nv:bk|case:br:go|
+Flight Attendant|c|lash|bun:bk|beret:bl:bl|jacket:bl:w|skirt:bl:bk|trunk:rd:go|cup:w:br||kneck:or
+Bus Driver|e|grin|short:lg|police:gr:w|vest:w:gr|plain:gr:bk|key:go|
+Taxi Driver|b|smile+must:db|side:db|cap:yl:bk|jacket:yl:bk|plain:dg:bk|map|
+Train Engineer|a|grin|sides:w|cap:sk:w|overalls:sk:bl:rd|plain:bl:bk|lantern:rd:gw|||kneck:rd
+Conductor|c|calm+handle:bk|side:bk|captain:nv:dr|tails:nv:dr|plain:nv:bk|flag:gr:gr|clock
+Delivery Rider|d|smile|dreads:bk:rd|bike:rd:w|jacket:rd:w|shorts:bk:rd|pizza|||load:rd:w
+Chef|b|stern+must:bk|side:bk|chef:w|uniform:w:bk:rd|plain:dg:bk|pan|spat:si:bk
+Waiter|e|smile|short:bk||tux:bk:w|plain:bk:bk|tray:rd:or|
+Sushi Chef|b|calm|top:bk:rd|band:w:rd|wrap:w:nv|plain:nv:bk|katana:si:tn|fish:or:w
+Ice Cream Seller|a|laugh|tails:oc:pk|sailor:w:pk|apron:pk:w:cy|skirt:pk:w|cream:pk:mt|cream:db:cr
+Coffee Maker|c|wink|bun:db:mt||apron:bk:br:cr|plain:bl:br|mug:w|teapot:si:bk
+Butcher|d|grin|sides:bk|bowler:w:rd|apron:w:rd|plain:dg:bk|axe:si|
+Shopkeeper|a|smile+must:lg|sides:lg|visor:gr:gr|apron:w:gr:go|plain:br:db|broom:go:br|bag:tn:gr
+Hairdresser|e|lash|afro:mg||apron:bk:mg:si|plain:bk:mg|pliers:mg|brush:bk
+Tailor|c|glasses+calm|side:gy||vest:sk:dg|plain:dg:bk|ruler:yl|pin:rd:yl
+Florist|b|smile|long:or:gr|flowers:rd:yl|apron:cr:gr|skirt:gr:br|bouquet:rd:yl|water:si:si
+Antique Dealer|d|monocle+calm|sides:gy|tophat:dr:go|vest:w:dr|plain:bk:bk|clockh|cane:bk:go
+Locksmith|a|smile|short:gy|cap:dg:go|belt:dg:go|plain:dg:bk|key:go|lantern:go:gw
+Judge|e|stern+glasses|curly:w||robe:bk:w|robe:bk|hammer:br:br|book:bk:go
+Lawyer|b|calm|bob:dr||suit:nv:w:mg|skirt:nv:bk|case:db:go|paper
+Banker|c|smile+must:gy|side:gy|bowler:bk:dg|suit:bk:w:go|plain:dg:bk|sack:sa:go|
+Mayor|d|grin|sides:w|tophat:nv:rd|suit:nv:w:rd|plain:gy:bk|scroll|||sash:rd:go
+Secret Agent|a|shades+calm|side:bk||tux:bk:w|plain:bk:bk|case:bk:si|
+Bodyguard|e|shades+stern|||suit:bk:w:bk|plain:bk:bk|phone:bk||||b
+Night Watch|b|sleepy|short:gy|police:dg:si|uniform:dg:si|plain:dg:bk|flash:yl|mug:bl
+Office Worker|c|glasses+sad|side:db||suit:tn:w:bl|plain:br:db|mug:rd|paper
+Coder|a|glasses+smile|long:tl|phones:mg:bk|hoodie:dg:cy|plain:bk:w|tablet:dg:gl|cup:rd:w
+Game Tester|d|laugh|afro:bk||tee:pu:gg|shorts:dg:lm|padc|
+Inventor|b|goggles:br+grin|wild:or|gear:br:dr|vest:w:br|plain:tn:db|wrench:go|bulbh
+Beachcomber|e|smile|curly:go|straw:sa:tl|hawaii:tl:yl:w|shorts:sa:tn|lens:si|bucket:rd:yl
+Lifeguard|c|shades+grin|quiff:oc|visor:rd:w|tank:rd:w|shorts:rd:um|whistle|lifering
+Camp Leader|a|smile+freck|braids:or:gr|pith:tn:rd|scout:ol:dk:yl|shorts:tn:br|torch|||pack:dk:rd
+Hiker|d|grin|short:bk|beanie:mt:or|jacket:or:dg|boots:dg:br|pole:rd|compass:go||pack:bl:or
+Tourist|a|shades+laugh|sides:or|fisher:w:cy|hawaii:or:w:yl|shorts:tn:w|camera:bk:rd|map||
+Yoga Teacher|c|calm|top:db:lv||tank:lv:pu|plain:pu:c|rollmat|
+Tattoo Artist|b|smile+goat:bk|mohawk:mg||tank:bk:gy|plain:bk:bk|brush:bk|||beads:si:bk
+Recycler|e|smile|pony:bk:lm|cap:lm:gr|hivis:lm:w|plain:dk:lm|binr|bottle:gr:w
+Zookeeper|c|laugh|short:db|pith:tn:br|scout:tn:br:dk|shorts:tn:br|bucket:si:cy|fish:sk:bl
+Dog Walker|a|smile|flip:oc:rd|beanie:rd:w|hoodie:cy:w|plain:bl:w|bone|ball:lm:w
+Snow Plower|d|calm|short:bk|muffs:or:bk|jacket:or:yl|boots:dg:bk|shovel:bl:br|mug:go
+Umbrella Commuter|b|calm|bob:bk||coat:yl:or|boots:bl:rd|brolly:rd:w|case:br:go
+=Sports and games
+Quarterback|d|stern|short:bk|helmet:rd:w|pads:rd:w:12|stripe:w:rd|pig:br:w|||
+Goalkeeper|a|calm|short:or||jersey:lm:bk:1|shorts:bk:lm|ball:w:bk|glove:or
+Striker|e|grin|fringe:bk||jersey:rd:w:9|shorts:w:rd|ball:w:bk|
+Midfielder|c|smile|pony:db:sk||jersey:sk:nv:10|shorts:nv:sk|ball:w:nv|flag:or:or
+Hoop Star|e|laugh|top:bk:rd|band:w|jersey:or:w:23|shorts:or:w|ball:or:bk||||t
+Point Guard|d|wink|braids:bk:pu||jersey:pu:go:3|shorts:pu:go|ball:or:bk|
+Slugger|b|stern|short:db|hard:bl:w|pin:w:bl|stripe:w:bl|bat:tn|
+Pitcher|c|calm|long:db|cap:gr:go|jersey:w:gr:21|plain:w:gr|ball:w:rd|glove:br
+Hockey Forward|a|grin|short:oc|helmet:bl:w|pads:bl:w:8|boots:w:bl|stickh:br:bk|
+Hockey Goalie|b|stern|short:bk|race:w:bl|armor:w:bl|armor:w:bl|stickh:w:bl|glove:bl
+Tennis Ace|e|smile|bun:bk|visor:w:w|tank:w:lm|skirt:w:w|racket:lm|ball:lm:w
+Table Tennis Champ|b|grin|spiky:bk|band:rd:w|tee:rd:yl|shorts:bk:rd|paddle:rd|ball:w:w
+Golfer|a|smile|sides:lg|beret:gr:yl|knit:yl:gr|plain:tn:w|club:si|ball:w:w
+Bowler|c|laugh|quiff:bk||stripes:mg:bk|plain:bk:w|ball:pu:lv|pinb
+Boxer|d|stern|short:bk|helmet:rd:rd|tank:rd:w|shorts:bl:w|glove:rd|glove:rd||
+Wrestler|c|grin|mohawk:yl|hood:pu:go|singlet:pu:go|boots:pu:go|belth|||cape:pu:go|b
+Sumo|b|calm|top:bk:bk||loin:dr:dr|bare:b:b|||||b
+Karate Kid|a|stern|short:oc|band:w:rd|wrap:w:bk|plain:w:a|brickh||||k
+Judo Coach|e|calm+goat:bk|||wrap:bl:bk|plain:bl:e|||
+Fencer|c|calm|pony:db:w||uniform:w:w:rd|plain:w:bk|epee|
+Archer|d|calm|braids:bk:gr|cap:gr:w|tank:gr:w|plain:bk:w|bow:br|||quiver:br:rd
+Gymnast|a|lash|bun:oc:rd|bow:rd:go|strap:rd:go|bare:a:a|ribbon|hoop:go:rd
+Cheerleader|b|laugh|tails:oc:bl|bow:bl:w|dressbare:bl:w|skirt:bl:w|poms:yl:w|poms:bl:w
+Weightlifter|d|mad|short:bk||singlet:bl:yl|shorts:bl:bk|barb:rd||||b
+Runner|e|grin|fringe:bk|band:yl|singlet:yl:rd|shorts:rd:yl|torch|
+Marathoner|c|oh|side:db|visor:cy:cy|jersey:cy:w:42|shorts:bk:or|cup:w:cy|
+Swimmer|a|goggles:bl+smile|short:or|swim:bl:w|strap:bl:w|bare:a:a|medalh|||
+Diver|b|smile|short:bk|swim:rd:yl|vestbare:b:b|shorts:rd:b|ball:cy:w|
+Snorkeler|c|goggles:yl+grin|curly:db||wet:bk:yl|plain:bk:yl|fish:yl:or|net:or
+Surfer|a|grin|long:oc||hawaii:cy:w:yl|shorts:or:a|surf:or:w|
+Skateboarder|d|shades+grin|afro:bk|back:gr:bk|hoodie:gr:w|shorts:tn:rd|skate:mg:yl|
+Roller Skater|e|laugh|afro:bk|phones:yl:mg|stripes:mg:yl|line:cy:yl|mic|
+Snowboarder|b|goggles:or+smile|short:bk|beanie:lm:bk|jacket:pu:lm|boots:bk:pu|snowb:lm:bk|
+Skier|a|goggles:rd+grin|pony:oc|beanie:rd:w|jacket:rd:w|plain:bk:rd|skis:yl:bk|pole:rd
+Figure Skater|c|lash|bun:bk:sk|tiara:si:sk|dress:sk:w|skirt:sk:w|flower:w:sk|
+Ice Climber|d|stern|short:bk|hard:cy:w|jacket:cy:or|boots:dg:or|pick:si:or|pick:si:or||pack:or:cy
+Cyclist|e|shades+calm|short:bk|bike:yl:bk|stripes:yl:bk|shorts:bk:yl|bottle:cy:w|
+Race Car Driver|b|calm|short:db|race:rd:w|space:rd:w:yl|line:rd:w|flag:w:bk|
+Motocross Rider|a|goggles:lm+grin|short:or|race:lm:bk|jersey:lm:bk:77|boots:bk:lm|wrench:si|
+Kart Racer|c|laugh|tails:bk:rd|race:cy:yl|jacket:cy:yl|plain:cy:w|wheelh||||k
+Jockey|d|smile|short:bk|bike:mg:w|check:mg:w|boots:w:bk|horseshoe||||k
+Rodeo Rider|c|grin|long:db|cowboy:w:rd|check:bl:w|flare:bl:br|lasso|
+Cricketer|d|calm|short:bk|cap:w:gr|knit:w:gr|armor:w:w|paddleb|ball:rd:w
+Rugby Player|b|scar+grin|short:or||stripes:gr:w|shorts:w:gr|pig:w:gr||||b
+Volleyball Player|e|smile|tails:bk:or||tank:or:w|shorts:bk:w|ball:w:sk|
+Lacrosse Player|a|stern|braids:oc:mg|helmet:mg:w|jersey:mg:w:5|shorts:w:mg|net:w|
+Curler|a|calm|side:lg|beret:rd:w|knit:rd:w|plain:bk:rd|broom:yl:rd|stone
+Frisbee Player|c|laugh|curly:or||tee:tl:or|shorts:or:tl|disc:lm:w|
+Chess Master|d|glasses+calm|side:w||suit:dg:w:pu|plain:dg:bk|pawnw|pawnb
+Referee|b|stern|short:bk|cap:bk:w|stripes:w:bk|plain:bk:bk|card|whistle
+Coach|e|mad+must:bk|short:bk|cap:dr:go|jacket:dr:go|plain:tn:w|whistle|clip
+Mascot Bull|@cow:rd:dr|||  |jersey:w:rd:0|plain:rd:w|mega:w:rd|flag:rd:w
+Rock Climber|c|calm|short:db||tank:or:dg|plain:gy:or|ropeh|||
+Pogo Jumper|b|laugh|fringe:mg|bike:mg:yl|tee:yl:mg|spring:yl:mg|||||k
+Unicyclist|a|oh|spiky:or|bowler:rd:yl|stripes:yl:rd|wheel:bl:yl|ball:rd:w|ball:cy:w
