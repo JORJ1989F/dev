@@ -11,7 +11,7 @@ For anyone (or any chat) picking this up. Produced by Jack Orville Rose Jr.
 | The library that lists it | `JORJ1989F/JORJ1989F10` (`library/games.json`, `games.json`, `picks/games.json`) |
 | 2D half: runtime, editor, Godot scripts | `src/` |
 | 3D half | `engine3d/` is **made by a script**. Change `tools/` instead, never `engine3d/` by hand |
-| The 30 3D world generators | `tools/worlds3.js` (maps in the window: `tools/worldpics.py`, test: `test/worlds.py`) |
+| The 3D world generators | `tools/worlds3.js` and `tools/worlds/` (maps in the window: `tools/worldpics.py`, test: `test/worlds.py`) |
 | The level generators | `src/editor-more9za.js` to `9zi.js` (test: `test/algos.py`) |
 | Characters and pieces from the finished games | `packs/<game>/` |
 | New assets waiting to be added | `incoming/<set name>/` |
