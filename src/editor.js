@@ -593,7 +593,7 @@ function thumb(cv, a, wCss, hCss) {
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
 const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Cameras', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
-const shelfSet = { Heroes: '', Enemies: '' };        // the art style, or family of styles, on show. 'own': the pieces with no style
+const shelfSet = { Heroes: '', Enemies: '', Ground: '' };        // the art style, or family of styles, on show. 'own': the pieces with no style
 const STYLED9 = G.CATALOG.filter(d => d.style), FAMS9 = new Map(); for (const d of STYLED9) { if (!FAMS9.has(d.fam)) FAMS9.set(d.fam, []); if (FAMS9.get(d.fam).indexOf(d.style) < 0) FAMS9.get(d.fam).push(d.style); }
 function shelfStyle(cat) {
   const many = cat.toLowerCase(), sl = h('select', { 'aria-label': 'Art style of the ' + many, title: 'Show the ' + many + ' of one art style', style: 'grid-column:1/-1', onchange: function () { shelfSet[cat] = this.value; renderLibrary(); } }, h('option', { value: '', text: 'All ' + many }), h('option', { value: 'own', text: 'House style' }));
