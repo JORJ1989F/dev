@@ -593,11 +593,11 @@ function thumb(cv, a, wCss, hCss) {
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
 const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Cameras', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
-let heroSet = '';                                   // the art style, or family of styles, of the heroes on show. 'own': the heroes with no style
+const shelfSet = { Heroes: '', Enemies: '' };        // the art style, or family of styles, on show. 'own': the pieces with no style
 const STYLED9 = G.CATALOG.filter(d => d.style), FAMS9 = new Map(); for (const d of STYLED9) { if (!FAMS9.has(d.fam)) FAMS9.set(d.fam, []); if (FAMS9.get(d.fam).indexOf(d.style) < 0) FAMS9.get(d.fam).push(d.style); }
-function heroPick() {
-  const sl = h('select', { 'aria-label': 'Art style of the heroes', title: 'Show the heroes of one art style', style: 'grid-column:1/-1', onchange: function () { heroSet = this.value; renderLibrary(); } }, h('option', { value: '', text: 'All heroes' }), h('option', { value: 'own', text: 'House style' }));
-  for (const [f, L] of FAMS9) { const og = h('optgroup', { label: f }); og.appendChild(h('option', { value: f, text: 'All of ' + f.toLowerCase() })); for (const s of L) og.appendChild(h('option', { value: s, text: s })); sl.appendChild(og); } sl.value = heroSet; return sl;
+function shelfStyle(cat) {
+  const many = cat.toLowerCase(), sl = h('select', { 'aria-label': 'Art style of the ' + many, title: 'Show the ' + many + ' of one art style', style: 'grid-column:1/-1', onchange: function () { shelfSet[cat] = this.value; renderLibrary(); } }, h('option', { value: '', text: 'All ' + many }), h('option', { value: 'own', text: 'House style' }));
+  for (const [f, L] of FAMS9) { const og = h('optgroup', { label: f }); og.appendChild(h('option', { value: f, text: 'All of ' + f.toLowerCase() })); for (const s of L) og.appendChild(h('option', { value: s, text: s })); sl.appendChild(og); } sl.value = shelfSet[cat]; return sl;
 }
 function renderLibrary() {
   if (libGame) return renderGame(); const box = $('libCats'); box.textContent = '';
@@ -605,15 +605,15 @@ function renderLibrary() {
   const q = $('libSearch').value.trim().toLowerCase(), gridEl = $('libGrid'); gridEl.textContent = ''; if (libCat === '3D models') return models3(gridEl, q);
   $('libSearch').placeholder = 'Search ' + G.CATALOG.length + ' pieces';
   let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).filter(k => !project.assets[k].toy).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
-  items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (q ? (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name + (d.style ? ' ' + d.style + ' ' + d.fam : '')).toLowerCase().indexOf(q) >= 0 : libCat === 'All' ? !d.style : d.cat !== 'Heroes' || !heroSet || (heroSet === 'own' ? !d.style : d.style === heroSet || d.fam === heroSet)); });
+  items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (q ? (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name + (d.style ? ' ' + d.style + ' ' + d.fam : '')).toLowerCase().indexOf(q) >= 0 : libCat === 'All' ? !d.style : !shelfSet[libCat] || (shelfSet[libCat] === 'own' ? !d.style : d.style === shelfSet[libCat] || d.fam === shelfSet[libCat])); });
   items.sort((x, y) => CAT_ORDER.indexOf(defOf(x).cat) - CAT_ORDER.indexOf(defOf(y).cat));
   if (libSee) libSee.disconnect(); const see = libSee = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { see.unobserve(e.target); paintTile(e.target.firstChild, e.target.dataset.a, 64, 48); } }, { root: gridEl, rootMargin: '400px' });
-  let lastCat = ''; if (libCat === 'Heroes' && !q) gridEl.appendChild(heroPick());
+  let lastCat = ''; if (shelfSet[libCat] != null && !q) gridEl.appendChild(shelfStyle(libCat));
   for (const a of items) {
     const d = defOf(a), cv = h('canvas');
-    if ((libCat === 'All' || libCat === 'Heroes') && !q && (d.style || d.cat) !== lastCat) {
+    if ((libCat === 'All' || shelfSet[libCat] != null) && !q && (d.style || d.cat) !== lastCat) {
       lastCat = d.style || d.cat; gridEl.appendChild(h('div', { class: 'cathead', text: lastCat }));
-      if (libCat === 'All' && lastCat === 'Heroes' && STYLED9.length) gridEl.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: STYLED9.length + ' more in ' + [...FAMS9.values()].flat().length + ' art styles', onclick: function () { libCat = 'Heroes'; heroSet = FAMS9.keys().next().value; renderLibrary(); } }));
+      const more9 = libCat === 'All' && shelfSet[lastCat] != null ? STYLED9.filter(x => x.cat === lastCat).length : 0, cat9 = lastCat; if (more9) gridEl.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: more9 + ' more in ' + [...FAMS9.values()].flat().length + ' art styles', onclick: function () { libCat = cat9; shelfSet[cat9] = FAMS9.keys().next().value; renderLibrary(); } }));
     }
     const b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (d.stamp ? d.stamp.objects.length + ' pieces' : (G.ROLES[d.role] || G.ROLES.none).name), onclick: function () { arm(a); } }, cv, h('span', { text: d.name }));
     gridEl.appendChild(b);

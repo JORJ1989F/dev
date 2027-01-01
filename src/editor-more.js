@@ -26,7 +26,7 @@ const FIELDS = {
   fan: [{ k: 'power', l: 'Strength', min: 0.2, max: 4, step: 0.1 }],
   powerup: [{ k: 'kind', l: 'Gives', t: 'sel', o: [['shield', 'Shield: blocks one hit'], ['speed', 'Speed'], ['magnet', 'Coin magnet'], ['star', 'Power star: unbeatable'], ['feather', 'High jump'], ['blaster', 'Blaster'], ['jet', 'Jet pack'], ['freeze', 'Freeze enemies'], ['double', 'Double points'], ['time', 'Extra time']] }, { k: 'secs', l: 'Lasts', min: 1, max: 120, u: 'seconds', when: P => P.kind !== 'shield' }],
   floor: [{ k: 'surface', l: 'Effect', t: 'sel', o: [['ice', 'Ice: slippery'], ['sticky', 'Mud: slow'], ['belt', 'Belt: moves things']] }],
-  spawner: [{ k: 'kind', l: 'Sends out', t: 'sel', o: G.CATALOG.filter(a => a.role === 'enemy').map(a => [a.id, a.name]) }, { k: 'every', l: 'Every', min: 1, max: 120, step: 0.5, u: 'seconds' }, { k: 'max', l: 'At most', min: 1, max: 12 }]
+  spawner: [{ k: 'kind', l: 'Sends out', t: 'sel', o: G.CATALOG.filter(a => a.role === 'enemy').map(a => [a.id, a.name + (a.style ? ', ' + a.style : '')]) }, { k: 'every', l: 'Every', min: 1, max: 120, step: 0.5, u: 'seconds' }, { k: 'max', l: 'At most', min: 1, max: 12 }]
 };
 function fieldRow(f, P, setP) {
   const id = 'p-' + f.k;

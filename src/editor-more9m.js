@@ -4,7 +4,7 @@
    mixes with the main pieces. Files are in packs/<game>/ and are read when
    they are first needed. Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const GLIBS = [['seam', 'Seamrippers', 554], ['hill', 'Plush Hill', 171], ['hollow', 'Hollow Woods', 217], ['hollow2', 'Hollow Woods II', 196], ['post', 'Post', 804], ['farm', 'Farm', 466], ['lockdown', 'LockDown Remastered', 370], ['duskbell', 'Duskbell Trilogy', 369], ['kitefur', 'Kitefur Trilogy', 115], ['cardboard', 'Cardboard Hero', 58], ['tumble', 'Tumblewick, Rainhare and Hourmouse', 298], ['fell', 'Tumblefell', 150]];
+/* GLIBS, the list of games, is in editor-more9l9.js */
 const PACK = new Map(), TOY = new Map(); let libGame = '', libAs = 'player', packBin = new Map();
 const AS2 = { player: 'Hero', enemy: 'Enemy', none: 'Friend' };
 try { const v = localStorage.getItem('gds.libgame') || ''; if (GLIBS.some(g => g[0] === v)) libGame = v; } catch (e) {}
@@ -41,7 +41,7 @@ const gameOpts = () => [['', 'Main library']].concat(GLIBS.map(g => [g[0], g[1] 
 /* the picker over the 2D Library, and what a toy is placed as */
 const gameBar = h('div', { id: 'gameBar' });
 function drawGameBar() {
-  gameBar.textContent = ''; gameBar.appendChild(h('label', { class: 'gl' }, h('span', { text: 'Library' }), selIn('libGame', libGame, gameOpts(), setGame)));
+  gameBar.textContent = ''; gameBar.appendChild(h('label', { class: 'gl' }, h('span', { text: 'Library' }), selIn('libGame', libGame, gameOpts(), setGame), h('button', { class: 'chip', type: 'button', text: 'See games', title: 'Every game with pictures', onclick: gamesDialog })));
   if (libGame) gameBar.appendChild(h('div', { class: 'gas', role: 'group', 'aria-label': 'Place it as' }, h('span', { text: 'Place as' }), ...Object.keys(AS2).map(k => h('button', { class: 'chip' + (libAs === k ? ' on' : ''), type: 'button', text: AS2[k], onclick: function () { libAs = k; for (const a of Object.values(project.assets)) if (a.toy && armed === 'img:' + a.id) a.role = k; drawGameBar(); } }))));
 }
 libTop.insertBefore(gameBar, libTop.firstChild);
@@ -73,11 +73,25 @@ function games3(el, pick, note, act) {               // act: { place(id), swap(i
   for (const d of L) { const b = el('button', { 'data-p': d.id, title: d.name + (d.kind ? ', ' + d.kind : '') + (d.about ? '. ' + d.about : ''), on: { click: function () { toy3(d).then(function (id) { act.place(id, d.prop ? 'prop' : libAs, d.name); }, function () {}); } } }, el('canvas'), el('span', { textContent: d.name })); box.append(b); seeP.observe(b); }
   return [head, as, s, grp, L.length ? box : note('Nothing matches that search.')];
 }
-const fromGames = () => ['Characters from your games', () => {}, '', { sub: () => GLIBS.map(g => [g[1], () => { setGame(g[0]); if (in3d()) ed3.setTab('add'); else { showTab('lib'); $('left').classList.add('open'); openBrowse('All'); } }, String(g[2])]) }];
+const toGame = id => { setGame(id); if (in3d()) ed3.setTab('add'); else { showTab('lib'); $('left').classList.add('open'); if (id) openBrowse('All'); } };
+function gamesDialog() {                                  // every game with a small strip of what is in it
+  const box = h('div', { class: 'games9' }), q = h('input', { type: 'search', placeholder: 'Find a game, or a thing such as tractor', 'aria-label': 'Find a game or a thing' }), C = 6; let names = null;
+  const draw = function () {
+    const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); box.textContent = ''; let n = 0;
+    GLIBS.forEach((g, i) => { const t = g[1].toLowerCase(), by = w.length && !w.every(x => t.indexOf(x) >= 0), hit = by && names ? names[g[0]].split('|').filter(k => w.every(x => k.toLowerCase().indexOf(x) >= 0)) : []; if (by && !hit.length) return; n++;
+      const pic = h('i', { style: 'background-image:url(packs/covers.webp);background-size:' + C * 100 + '% auto;background-position:' + (i % C) * (100 / (C - 1)) + '% ' + (GLIBS.length > C ? Math.floor(i / C) * (100 / (Math.ceil(GLIBS.length / C) - 1)) : 0) + '%' });
+      box.appendChild(h('button', { type: 'button', class: libGame === g[0] ? 'on' : '', onclick: () => { closeDialog(); toGame(g[0]); } }, pic, h('b', { text: g[1] }), h('small', { text: hit.length ? hit.length + ' found: ' + hit.slice(0, 3).join(', ') : g[2] + ' pieces' }))); });
+    if (!n) box.appendChild(h('p', { class: 'note', text: 'Nothing like that in your games.' }));
+  };
+  q.addEventListener('input', function () { if (!names) gameNames().then(j => { names = j; draw(); }, () => {}); draw(); }); draw();
+  dialog('Your games', [h('p', { text: GLIBS.length + ' games, each with its own library of ' + GLIBS.reduce((a, g) => a + g[2], 0).toLocaleString('en-US') + ' pieces in all. Everything works in 2D and nearly everything in 3D.' }), q, box], [['Main library', () => toGame('')], ['Close']]); setTimeout(() => q.focus(), 30);
+}
+let names9 = null; const gameNames = () => names9 || (names9 = fetch('packs/names.json').then(r => { if (!r.ok) throw new Error('no names'); return r.json(); }).catch(e => { names9 = null; throw e; }));
+const fromGames = () => ['Pieces from your games…', gamesDialog, String(GLIBS.length)];
 /* the step for it in every guided demo */
 const toysIn = s => s.objects.some(o => o.a && (project.assets[o.a.slice(4)] || {}).toy);
 function gameSteps2(hero) {
-  const L = [{ t: 'Characters from your games', say: 'The list at the top of the Library switches it to one of your games. Each game keeps to its own library. Pick Seamrippers: ' + GLIBS[0][2] + ' riders, all sewn and ready to move.', enter: function () { setGame(''); open9('lib'); }, at: () => el9('#libGame'), done: () => libGame === 'seam', auto: () => { setGame('seam'); }, after: hero ? null : () => setGame('') }];
+  const L = [{ t: 'Characters from your games', say: 'The list at the top of the Library switches it to one of your games. Each game keeps to its own library. Pick Seamrippers: ' + GLIBS.find(g => g[0] === 'seam')[2] + ' riders, all sewn and ready to move.', enter: function () { setGame(''); open9('lib'); }, at: () => el9('#libGame'), done: () => libGame === 'seam', auto: () => { setGame('seam'); }, after: hero ? null : () => setGame('') }];
   if (hero) L.push({ t: 'Make one of them the hero', say: 'With "Hero" picked, press any rider. It takes over from the hero that is there and keeps its moves. "Enemy" and "Friend" put a new one on the stage.', enter: function () { libAs = 'player'; $('libSearch').value = ''; libCat = 'All'; drawGameBar(); renderLibrary(); }, at: () => el9('#libGrid .tile[data-a="toy:seam/biscuit"]') || el9('#libGrid'), done: () => toysIn(S()), auto: () => { loadPack('seam').then(() => armToy('toy:seam/biscuit')); }, after: () => setGame('') }, { t: 'Things from your games', say: 'Some games bring their things too. Pick Hollow Woods at the top, press its crate, then click the stage near the hero. A thing keeps its job: a crate can be pushed, a lever switches, a lantern is a checkpoint.', enter: function () { setGame('hollow'); open9('lib'); $('libSearch').value = 'crate'; libCat = 'All'; renderLibrary(); }, at: () => (armed && armed.indexOf('img:hollow') === 0 ? el9('#stage') : el9('#libGrid .tile[data-a="toy:hollow/r_crate"]')) || el9('#libGrid'), done: () => S().objects.some(o => (project.assets[(o.a || '').slice(4)] || { toy: '' }).toy === 'hollow/r_crate'), auto: function () { loadPack('hollow').then(function () { return toy2(TOY.get('toy:hollow/r_crate')); }).then(function (a) { const p = S().objects.find(o => o.role === 'player'), d = TOY.get('toy:hollow/r_crate'), o = G.makeObject(a, p.x + 260, p.y + p.h / 2 - d.h / 2); o.a = a; o.color = o.color2 = '#ffffff'; o.w = d.w; o.h = d.h; o.role = 'crate'; S().objects.push(o); sel = new Set([o.id]); commit(); refreshAll(); }); }, after: function () { $('libSearch').value = ''; setGame(''); setTool('select'); } });
   return L;
 }

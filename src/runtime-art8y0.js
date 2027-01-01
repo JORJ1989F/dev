@@ -261,9 +261,9 @@ const ARTSTYLE = {};
     shadow(c, L, e) {
       const B = e.o.color2, S = blend(e.o.color, '#08070f', 0.72); thin(c, 0.2, () => behind(c, L, B, 11)); behind(c, L, B, 4.2); const g = c.createLinearGradient(0, -e.H / 2, 0, e.H / 2); g.addColorStop(0, blend(e.o.color, '#08070f', 0.5)); g.addColorStop(1, '#07060c');
       for (const q of L) {
-        if (q.k === 'eye') { const b = blinkAt(e.t) ? 0.15 : 1, p = 1 + sin(e.t * 3) * 0.1; thin(c, 0.3, () => { el(c, q.x, q.y, q.r * 2.1 * p, q.r * 2.1 * p * b); fill(c, B); }); el(c, q.x, q.y, q.r * 0.95, q.r * 1.1 * b); fill(c, hex(B, 0.55)); continue; }
+        if (q.pu) { el(c, q.x, q.y, q.r, q.r); fill(c, '#08070f'); continue; } if (q.k === 'eye') { const b = blinkAt(e.t) ? 0.15 : 1, p = 1 + sin(e.t * 3) * 0.1; thin(c, 0.3, () => { el(c, q.x, q.y, q.r * 2.1 * p, q.r * 2.1 * p * b); fill(c, B); }); el(c, q.x, q.y, q.r * 0.95, q.r * 1.1 * b); fill(c, hex(B, 0.55)); continue; }
         if (q.k === 'd') { trail(c, q.m); thin(c, 0.85, () => pen2(c, B, q.lw)); continue; }
-        if (q.glow) { const b = box(q); thin(c, 0.3, () => { el(c, b.cx, b.cy, b.w * 0.95, b.h * 0.85); fill(c, B); }); path(c, q); fill(c, hex(B, 0.35)); continue; } path(c, q); fill(c, g); thin(c, 0.3, () => pen2(c, blend(S, B, 0.45), 1));
+        if (q.glow || q.ev) { const b = box(q); thin(c, 0.3, () => { el(c, b.cx, b.cy, b.w * 0.95, b.h * 0.85); fill(c, B); }); path(c, q); fill(c, hex(B, 0.35)); continue; } path(c, q); fill(c, g); thin(c, 0.3, () => pen2(c, blend(S, B, 0.45), 1));
       }
     }
   };
@@ -278,6 +278,7 @@ const ARTSTYLE = {};
   /* put a set of heroes in the library: style id: [name of the style, [[name, colour, second colour, how to draw it, width, height]]] */
   ARTSTYLE.join = function (set) { for (const k in set) for (const a of set[k][1]) { const id = 'hero-' + k + '-' + a[0].toLowerCase().replace(/[^a-z]+/g, ''), w = a[4] || 92, h = a[5] || 124; ART[id] = ARTSTYLE.make(k, a[3], w, h); add(id, a[0], 'Heroes', w, h, 'player', a[1], a[2], { sit: 1, style: set[k][0] }); } };
   ARTSTYLE.DO = DO; ARTSTYLE.STEPS = STEPS;
+  ARTSTYLE.pen = pen;
   ARTSTYLE.inks = INKS;
   ARTSTYLE.kit = { hex: hex, blend: blend, lum: lum, jit: jit, blinkAt: blinkAt, path: path, trail: trail, pen2: pen2, fill: fill, thin: thin, inside: inside, box: box, fewer: fewer, grow: grow, solid: solid, behind: behind, dotEye: dotEye, cells: cells, DARK: DARK };
 }
