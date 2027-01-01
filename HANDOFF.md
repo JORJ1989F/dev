@@ -46,6 +46,17 @@ add('sc-mything', 'My thing', 'Scenery', 240, 300, 'none', '#57c27a', '#8a5f3c',
 
 Pictures instead of code: put PNG or WebP files with see-through backgrounds in `incoming/<set>/` with a `list.json` of `[{ "file": "fox.png", "name": "Fox", "group": "Enemies" }]`. They are added to the Library from there.
 
+## Game libraries (`packs/`)
+
+One folder per game. Small games have one file, `all.bin`. Bigger ones have `index.json`, `thumbs.webp` and `toys-1.bin`, `toys-2.bin` and so on. After adding or changing a folder run:
+
+```sh
+python3 tools/packindex.py     # makes the list the Library shows (packs/index.json, covers, names)
+python3 test/packs.py <game>   # draws every piece of a game and says which are broken, if test/ is there
+```
+
+`tools/packsmall.py` makes the pictures of a folder smaller (`-q 45` gives smaller files, lower quality).
+
 ## Releasing
 
 1. Raise the number in `src/version.txt`.

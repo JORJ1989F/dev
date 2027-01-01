@@ -81,7 +81,7 @@ const SHELL3 = {
   levels: () => project.scenes.map(s => ({ name: s.name, d3: is3d(s) })), at: () => sceneIx, rename: v => { S().name = v || 'Level'; commit(); }, move: d => { moveLevel(d); ed3.drawLeft(); }, drop: () => deleteLevel(),
   colours: set => { const d = moreColours(set); d.classList.add('pal500'); return d; }, tunes: tunes3, noises: noises3, pieces: pieces3, games: games3, pieceCount: () => G.CATALOG.length.toLocaleString('en-US'),
   add: copy => { tab3 = 'levels'; if (copy) return copyLevel(); add3(); }, add2: () => add2(), addFrom: p => { tab3 = 'levels'; return put3(levelsOf3(p), p); }, gallery: () => newGameDialog(),
-  extra: (el, btn, note, H) => [H('The whole game'), el('div', { class: 'btns' }, btn('Name, hearts and colour', gameDialog), btn('Start a new game', () => newGameDialog()))]
+  extra: (el, btn, note, H) => [H('The whole game'), el('div', { class: 'btns' }, btn('Name, hearts and color', gameDialog), btn('Start a new game', () => newGameDialog()))]
 };
 let spawn3 = null;
 function add3() { engine3().then(function () { const p = GDS3.STARTERS.find(x => x.id === 'blank').make(), hero = ed3.P && cur3 && ed3.P.objects.find(o => (o.b || []).some(q => q.t === 'player')); if (hero) p.objects = [Object.assign(copyOf(hero), { p: [0, GDS3.ASSETS[hero.asset].rig === 'fly' ? 12 : 0, 0], r: [0, 0, 0] })]; const l = levelsOf3(p); l[0].name = 'Level ' + (project.scenes.length + 1); if (put3(l, p)) toast('A 3D level, ready to build on'); }, function (e) { toast(e.message, 6000); }); }
@@ -90,7 +90,7 @@ function gameDialog() {
   dialog('The whole game', [kv(
     field('gd-name', 'Title', h('input', { id: 'gd-name', type: 'text', value: project.name, maxlength: 80, onchange: function () { project.name = this.value.trim() || 'Untitled game'; $('projName').value = project.name; if (cur3) { ed3.P.name = ed3.P.game.title = project.name; } commit(); } })),
     field('gd-lives', 'Hearts', numIn('gd-lives', project.lives, function (v) { project.lives = Math.round(v); commit(); }, { min: 1, max: 9 })),
-    field('gd-accent', 'Menu colour', h('input', { id: 'gd-accent', type: 'color', value: project.accent, onchange: function () { project.accent = this.value; commit(); } })),
+    field('gd-accent', 'Menu color', h('input', { id: 'gd-accent', type: 'color', value: project.accent, onchange: function () { project.accent = this.value; commit(); } })),
     field('gd-credits', 'Credits line', h('input', { id: 'gd-credits', type: 'text', value: project.credits, maxlength: 160, onchange: function () { project.credits = this.value; commit(); } }))),
     h('p', { class: 'note', text: 'Hearts, score and time carry through every level, 2D and 3D. A 3D hero with more health than hearts keeps the same share of it.' })], [['Done']]);
 }

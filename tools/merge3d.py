@@ -310,6 +310,8 @@ gsub('main.gd', 'func set_hour(h: float) -> void:\n', '''func set_hour(h: float)
 \t\t$Sun.light_color = Color(q[14], q[15], q[16])
 \t\t$Sun.light_energy = q[17]
 \t\tair.ambient_light_energy = q[18]
+\t\tair.ambient_light_color = Color(0.36, 0.46, 0.8)              # moonlight, so a night can still be played
+\t\tair.ambient_light_sky_contribution = 1.0 - 0.72 * clampf(1.0 - (q[17] - 0.18) * 6.0, 0.0, 1.0)
 \t\tair.fog_light_color = Color(q[19], q[20], q[21])
 \t\tair.fog_density = q[22]
 \t\treturn
@@ -317,6 +319,7 @@ gsub('main.gd', 'func set_hour(h: float) -> void:\n', '''func set_hour(h: float)
 gsub('acts.gd', '\tif day_seconds > 0.0:\n\t\tGame.hour = fmod(Game.hour + dt * 24.0 / day_seconds, 24.0)\n', '\tvar turn: float = day_seconds if day_seconds > 0.0 else Game.main.day_length\n\tif turn > 0.0:\n\t\tGame.hour = fmod(Game.hour + dt * 24.0 / turn, 24.0)\n')
 sub('godot.js', "hour: n4(w.hour),", "hour: n4(w.hour), day_length: w.dayLength > 0 ? n4(w.dayLength) : undefined, day_table: DAY.length ? '[' + DAY.map(q => '[' + q.join(', ') + ']').join(', ') + ']' : undefined,")
 sub('godot.js', "  node('Main', 'Node3D', null,", "  const DAY = []; if (w.dayLength > 0 || p.rules.some(r => r.a === 'hour' || r.a === 'dayrun')) { const S0 = world.sky, pm0 = S0.pm, rt0 = S0.rt, mk = () => ({ texture: rt0.texture, dispose() {} }); S0.pm = { fromScene: mk }; S0.rt = mk(); try { for (let h = 0; h < 24; h += .5) { S0.set({ ...w, hour: h }); const sr = c => c.clone().convertLinearToSRGB().toArray(); DAY.push([...S0.u.uTop.value.toArray(), ...S0.u.uHor.value.toArray(), ...S0.u.uSunC.value.toArray(), ...S0.dir.toArray(), S0.u.uStar.value, S0.u.uDisc.value, ...sr(S0.sun.color), S0.sun.intensity / Math.PI * 1.05, world.scene.environmentIntensity * 1.1, ...sr(S0.fog), world.scene.fog.density * .55].map(v => +(+v).toFixed(4))); } } finally { S0.pm = pm0; S0.rt = rt0; S0.set(w); } }\n  node('Main', 'Node3D', null,")
+sub('godot.js', "ambient_light_source: 3, ambient_light_energy:", "ambient_light_source: 3, ambient_light_color: 'Color(0.36, 0.46, 0.8, 1)', ambient_light_sky_contribution: n4(1 - .72 * Math.max(0, Math.min(1, 1 - (S.sun.intensity / Math.PI * 1.05 - .18) * 6))), ambient_light_energy:")
 sub('godot.js', "The day and night cycle runs in the web version only. In Godot the light stays as it was in the studio.", "A level with a day and night cycle keeps it here: main.gd moves the sky, the sun and the air.")
 for f in sorted((pathlib.Path(__file__).parent / 'gd3').glob('*.gd')): gd['scripts/' + f.name] = f.read_text()
 files['godot-files.js'] = '/* The scripts and shaders that go into every Godot export. Produced by Jack Orville Rose Jr. */\nwindow.GDS3.GODOT = {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in gd.items()) + '\n};\n'

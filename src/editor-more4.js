@@ -62,10 +62,10 @@ const LOCKS = [['any', 'Any key'], ['A', 'Red'], ['B', 'Blue'], ['C', 'Green'], 
 SURF.push(['boostR', 'Speed strip to the right'], ['boostL', 'Speed strip to the left'], ['hot', 'Hot: burns if you stand still']);
 FIELDS.field = [{ k: 'kind', l: 'Inside it', t: 'sel', rer: 1, o: [['lowgrav', 'Low gravity'], ['heavy', 'Heavy gravity'], ['antigrav', 'Things float up'], ['slow', 'Slow'], ['fast', 'Fast'], ['sand', 'Quicksand'], ['nojump', 'No jumping'], ['silence', 'No shooting'], ['heal', 'Heals over time'], ['poison', 'Hurts over time'], ['current', 'A current pushes'], ['zoom', 'The camera zooms']] },
   { k: 'zoom', l: 'Zoom', min: 0.5, max: 2, step: 0.1, u: '×', when: P => P.kind === 'zoom' }];
-FIELDS.chest = [{ k: 'coins', l: 'Coins inside', min: 0, max: 99, u: '× 10 points' }, { k: 'gives', l: 'Also holds', t: 'sel', o: GIVES }, { k: 'locked', l: 'Locked: needs a key', t: 'check', rer: 1 }, { k: 'lock', l: 'Key colour', t: 'sel', o: LOCKS, when: P => !!P.locked }];
+FIELDS.chest = [{ k: 'coins', l: 'Coins inside', min: 0, max: 99, u: '× 10 points' }, { k: 'gives', l: 'Also holds', t: 'sel', o: GIVES }, { k: 'locked', l: 'Locked: needs a key', t: 'check', rer: 1 }, { k: 'lock', l: 'Key color', t: 'sel', o: LOCKS, when: P => !!P.locked }];
 FIELDS.shop = [{ k: 'cost', l: 'Price', min: 0, max: 100000, step: 10, u: 'points' }, { k: 'gives', l: 'Sells', t: 'sel', o: GIVES.slice(1) }];
 FIELDS.cannon = [{ k: 'power', l: 'Power', min: 0.5, max: 6, step: 0.1 }, { k: 'delay', l: 'Fires after', min: 0.1, max: 5, step: 0.1, u: 's, or press jump' }];
-FIELDS.key = [{ k: 'lock', l: 'Colour', t: 'sel', o: LOCKS }];
+FIELDS.key = [{ k: 'lock', l: 'Color', t: 'sel', o: LOCKS }];
 FIELDS.door = [{ k: 'lock', l: 'Opens for', t: 'sel', o: LOCKS }];
 FIELDS.crate = [{ k: 'tnt', l: 'TNT: blows up when shot or bombed', t: 'check' }, { k: 'slide', l: 'Slides on after one push', t: 'check' }];
 FIELDS.checkpoint = [{ k: 'heal', l: 'Also refills hearts', t: 'check' }];

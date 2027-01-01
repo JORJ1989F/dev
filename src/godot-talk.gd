@@ -39,6 +39,20 @@ func _ready() -> void:
 	words.position = Vector2(540, 140)
 	words.size = Vector2(2400, 260)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var look = game.data.get("talkbox")
+	if look is Dictionary:                               # the box in the style of the game
+		back.color = Color(0, 0, 0, 0)
+		bar.visible = false
+		var pic := TextureRect.new()
+		pic.texture = load("res://" + str(look.f))
+		pic.position = Vector2(-float(look.m), -float(look.m))
+		pic.show_behind_parent = true
+		back.add_child(pic)
+		name_tag.add_theme_color_override("font_color", Color(str(look.ink)))
+		words.add_theme_color_override("font_color", Color(str(look.ink)))
+		if str(look.get("font", "")) != "":
+			words.add_theme_font_override("font", load("res://" + str(look.font)))
+			name_tag.add_theme_font_override("font", load("res://" + str(look.font)))
 	words.add_theme_font_size_override("font_size", int(68 * float(game.data.get("hud", {}).get("text", 1))))
 	back.add_child(words)
 	answers.position = Vector2(540, 440)

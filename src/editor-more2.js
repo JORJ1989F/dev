@@ -32,7 +32,7 @@ Object.assign(THEMES, {
   ruins: { name: 'Sand ruins', ground: 't-sandbrick', bg: 'canyon', music: 'march', step: 't-stoneslab', foes: ['en-scorpion', 'en-cactus', 'en-crow'], deco: ['sc-pyramid', 'sc-column', 'sc-statue', 'sc-temple', 'sc-pricklypear', 'sc-barrelcactus'], weather: 'dust', coin: 'it-topaz', gem: 'it-chalice' },
   alien: { name: 'Alien garden', ground: 't-alien', bg: 'moon', music: 'stars', step: 't-saucerpad', foes: ['en-eye', 'en-ufo', 'en-moth'], deco: ['sc-alienplant', 'sc-parkedufo', 'sc-orb', 'sc-crystaltree', 'sc-hologram'], weather: 'fireflies', coin: 'it-atom', gem: 'it-moon' }
 });
-/* Looks for levels seen from above: wall tile, flat floor colours, things to collect, a foe. */
+/* Looks for levels seen from above: wall tile, flat floor colors, things to collect, a foe. */
 const TDT = {
   lab: { name: 'Lab', wall: 't-tech', alt: 't-steel', bg: 'lab', music: 'drift', gem: 'it-gem', foe: 'en-drone', ghost: 'en-wisp' },
   dungeon: { name: 'Dungeon', wall: 't-darkbrick', alt: 't-bones', bg: 'plain', top: '#1d1a24', bot: '#2c2535', music: 'spooky', gem: 'it-ruby', foe: 'en-bat', ghost: 'en-skull' },

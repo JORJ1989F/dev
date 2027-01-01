@@ -50,8 +50,11 @@ const wantFont = id => loadFont(fontName(id), FONTS[id] ? id : 'clean');
 function gameFont(id) {                                 // the font of the whole game
   const a = [loadFont(FONT_BASE, 'clean')]; if (id && id !== 'clean' && FONTS[id]) a.push(loadFont('GDS Game', id)); else if (fontOn['GDS Game']) { fontOn['GDS Game'].F.forEach(f => document.fonts.delete(f)); delete fontOn['GDS Game']; } return Promise.all(a);
 }
+function bubsIn(p) {                                    // the box styles a game uses
+  const h = (p && p.hud) || {}, s = new Set([h.bub, h.talkbox, h.signbox]); for (const q of (p && p.scenes) || []) for (const o of q.objects || []) if (o.p && o.p.bub) s.add(o.p.bub); for (const k in (p && p.screens) || {}) { const q = p.screens[k]; if (q && q.btn) s.add(q.btn); } return [...s].filter(k => BUBS[k]);
+}
 function fontsOf(p) {                                   // the font files a game needs
-  const ids = new Set(['clean']), h = (p && p.hud) || {}; if (FONTS[h.font]) ids.add(h.font); for (const k of Object.keys((p && p.boxFonts) || {})) if (FONTS[k]) ids.add(k);
+  const ids = new Set(['clean']), h = (p && p.hud) || {}; if (FONTS[h.font]) ids.add(h.font); for (const k of bubsIn(p)) ids.add(bubOf(k)[8]); for (const k in (p && p.screens) || {}) if (FONTS[p.screens[k].hfont]) ids.add(p.screens[k].hfont);
   const out = []; ids.forEach(id => { const q = FONTS[id][1]; if (typeof q === 'string') out.push(q); else out.push(...Object.keys(q).filter(w => w !== '500').map(w => q[w])); }); return out;
 }
 function fontScript(p) {                                // what goes into an exported page

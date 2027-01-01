@@ -543,7 +543,7 @@ function hint() {
   $('hint').textContent = in3d() && !game ? 'Drag to look around, right-drag to slide, scroll to zoom. Click an object to select it, or pick a model to place it.' : game ? 'Playing. Esc pauses. Press Stop to go back to editing.'
     : tool === 'draw' ? 'Click to place ' + d.name + (d.tile ? '. Drag to stretch it over the grid.' : '. Drag to lay out a row.') + ' Esc when done.'
     : tool === 'erase' ? 'Click or drag over pieces to erase them.'
-    : tool === 'paint' ? 'Click or drag over pieces to give them the paint colours. Press I over a piece to pick its colours up.'
+    : tool === 'paint' ? 'Click or drag over pieces to give them the paint colors. Press I over a piece to pick its colors up.'
     : tool === 'pan' ? 'Drag to move the view. Scroll to zoom.'
     : n === 1 ? 'Drag to move. Pull a side or a corner to resize, the dot to turn.' + (list1 && SHAPED(list1) ? ' Corners keep the proportions, hold Shift to stretch.' : ' Hold Shift on a corner to keep the proportions.')
     : n > 1 ? n + ' pieces selected. Drag to move them together.'
@@ -658,8 +658,8 @@ function refreshLevels() {
     ...zoomRows(s),
     field('lv-view', 'View', selIn('lv-view', s.gravity === false ? 'top' : 'side', [['side', 'Side view (jump)'], ['top', 'Top-down (fly)']], function (v) { set('gravity', v !== 'top'); })),
     field('lv-bg', 'Backdrop', selIn('lv-bg', s.bg, G.BACKDROPS.map(b => [b.id, b.name]), function (v) { set('bg', v); })),
-    s.bg === 'plain' ? field('lv-top', 'Top colour', h('input', { id: 'lv-top', type: 'color', value: s.bgTop, onchange: function () { set('bgTop', this.value); } })) : [],
-    s.bg === 'plain' ? field('lv-bot', 'Low colour', h('input', { id: 'lv-bot', type: 'color', value: s.bgBottom, onchange: function () { set('bgBottom', this.value); } })) : [],
+    s.bg === 'plain' ? field('lv-top', 'Top color', h('input', { id: 'lv-top', type: 'color', value: s.bgTop, onchange: function () { set('bgTop', this.value); } })) : [],
+    s.bg === 'plain' ? field('lv-bot', 'Low color', h('input', { id: 'lv-bot', type: 'color', value: s.bgBottom, onchange: function () { set('bgBottom', this.value); } })) : [],
     field('lv-music', 'Music', refSel('lv-music', s.music, 'song', function (v) { set('music', v); })),
     field('lv-amb', 'Ambience', refSel('lv-amb', s.amb || 'none', 'amb', function (v) { set('amb', v); })),
     [h('span'), h('button', { class: 'wide', type: 'button', text: 'More sound settings', onclick: function () { showTab('sound'); } })],
@@ -729,7 +729,7 @@ function renderInspector() {
       h('p', { class: 'note', text: 'Numbers are stage pixels. A full screen is 3840 wide and 2160 tall.' })));
   }
   const look = sec('Look', kv(
-    d.img ? [] : field('f-c1', 'Colour', h('input', { id: 'f-c1', type: 'color', value: o.color, onchange: function () { const v = this.value; apply(function (q) { q.color = v; }); } })),
+    d.img ? [] : field('f-c1', 'Color', h('input', { id: 'f-c1', type: 'color', value: o.color, onchange: function () { const v = this.value; apply(function (q) { q.color = v; }); } })),
     d.img ? [] : field('f-c2', 'Detail', h('input', { id: 'f-c2', type: 'color', value: o.color2, onchange: function () { const v = this.value; apply(function (q) { q.color2 = v; }); } })),
     field('f-op', 'See-through', h('input', { id: 'f-op', type: 'range', min: 0.05, max: 1, step: 0.05, value: String(o.op == null ? 1 : o.op), onchange: function () { const v = parseFloat(this.value); apply(function (q) { q.op = v; }); } })),
     o.role === 'none' ? field('f-depth', 'Depth', selIn('f-depth', String(o.depth == null ? 1 : o.depth), [['0.5', 'Far background: drifts slowly'], ['0.8', 'Background'], ['1', 'With the level'], ['1.25', 'Foreground: passes in front']], function (v) { apply(function (q) { if (+v === 1) delete q.depth; else q.depth = +v; }); })) : []));
@@ -773,7 +773,7 @@ function renderGameInspector(box) {
   box.appendChild(sec('Game', kv(
     field('g-name', 'Title', h('input', { id: 'g-name', type: 'text', value: project.name, maxlength: 80, onchange: function () { set('name', this.value.trim() || 'Untitled game'); $('projName').value = project.name; } })),
     field('g-lives', 'Hearts', numIn('g-lives', project.lives, function (v) { set('lives', Math.round(v)); }, { min: 1, max: 9 })),
-    field('g-accent', 'Menu colour', h('input', { id: 'g-accent', type: 'color', value: project.accent, onchange: function () { set('accent', this.value); } })),
+    field('g-accent', 'Menu color', h('input', { id: 'g-accent', type: 'color', value: project.accent, onchange: function () { set('accent', this.value); } })),
     field('g-credits', 'Credits line', h('input', { id: 'g-credits', type: 'text', value: project.credits, maxlength: 160, onchange: function () { set('credits', this.value); } })))));
   box.appendChild(levelCheckSection(s));
   box.appendChild(sec('Tools', h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Generate a level', onclick: generatorDialog }), h('button', { class: 'wide', type: 'button', text: 'Shortcuts', onclick: shortcutsDialog }))));

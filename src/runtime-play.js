@@ -655,6 +655,22 @@ function createGame(host, projectIn, opts) {
   }
   function rest(e, dt) { e.px = e.x; e.py = e.y; if (side && !FLYERS.test(e.p.move || '')) { e.vy = Math.min(FEEL.maxFall, e.vy + 5600 * gmul * dt); moveY(e, e.vy * dt, false, false); } }
   const FLYERS = /fly|swoop|chase|dive|circle|sine|rise|rain|updown|blink|shy|bounce|bomber|stalk|slam|pop|ambush|crawl/;
+  /* words over a piece when the hero comes near. A speech spot lets somebody else say them: the hero, the nearest enemy, the nearest person or one piece by name. */
+  function sayTo(e) {
+    const who = e.p.says ? e.p.who || 'here' : 'here'; if (!e.p.spot || who === 'here') return e; if (who === 'hero') return player;
+    let best = null, far = 1e9; for (const q of ents) { if (!q.alive || q === e || q === player) continue; const fit = who === 'foe' ? q.role === 'enemy' && !(q.dying > 0) : who === 'person' ? q.role === 'sign' : q.o.id === who; if (!fit) continue; const d = Math.abs(q.x - e.x) + Math.abs(q.y - e.y); if (d < far) { far = d; best = q; } }
+    return best || e;
+  }
+  function sayLine(e) { const L = String(e.p.says).split('\n\n'), line = String(L[e.sayI]), w = sayTo(e); w.saying = line; w.sayB = e.p.bub || ''; w.sayT = clamp(1.3 + line.split('').length * 0.055, 1.6, 9) * clamp(+e.p.sayTime || 1, 0.3, 4); w.sayA = 0; e.sayC = w.sayT + 0.12; sfx('say'); }
+  function sayStep(dt) {
+    for (const e of ents) {
+      if (e.sayT > 0) { e.sayT -= dt; e.sayA += dt; }
+      if (!e.p.says || !e.alive || e.gone > 0 || e.dying > 0) continue;
+      if (e.sayOn) { e.sayC -= dt; if (e.sayC <= 0) { e.sayI += 1; if (e.sayI >= String(e.p.says).split('\n\n').length) { e.sayOn = false; e.sayDone = true; } else sayLine(e); } }
+      const r = (+e.p.sayNear || 4) * TILE, near9 = e.p.spot ? Math.abs(player.x - e.x) < e.w / 2 + player.hw && Math.abs(player.y - e.y) < e.h / 2 + player.hh : Math.abs(player.x - e.x) < r && Math.abs(player.y - e.y) < r * 0.8;
+      if (near9 && !e.sayIn && !e.sayOn && !(e.sayDone && e.p.sayOnce) && !ending) { e.sayOn = true; e.sayI = 0; sayLine(e); } e.sayIn = near9;
+    }
+  }
   /* a boss in phases: each starts at a share of its health and can change how it moves, shoots and calls for help. A pattern goes through several moves in turn. */
   function newMove(e, m) { if (!m || m === e.p.move) return; e.p.move = m; e.bx = e.x; e.by = e.y; e.st = 0; e.tm = 0; e.wait = 0.4; e.vy = 0; e.s.spin = 0; e.s.sy = 1; }
   function bossPlan(e, dt) {
@@ -666,7 +682,6 @@ function createGame(host, projectIn, opts) {
       const call = e.p[q + 'Call']; if (call && call !== 'none') for (const d of [-1, 1]) { const k = makeEnt(makeObject(call, e.x + d * (e.hw + 150), e.y - 60)); k.kid = true; k.dir = d; spawnQ.push(k); }
       if (e.p[q + 'Say']) { e.saying = String(e.p[q + 'Say']); e.sayT = 3.2; } sfx('bossin'); if (settings.shake) shake = 0.4; burst(e.x, e.y, '#ffb13b', 24, 900);
     }
-    if (e.sayT > 0) e.sayT -= dt;
     if (e.p.pat) { const L = String(e.p.pat).split(','); e.patT += dt; if (e.patT >= Math.max(0.5, +e.p.patSecs || 4)) { e.patT = 0; e.patI = (e.patI + 1) % L.length; newMove(e, L[e.patI]); } else if (e.patI === 0 && e.patT <= dt) newMove(e, L[0]); }
   }
   const sameRoom = e => side || !RU.tall || (Math.floor(e.x / vw) === Math.floor(player.x / vw) && Math.floor(e.y / vh) === Math.floor(player.y / vh));   // an adventure is split into screens, and nothing follows from one into the next
@@ -1160,6 +1175,7 @@ function createGame(host, projectIn, opts) {
     }
     if (!ending) { touches(dt, false); if (mates.length && mateMode === 'two') { const was = player; for (const q of mates) { if (ending) break; player = q; touches(dt, true); } player = was; } }
     if (!ending && !player.gone) rulesStep(dt);
+    sayStep(dt);
     stepShots(dt);
     if (spawnQ.length) { for (const e of spawnQ) ents.push(e); spawnQ = []; index(); }
     for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
@@ -1186,12 +1202,18 @@ function createGame(host, projectIn, opts) {
     const q = talkSet(e); if (!q || talkNow) return; talkNow = { e: e, lines: q.lines, i: 0, t: 0, did: -1 }; held.clear(); touch.jump = false; player.vx = 0; if (!e.told) tally(e); sfx('talk'); showLine();
   }
   function endTalk() { const e = talkNow && talkNow.e; talkNow = null; talkBox.hidden = true; if (e) { e.told = true; e.useWas = true; if (e.p.gift && e.p.gift !== 'none' && !e.gave) { e.gave = true; give(e.p.gift, e); } storyEvent('talk', e.o.id, 1); } held.clear(); last = 0; player.sincePress = 9; try { root.focus({ preventScroll: true }); } catch (x) {} }
+  let talkBg = null; function dressTalk() {            // the conversation box in the style of the game
+    const id = project.hud.talkbox, on = id && id !== 'plain' && BUBS[id]; talkBox.classList.toggle('st', !!on); if (!on) { if (talkBg) talkBg.hidden = true; return; }
+    if (!talkBg) { talkBg = document.createElement('canvas'); talkBg.className = 'bg'; talkBox.appendChild(talkBg); if (window.ResizeObserver) new ResizeObserver(() => { if (!talkBox.hidden) dressTalk(); }).observe(talkBox); }
+    talkBg.hidden = false; talkBox.style.setProperty('--tk', bubInk(id)); talkBox.style.setProperty('--tf', bubFont(id)); wantFont(bubOf(id)[8]); const w = talkBox.offsetWidth, h = talkBox.offsetHeight, d = Math.min(2, window.devicePixelRatio || 1); if (!w || talkBg.w9 === w + 'x' + h + id) return; talkBg.w9 = w + 'x' + h + id;
+    talkBg.width = (w + 60) * d; talkBg.height = (h + 60) * d; const c9 = talkBg.getContext('2d'); c9.scale(d, d); paintBub(c9, id, 34, 34, w - 8, h - 8, clamp(w / 1300, 0.35, 1), project.accent);
+  }
   function showLine() {
     const T = talkNow, l = T.lines[T.i]; if (!l) return endTalk(); T.t = 0; T.full = false; talkBox.hidden = false; const who = talkBox.querySelector('b'), cv2 = talkBox.querySelector('canvas'), say9 = talkBox.querySelector('.gds-say'); who.textContent = l.w; who.hidden = !l.w; say9.textContent = '';
     talkBox.style.setProperty('--ts', String(project.hud.text * ({ small: 0.85, normal: 1, large: 1.25, huge: 1.5 })[settings.size]));
     const x = cv2.getContext('2d'), me = /^(you|me|hero)$/i.test(l.w), a = l.a || (me ? player.o.a : T.e.o.a), src = a === T.e.o.a ? T.e.o : a === player.o.a ? player.o : makeObject(CAT_BY_ID[a] ? a : 'sh-rect', 0, 0, { a: a }); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 220, 220);
     const as = project.assets[String(a).slice(4)], w = as && as.dw ? as.dw : src.w, hh = as && as.dh ? as.dh : src.h, k = 190 / Math.max(w, hh); x.translate(110, 112); drawObject(x, Object.assign({}, src, { x: 0, y: 0, w: w * k, h: hh * k, rot: 0, flip: !me, glow: 0, op: 1 }), 0, null, project); talkBox.classList.toggle('me', me);
-    if (T.did !== T.i) { T.did = T.i; effectOf(l, T.e); } typeLine(0);
+    if (T.did !== T.i) { T.did = T.i; effectOf(l, T.e); } typeLine(0); dressTalk();
   }
   function typeLine(dt) {
     const T = talkNow, l = T.lines[T.i], p9 = talkBox.querySelector('p'), say9 = talkBox.querySelector('.gds-say'); T.t += dt; const n = Math.min(l.t.length, Math.floor(T.t * 55)); if (T.full) return; if (n >= l.t.length || !settings.effects) T.full = true; p9.textContent = T.full ? l.t : l.t.slice(0, n);
@@ -1486,8 +1508,18 @@ function createGame(host, projectIn, opts) {
     styleOf();
     if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
   }
+  const bubK = () => project.hud.text * ({ small: 0.85, normal: 1, large: 1.25, huge: 1.5 })[settings.size];
+  function sayBub(e, str, id, tail9) {                // words in one of the fifty styles, with a tail to the one who speaks
+    const K = bubK() * 1.3, B = bubSize(c, id, str, K, 24); if (!B.lines.length || !str) return; const how = tail9 ? 'above' : project.hud.says, lift = (tail9 ? 86 : 40) * K, ex = lerp(e.px, e.x, 1), bx = clamp(ex - B.w / 2 + (tail9 ? B.w * 0.12 : 0), camX + 34, Math.max(camX + 34, camX + vw - B.w - 34));
+    const hits2 = y => ents.some(q => q !== e && q.alive && (q === player || (q.role === 'enemy' && !(q.dying > 0))) && q.x + q.hw > bx - 20 && q.x - q.hw < bx + B.w + 20 && q.y + q.hh > y - 20 && q.y - q.hh < y + B.h + 20); let by = how === 'top' ? camY + 40 / zoom : how === 'bottom' ? camY + vh - B.h - 50 : e.y - e.h / 2 - B.h - lift, dir = 1;
+    if (tail9) { if (by < camY + 24) { by = e.y + e.h / 2 + lift; dir = -1; if (by + B.h > camY + vh - 20) { by = camY + 24; dir = 1; } } } else { if (by < camY + 20) by = camY + 20; if (how !== 'bottom' && hits2(by)) { const top2 = camY + 20, low2 = camY + vh - B.h - 30; if (!hits2(top2)) by = top2; else if (!hits2(low2)) by = low2; } }
+    const a = tail9 && settings.effects ? clamp((e.sayA || 0) / 0.16, 0.05, 1) : 1, pop = a < 1 ? 0.6 + 0.4 * a + Math.sin(a * Math.PI) * 0.12 : 1, tx = clamp(ex, bx + 60 * K, bx + B.w - 60 * K), ty = dir > 0 ? by + B.h : by;
+    c.save(); if (pop !== 1) { c.translate(tx, ty); c.scale(pop, pop); c.translate(-tx, -ty); c.globalAlpha = a; }
+    paintBub(c, id, bx, by, B.w, B.h, K, project.accent); if (tail9) paintTail(c, id, tx, ty, clamp(dir > 0 ? e.y - e.h / 2 - 14 - ty : ty - (e.y + e.h / 2) - 14, 20, 74 * K), dir, clamp(ex - tx - 14 * K, -40 * K, 40 * K), K, project.accent); paintWords(c, id, B, bx, by); c.restore();
+  }
   function sayBox(e, str, prompt) {                  // words by a piece, kept off the hero and off whoever is fighting
-    const K = project.hud.text * ({ small: 0.85, normal: 1, large: 1.25, huge: 1.5 })[settings.size], fs9 = 58 * K, lh = 74 * K, lines = wrap(str, 26); if (!lines.length) return; c.font = '600 ' + fs9 + 'px ' + FONT;
+    if (!prompt && project.hud.signbox !== 'plain') return sayBub(e, str, project.hud.signbox, false);
+    const K = bubK(), fs9 = 58 * K, lh = 74 * K, lines = wrap(str, 26); if (!lines.length) return; c.font = '600 ' + fs9 + 'px ' + FONT;
     let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width); const bw2 = w + 96, bh2 = lines.length * lh + 56, bx = clamp(e.x - bw2 / 2, camX + 30, Math.max(camX + 30, camX + vw - bw2 - 30)), how = project.hud.says;
     const hits2 = y => ents.some(q => q !== e && q.alive && (q === player || (q.role === 'enemy' && !(q.dying > 0))) && q.x + q.hw > bx - 20 && q.x - q.hw < bx + bw2 + 20 && q.y + q.hh > y - 20 && q.y - q.hh < y + bh2 + 20); let by = how === 'top' ? camY + 40 / zoom : how === 'bottom' ? camY + vh - bh2 - 50 : e.y - e.h / 2 - bh2 - 40;
     if (by < camY + 20) by = camY + 20; if (how !== 'bottom' && hits2(by)) { const top2 = camY + 20, low2 = camY + vh - bh2 - 30; if (!hits2(top2)) by = top2; else if (!hits2(low2)) by = low2; }
@@ -1495,7 +1527,7 @@ function createGame(host, projectIn, opts) {
   }
   function drawSigns() {                             // under a filter they go on the clear layer, so the words stay sharp
     for (const e of ents) {
-      if (!e.alive || e.gone > 0) continue; if (e.sayT > 0 && e.saying) { sayBox(e, e.saying); continue; } if (e.role !== 'sign' || !e.s.near || talkNow) continue;
+      if (!e.alive || e.gone > 0) continue; if (e.sayT > 0 && e.saying) { sayBub(e, e.saying, e.sayB || project.hud.bub, true); continue; } if (e.role !== 'sign' || !e.s.near || talkNow) continue;
       if (e.p.talk) { if (e.p.auto === 'press' || e.told) sayBox(e, (side ? 'Press up to talk' : 'X: talk'), true); } else sayBox(e, e.p.text || e.o.text || '');
     }
   }
@@ -1552,6 +1584,26 @@ function createGame(host, projectIn, opts) {
     lookOf(); labels();
   }
   /* ---------- keys the player picks, and sight ---------- */
+  for (const k of bubsIn(project)) wantFont(bubOf(k)[8]);
+  /* ---------- the look of the screens ---------- */
+  let ownNow = null, ownT = 0, ownSeen = -1;
+  function dressBtn(b, id, size) {
+    let cv9 = b.querySelector('canvas'); b.classList.toggle('bb', !!id); if (!id) { if (cv9) cv9.remove(); b.style.fontSize = ''; return; } b.classList.toggle('bn', bubOf(id)[9].indexOf('caps') < 0 && ['chunky', 'arcade', 'grand'].indexOf(bubOf(id)[8]) < 0); b.style.setProperty('--bk', bubInk(id)); b.style.setProperty('--bf', bubFont(id)); b.style.fontSize = size && size !== 1 ? 'max(14px,calc(var(--u)*' + (1.1 * size).toFixed(2) + '))' : '';
+    if (!cv9) { cv9 = document.createElement('canvas'); b.appendChild(cv9); } const w = b.offsetWidth, h9 = b.offsetHeight, d = Math.min(2, window.devicePixelRatio || 1); if (!w) return; cv9.width = (w + 40) * d; cv9.height = (h9 + 40) * d; const x = cv9.getContext('2d'); x.scale(d, d); paintBub(x, id, 23, 23, w - 6, h9 - 6, clamp(h9 / 130, 0.25, 0.8), project.accent);
+  }
+  function dressScreen(name) {
+    const L = project.screens || {}, sub = SIDE9.indexOf(name) >= 0, D = L[name], s = $('[data-screen="' + name + '"]'); if (!s) return; ownNow = null; const T = L.title, btn = sub ? (T && T.btn) || '' : D ? D.btn : '', size = D ? D.bsize : 1;
+    s.classList.toggle('own', !!D); for (const q of ['left', 'right', 'low']) s.classList.toggle('pl-' + q, !!D && D.place === q); let bg = s.querySelector('canvas.sbg'); const hd = s.querySelector('h1,h2');
+    if (D) {
+      for (const k of bubsIn(project).map(q => bubOf(q)[8]).concat(D.hfont || [])) wantFont(k); s.style.setProperty('--tc', D.tcol); s.style.background = D.bg === 'game' ? 'rgba(12,13,16,' + D.dim / 100 + ')' : '#000';
+      if (!bg) { bg = document.createElement('canvas'); bg.className = 'sbg'; bg.width = 1920; bg.height = 1080; s.insertBefore(bg, s.firstChild); } ownNow = { D: D, cv: bg }; ownT = 0; drawOwn(0);
+      if (hd) { if (hd.dataset.t0 == null) hd.dataset.t0 = hd.textContent; hd.textContent = D.head || (name === 'title' ? project.name : name === 'won' && hd.dataset.t ? hd.textContent : hd.dataset.t0); hd.style.cssText = headCss(D); const bars = s.querySelector('.gds-bars'); if (bars) bars.hidden = !D.bars; }
+      let tx = s.querySelector('.gds-own'); if (D.text && !tx) { tx = document.createElement('p'); tx.className = 'gds-own'; hd.after(tx); } if (tx) { tx.textContent = D.text; tx.hidden = !D.text; }
+      for (const b of s.querySelectorAll('.gds-btn[data-act]')) { const a = b.dataset.act; if (D.names[a]) b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.data = D.names[a] : b.prepend(D.names[a]); if (D.off.indexOf(a) >= 0) { b.hidden = true; b.dataset.off = '1'; } else if (b.dataset.off) { b.hidden = false; delete b.dataset.off; } }
+    } else if (bg) { bg.remove(); s.style.background = ''; if (hd) hd.style.cssText = ''; }
+    for (const b of s.querySelectorAll('.gds-btn')) dressBtn(b, btn, size); if (btn) document.fonts && document.fonts.ready.then(() => { if (screen === name) for (const b of s.querySelectorAll('.gds-btn')) dressBtn(b, btn, size); });
+  }
+  function drawOwn(dt) { if (!ownNow) return; ownT += dt; const c9 = ownNow.cv.getContext('2d'); c9.setTransform(1, 0, 0, 1, 0, 0); c9.clearRect(0, 0, 1920, 1080); c9.setTransform(1920 / VW, 0, 0, 1080 / VH, 0, 0); paintScreen(c9, ownNow.D, project, ownT, true); }
   const SIDE9 = ['settings', 'levels', 'achs', 'times', 'comfort', 'keys'], keyDown9 = new Map(); let keyWait = '';
   function wearSight() { root.style.filter = sightFilter(settings.sight); root.classList.toggle('gds-plain', !!settings.contrast); if (st3) st3.cv.style.filter = (st3.cv.style.filter || '').replace(/ ?contrast\(1\.3\) saturate\(1\.25\)/, '') + (settings.contrast ? ' contrast(1.3) saturate(1.25)' : ''); }
   function fillKeys() {
@@ -1571,7 +1623,7 @@ function createGame(host, projectIn, opts) {
   }
   function labels() {
     const onoff = v => v ? 'On' : 'Off';
-    const set = (k, v) => { const b = $('[data-set="' + k + '"]'); if (b) b.textContent = v; };
+    const set = (k, v) => { const b = $('[data-set="' + k + '"]'); if (b) { const c9 = b.querySelector('canvas'); b.textContent = v; if (c9) b.appendChild(c9); } };
     set('sound', 'Sound: ' + onoff(settings.sound)); set('music', 'Music: ' + onoff(settings.music));
     set('shake', 'Shake and rumble: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
     set('effects', 'Effects: ' + (settings.effects ? 'Full' : 'Simple')); set('difficulty', 'Hearts: ' + ({ relaxed: 'Never run out', normal: 'Normal', hard: 'One only' })[settings.difficulty]);
@@ -1635,6 +1687,7 @@ function createGame(host, projectIn, opts) {
     if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
     if (name === 'pause') setT('where', scene.name + ' · level ' + (sceneIx + 1) + ' of ' + project.scenes.length);
     if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); { const a9 = $('[data-act="achs"]'), n9 = project.achs.filter(a => progress.achs[a.id]).length; a9.hidden = !project.achs.length; a9.textContent = 'Achievements ' + n9 + ' of ' + project.achs.length; $('[data-act="times"]').hidden = !(project.best && opts.standalone && Object.keys(progress.best).length); } $('[data-act="two"]').hidden = !project.two; }
+    dressScreen(name);
   }
   function keysHelp() {
     const own9 = KEYACTS.filter(q => settings.keys[q[0]]).map(q => q[1] + ': ' + keyWord(settings.keys[q[0]])); if (own9.length) return 'Your keys: ' + own9.join(' · ') + ' · the rest as before';
@@ -1862,7 +1915,7 @@ function createGame(host, projectIn, opts) {
     if (destroyed) return;
     if (!opts.manual) raf = requestAnimationFrame(frame);
     let dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
-    pollPad(now);
+    pollPad(now); if (ownNow && screen) { ownT += dt; if (ownT - ownSeen > 0.045 || ownT < ownSeen) { ownSeen = ownT; drawOwn(0); } }
     if (is3) { frame3(dt); tGame += dt; }
     else if (state === 'play') {
       for (const q of toasts) q.t -= dt; while (toasts.length && toasts[0].t <= 0) toasts.shift();
@@ -1887,6 +1940,7 @@ function createGame(host, projectIn, opts) {
 
   for (const k of ['pointerdown', 'keydown']) root.addEventListener(k, function () { audio.wake(); }, true);
   const api = {
+    screen: function (name, scr) { if (scr) project.screens = normScreens(scr, project); if (name) { labels(); show(name); } },      // for the screen editor
     start: function () {
       resize();
       if (opts.standalone) { countReset(); loadLevel(0); iris = 0; show('title'); }
@@ -1904,7 +1958,7 @@ function createGame(host, projectIn, opts) {
     cheat: cheat,
     /* test hooks: used by the editor's own checks, harmless in a shipped game */
     debug: function (withEnts) {
-      if (withEnts) return { ents: ents.map(e => ({ role: e.role, a: e.o.a, id: e.o.id, x: e.x, y: e.y, hw: e.hw, hh: e.hh, hoy: e.hoy, alive: e.alive && !(e.dying > 0) && !e.open && !(e.gone > 0), moving: !!e.m || e.role === 'crate', open: !!e.open, on: !!e.on, off: !!e.s.off, timed: e.role === 'hazard' && +e.p.on > 0 && +e.p.off > 0, hp: e.hp, surface: e.p.surface, ch: e.p.channel, hidden: !!e.hid2, gone: e.gone > 0, opened: !!e.opened, ice: e.iceT > 0, nap: !!e.s.nap, ghosted: !!e.ghosted, w: e.w, spin: e.s.spin || 0, grounded: !!e.grounded, rage: !!e.s.rage, st: e.st || 0 })) };
+      if (withEnts) return { ents: ents.map(e => ({ say: e.sayT > 0 ? e.saying : '', role: e.role, a: e.o.a, id: e.o.id, x: e.x, y: e.y, hw: e.hw, hh: e.hh, hoy: e.hoy, alive: e.alive && !(e.dying > 0) && !e.open && !(e.gone > 0), moving: !!e.m || e.role === 'crate', open: !!e.open, on: !!e.on, off: !!e.s.off, timed: e.role === 'hazard' && +e.p.on > 0 && +e.p.off > 0, hp: e.hp, surface: e.p.surface, ch: e.p.channel, hidden: !!e.hid2, gone: e.gone > 0, opened: !!e.opened, ice: e.iceT > 0, nap: !!e.s.nap, ghosted: !!e.ghosted, w: e.w, spin: e.s.spin || 0, grounded: !!e.grounded, rage: !!e.s.rage, st: e.st || 0 })) };
       const p = player || {};
       return { talking: !!talkNow, count: Object.assign({}, count), mates: mates.length, state: state, screen: screen, level: sceneIx, score: score, lives: lives, coins: coinsGot, coinsTotal: coinsTotal, keys: keys, x: p.x || 0, y: p.y || 0, vx: p.vx || 0, vy: p.vy || 0, grounded: !!p.grounded, w: cv.width, h: cv.height, fps: fps, ending: ending, camX: camX, camY: camY,
         kit: kitOn() ? Object.assign({ sel: kitSel, more: moreHearts }, kit) : null, climb: !!p.climb, inWater: !!p.inWater, dashT: p.dashT || 0, sliding: !!p.sliding, shield: !!p.shield, starT: p.starT || 0, speedT: p.speedT || 0, timeLeft: timeLeft, chan: Object.keys(chanOn).join(''), shots: shots.length, shot: shots[0] ? { x: shots[0].x, y: shots[0].y, vx: shots[0].vx, vy: shots[0].vy } : null, facing: p.facing, jumpsLeft: jumpsLeft, ammo: ammo, armor: p.armorLeft, air: p.airJumps, buff: Object.assign({}, p.buff), riseY: riseY, kills: kills, hits: hits, lastPower: lastPower, time: tLevel, low: !!p.low, inv: p.inv, combo: combo, jumpTo: jumpTo, gmul: gmul, dark: isDark(), purse: purse, hang: !!p.hang, zip: !!p.zip, held: p.grabT > 0, size: p.sz || 1, aim: p.aimA, clouds: p.cloudsLeft, flood: floodE ? floodE.top : 0, slow: slowT > 0, respawn: respawn.x, bombs: bombs.length, eb: ebul.slice(0, 8).map(b => ({ vx: b.vx, vy: b.vy })), bullets: ebul.length, frozen: frozenT > 0, parts: parts.length, vw: vw, zoom: zoom };

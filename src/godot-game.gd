@@ -23,6 +23,7 @@ var left_over := 0.0
 var think := 0.0
 var warn := 0.0
 var low_said := false
+var _plain := {}
 var comfort = null
 var run: Node = null                                    ## joins 2D and 3D levels, when the game has both
 
@@ -190,11 +191,17 @@ func show_menu(kind: String) -> void:
 			menu_title.text = "Game over"
 			menu_text.text = "You reached " + level.title
 			list = [["Try again", func(): come_back() if R.player and R.player.p.get("kit") else try_again()], ["Quit to title", to_title]]
+	var own: Dictionary = data.get("screens", {}).get(kind, {})
+	_dress(own)
 	for q in list:
+		var does := str({"Play": "play", "Two players": "two", "Comfort and keys": "settings", "Quit": "full", "Resume": "resume", "Restart level": "restart", "Quit to title": "quit", "Next level": "next", "To the map": "next", "Play again": "again", "Try again": "retry"}.get(q[0], "zoom"))
+		if own.get("off", []).has(does) and does != "full":
+			continue
 		var b = Button.new()
-		b.text = q[0]
+		b.text = str(own.get("names", {}).get(does, q[0]))
 		b.custom_minimum_size = Vector2(900, 130)
 		b.add_theme_font_size_override("font_size", 64)
+		_dress_button(b, own)
 		b.pressed.connect(func(): snd.fx("menu"); q[1].call())
 		menu_box.add_child(b)
 	if menu_box.get_child_count() > 0:
@@ -207,6 +214,90 @@ func show_menu(kind: String) -> void:
 			snd.music(song, kind != "title")
 		else:
 			snd.stop_music()
+
+
+## A screen with a look of its own: the picture behind it, where things sit, and the letters. The studio drew the picture.
+func _dress(own: Dictionary) -> void:
+	var panel: ColorRect = menu
+	var box: VBoxContainer = menu_title.get_parent()
+	if not _plain.has("panel"):
+		_plain = {"panel": panel.color, "title": menu_title.get_theme_color("font_color")}
+		_plain.pic = TextureRect.new()
+		_plain.pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_plain.pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_plain.pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(_plain.pic)
+		panel.move_child(_plain.pic, 0)
+	var on := not own.is_empty()
+	_plain.pic.visible = on
+	panel.color = Color(0, 0, 0, 0) if on else _plain.panel
+	var place := str(own.get("place", "mid"))
+	box.anchor_left = 0.56 if place == "right" else 0.0
+	box.anchor_right = 0.44 if place == "left" else 1.0
+	box.offset_left = 230.0 if place == "left" else 0.0
+	box.offset_right = -230.0 if place == "right" else 0.0
+	box.offset_bottom = -90.0 if place == "low" else 0.0
+	box.alignment = BoxContainer.ALIGNMENT_END if place == "low" else BoxContainer.ALIGNMENT_CENTER
+	var side := HORIZONTAL_ALIGNMENT_LEFT if place == "left" else HORIZONTAL_ALIGNMENT_RIGHT if place == "right" else HORIZONTAL_ALIGNMENT_CENTER
+	menu_title.horizontal_alignment = side
+	menu_text.horizontal_alignment = side
+	menu_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if place == "left" else Control.SIZE_SHRINK_END if place == "right" else Control.SIZE_SHRINK_CENTER
+	for k in ["font", "font_color", "font_outline_color", "font_shadow_color", "outline_size", "shadow_offset_x", "shadow_offset_y", "shadow_outline_size"]:
+		if k == "font":
+			menu_title.remove_theme_font_override(k)
+		elif k.ends_with("color"):
+			menu_title.remove_theme_color_override(k)
+		else:
+			menu_title.remove_theme_constant_override(k)
+	menu_title.add_theme_color_override("font_color", _plain.title)
+	menu_title.add_theme_font_size_override("font_size", 200)
+	menu_title.uppercase = false
+	menu_text.remove_theme_color_override("font_color")
+	menu_box.add_theme_constant_override("separation", 48 if own.has("btn") else 24)
+	if not on:
+		return
+	_plain.pic.texture = load("res://" + str(own.f))
+	if str(own.get("head", "")) != "":
+		menu_title.text = str(own.head)
+	if str(own.get("text", "")) != "":
+		menu_text.text = str(own.text) + "\n\n" + menu_text.text
+	if own.has("font"):
+		menu_title.add_theme_font_override("font", load("res://" + str(own.font)))
+	var k := float(own.get("size", 1))
+	menu_title.uppercase = bool(own.get("upper", true))
+	menu_title.add_theme_font_size_override("font_size", int(200 * k))
+	menu_title.add_theme_color_override("font_color", Color(str(own.col)))
+	menu_text.add_theme_color_override("font_color", Color(str(own.words)))
+	match str(own.get("style", "plain")):
+		"outline":
+			menu_title.add_theme_color_override("font_outline_color", Color(str(own.col2)))
+			menu_title.add_theme_constant_override("outline_size", 34)
+		"glow":
+			menu_title.add_theme_color_override("font_outline_color", Color(Color(str(own.col2)), 0.45))
+			menu_title.add_theme_constant_override("outline_size", 54)
+		"shadow":
+			menu_title.add_theme_color_override("font_shadow_color", Color(str(own.col2)))
+			menu_title.add_theme_constant_override("shadow_offset_x", 9)
+			menu_title.add_theme_constant_override("shadow_offset_y", 11)
+
+
+func _dress_button(b: Button, own: Dictionary) -> void:
+	var q = own.get("btn")
+	if not q is Dictionary:
+		return
+	b.custom_minimum_size = Vector2(q.w, q.h)
+	b.add_theme_font_size_override("font_size", int(q.size))
+	b.add_theme_font_override("font", load("res://" + str(q.font)))
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, Color(str(q.ink)))
+	for s in ["normal", "hover", "pressed", "focus"]:
+		var x := StyleBoxTexture.new()
+		x.texture = load("res://" + str(q.f))
+		x.set_expand_margin_all(float(q.m))
+		x.modulate_color = Color(1, 1, 1, 1) if s == "normal" else Color(0.86, 0.86, 0.86) if s == "pressed" else Color(1.16, 1.16, 1.16)
+		if s == "focus":
+			x.draw_center = true
+		b.add_theme_stylebox_override(s, x)
 
 
 func begin_run() -> void:

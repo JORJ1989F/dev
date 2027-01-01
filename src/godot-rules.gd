@@ -451,6 +451,7 @@ func step(dt):
 			player = was
 	if not ending and not player.gone:
 		rulesStep(dt)
+	sayStep(dt)
 	stepShots(dt)
 	if spawnQ.size():
 		for e in spawnQ:
@@ -2901,8 +2902,6 @@ func bossPlan(e, dt):
 		if settings.shake:
 			shake = 0.4
 		burst(e.x, e.y, "#ffb13b", 24.0, 900.0)
-	if e.sayT > 0.0:
-		e.sayT -= dt
 	if e.p.get("pat"):
 		var L = S(S(e.p.get("pat"))).split(",")
 		e.patT += dt
@@ -3739,6 +3738,65 @@ func rulesStep(dt):
 		if (p.y + p.hoy + p.hh) > (riseY + 20.0):
 			hurt(true, p.x)
 			riseY = maxf(riseY, respawn.y + 1000.0)
+
+
+func sayStep(dt):
+	for e in ents:
+		if e.sayT > 0.0:
+			e.sayT -= dt
+			e.sayA += dt
+		if (not e.p.get("says") or not e.alive) or N(e.gone) > 0.0 or e.dying > 0.0:
+			continue
+		if e.sayOn:
+			e.sayC -= dt
+			if e.sayC <= 0.0:
+				e.sayI += 1.0
+				if e.sayI >= S(S(e.p.get("says"))).split("\n\n").size():
+					e.sayOn = false
+					e.sayDone = true
+				else:
+					sayLine(e)
+		var r = num(e.p.get("sayNear"), 4.0) * TILE
+		var near9 = absf(player.x - e.x) < (e.w / 2.0 + player.hw) and absf(player.y - e.y) < (e.h / 2.0 + player.hh) if e.p.get("spot") else absf(player.x - e.x) < r and absf(player.y - e.y) < (r * 0.8)
+		if near9 and not e.sayIn and not e.sayOn and not (e.sayDone and e.p.get("sayOnce")) and not ending:
+			e.sayOn = true
+			e.sayI = 0.0
+			sayLine(e)
+		e.sayIn = near9
+
+
+func sayLine(e):
+	var L = S(S(e.p.get("says"))).split("\n\n")
+	var line = S(at(L, e.sayI))
+	var w = sayTo(e)
+	w.saying = line
+	w.sayB = e.p.get("bub") if e.p.get("bub") else ""
+	w.sayT = clampf(1.3 + S(line).split("").size() * 0.055, 1.6, 9.0) * clampf(num(e.p.get("sayTime"), 1.0), 0.3, 4.0)
+	w.sayA = 0.0
+	e.sayC = w.sayT + 0.12
+	sfx("say")
+
+
+## Words over a piece when the hero comes near. A speech spot lets somebody else say them: the hero, the nearest enemy, the nearest person or one piece by name.
+func sayTo(e):
+	var who = (e.p.get("who") if e.p.get("who") else "here") if e.p.get("says") else "here"
+	if not e.p.get("spot") or who == "here":
+		return e
+	if who == "hero":
+		return player
+	var best = null
+	var far = 1000000000.0
+	for q in ents:
+		if (not q.alive or q == e) or q == player:
+			continue
+		var fit = q.role == "enemy" and not (q.dying > 0.0) if who == "foe" else q.role == "sign" if who == "person" else q.o.get("id") == who
+		if not fit:
+			continue
+		var d = absf(q.x - e.x) + absf(q.y - e.y)
+		if d < far:
+			far = d
+			best = q
+	return best if best else e
 
 
 func stepShots(dt):

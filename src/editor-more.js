@@ -40,7 +40,7 @@ function fieldRow(f, P, setP) {
 
 /* ---------- colour swatches, paint tool, pick up ---------- */
 const PALETTE = ['#e5372b', '#f2892f', '#f2b233', '#ffd23f', '#57c27a', '#2f8a57', '#35c3e8', '#3f6fd6', '#8e5cf7', '#e85fd0', '#ff9fb5', '#8a5a30', '#c9d1d9', '#6f7c8f', '#22242c', '#ffffff', '#b5553c', '#7bd66a'];
-/* 500 more: twenty hues with ten strong and ten soft steps each, then greys, skin and fur, earth, metals and neons. Six letters per colour. */
+/* 500 more: twenty hues with ten strong and ten soft steps each, then greys, skin and fur, earth, metals and neons. Six letters per color. */
 const MORECOLS = [
   ['Reds', 'fee0dcfdbeb8fd9a92fc706afb313bdc1629b81021950a18730510540208efd8d5e5bebadca39ed48881cc6a64b15954964b467c3c38622e2b4a211f'],
   ['Vermilions', 'fee0d8fdc0aefd9c80fc744cef4d13cc410eaa34098a28056b1d024d1100efd8d2e5bfb3dca494d38974c2735ba8624e8e52417543345d342846251c'],
@@ -70,19 +70,19 @@ const MORECOLS = [
 ].map(q => [q[0], q[1].match(/.{6}/g).map(c => '#' + c)]);
 let palFam = '', palTop = 0, palDetail = false;
 function moreColours(set) {                          // the big palette. set(colour, shift) says what a click does
-  const grid = h('div', { class: 'morecols', role: 'group', 'aria-label': 'More colours', onscroll: function () { if (this.isConnected && this.dataset.ready) palTop = this.scrollTop; } });
+  const grid = h('div', { class: 'morecols', role: 'group', 'aria-label': 'More colors', onscroll: function () { if (this.isConnected && this.dataset.ready) palTop = this.scrollTop; } });
   const fill = function () { grid.textContent = ''; for (const f of MORECOLS) { if (palFam && f[0] !== palFam) continue; grid.appendChild(h('b', { text: f[0] })); const g = h('div', { class: 'sws ten' }); f[1].forEach(function (c, i) { g.appendChild(h('button', { class: 'mc', type: 'button', style: 'background:' + c, title: f[0] + ' ' + (i + 1) + ', ' + c, 'aria-label': f[0] + ' ' + (i + 1), onclick: function (e) { palTop = grid.scrollTop; set(c, e.shiftKey); } })); }); grid.appendChild(g); } };
-  const pick = h('select', { 'aria-label': 'Colour family', onchange: function () { palFam = this.value; palTop = 0; fill(); grid.scrollTop = 0; } }, h('option', { value: '', text: '500 more colours' })); for (const f of MORECOLS) pick.appendChild(h('option', { value: f[0], text: f[0] + ' (' + f[1].length + ')' })); pick.value = palFam;
+  const pick = h('select', { 'aria-label': 'Color family', onchange: function () { palFam = this.value; palTop = 0; fill(); grid.scrollTop = 0; } }, h('option', { value: '', text: '500 more colors' })); for (const f of MORECOLS) pick.appendChild(h('option', { value: f[0], text: f[0] + ' (' + f[1].length + ')' })); pick.value = palFam;
   fill(); const keep = palTop, back = function (n) { if (grid.isConnected && grid.clientHeight) { grid.scrollTop = keep; grid.dataset.ready = 1; } else if (n < 40) requestAnimationFrame(function () { back(n + 1); }); }; requestAnimationFrame(function () { back(0); }); return h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, pick, grid);
 }
 function swatches(apply) {
   const put = function (col, shift) { const k = shift || palDetail ? 'color2' : 'color'; brush[k] = col; apply(function (q) { q[k] = col; }, true); };
-  const which = h('div', { class: 'row', role: 'group', 'aria-label': 'What the swatches change' }), tabs = [['Swatches set Colour', false], ['Swatches set Detail', true]].map(q => h('button', { class: 'wide', type: 'button', text: q[1] ? 'Set Detail' : 'Set Colour', title: q[0], 'aria-pressed': String(palDetail === q[1]), onclick: function () { palDetail = q[1]; tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(palDetail === !!i))); } })); which.append(...tabs);
-  const box = h('div', { class: 'sws', role: 'group', 'aria-label': 'Colour swatches. Shift and click for the detail colour.' });
-  for (const col of PALETTE) box.appendChild(h('button', { class: 'sw', type: 'button', style: 'background:' + col, title: col + '. Shift and click for Detail', 'aria-label': 'Colour ' + col, onclick: function (e) { put(col, e.shiftKey); } }));
+  const which = h('div', { class: 'row', role: 'group', 'aria-label': 'What the swatches change' }), tabs = [['Swatches set Color', false], ['Swatches set Detail', true]].map(q => h('button', { class: 'wide', type: 'button', text: q[1] ? 'Set Detail' : 'Set Color', title: q[0], 'aria-pressed': String(palDetail === q[1]), onclick: function () { palDetail = q[1]; tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(palDetail === !!i))); } })); which.append(...tabs);
+  const box = h('div', { class: 'sws', role: 'group', 'aria-label': 'Color swatches. Shift and click for the detail color.' });
+  for (const col of PALETTE) box.appendChild(h('button', { class: 'sw', type: 'button', style: 'background:' + col, title: col + '. Shift and click for Detail', 'aria-label': 'Color ' + col, onclick: function (e) { put(col, e.shiftKey); } }));
   return h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, which, box, moreColours(put), h('div', { class: 'row' },
-    h('button', { class: 'wide', type: 'button', text: 'Use as paint', title: 'The paint tool and new pieces will use these two colours', onclick: function () { const o = selected()[0]; brush.on = true; brush.color = o.color; brush.color2 = o.color2; setTool('paint'); toast('Paint colours picked up. Click pieces to recolour them.'); } }),
-    h('button', { class: 'wide', type: 'button', text: 'Colour all alike', title: 'Give every piece of this kind in the level the same colours', onclick: function () { const o = selected()[0]; let n = 0; for (const q of S().objects) if (q.a === o.a) { q.color = o.color; q.color2 = o.color2; n++; } commit(); toast(n + ' pieces recoloured'); } })));
+    h('button', { class: 'wide', type: 'button', text: 'Use as paint', title: 'The paint tool and new pieces will use these two colors', onclick: function () { const o = selected()[0]; brush.on = true; brush.color = o.color; brush.color2 = o.color2; setTool('paint'); toast('Paint colors picked up. Click pieces to recolour them.'); } }),
+    h('button', { class: 'wide', type: 'button', text: 'Color all alike', title: 'Give every piece of this kind in the level the same colors', onclick: function () { const o = selected()[0]; let n = 0; for (const q of S().objects) if (q.a === o.a) { q.color = o.color; q.color2 = o.color2; n++; } commit(); toast(n + ' pieces recoloured'); } })));
 }
 function paintAt(w) { const o = hitTest(w.x, w.y); if (o && (o.color !== brush.color || o.color2 !== brush.color2)) { o.color = brush.color; o.color2 = brush.color2; ptr.changed = true; redraw(); } }
 function pickUp() {
@@ -90,7 +90,7 @@ function pickUp() {
   if (!o) { toast('Point at a piece, then press I to pick it up'); return; }
   brush.on = true; brush.color = o.color; brush.color2 = o.color2;
   if (o.a.indexOf('img:') !== 0) arm(o.a);
-  toast('Picked up ' + nameOf(o) + ' and its colours');
+  toast('Picked up ' + nameOf(o) + ' and its colors');
 }
 function scatterOf(o) { if (!scatter || defOf(o.a).tile) return o; const k = 0.8 + Math.random() * 0.45, hh = o.h; o.w = Math.round(o.w * k); o.h = Math.round(o.h * k); o.y += (hh - o.h) / 2; o.flip = Math.random() < 0.5; return o; }
 
@@ -147,7 +147,7 @@ function arrangeTools(list, apply) {
   const many = list.length > 1, B = (text, fn, title) => h('button', { class: 'wide', type: 'button', text: text, title: title || text, onclick: fn });
   const s = sec('Tools for this selection');
   if (many) {
-    s.appendChild(h('div', { class: 'grid3' }, B('Left', () => alignSel('left'), 'Line up left edges'), B('Centre', () => alignSel('centre'), 'Line up centres'), B('Right', () => alignSel('right'), 'Line up right edges'), B('Top', () => alignSel('top'), 'Line up top edges'), B('Middle', () => alignSel('middle'), 'Line up middles'), B('Bottom', () => alignSel('bottom'), 'Line up bottom edges')));
+    s.appendChild(h('div', { class: 'grid3' }, B('Left', () => alignSel('left'), 'Line up left edges'), B('Center', () => alignSel('centre'), 'Line up centres'), B('Right', () => alignSel('right'), 'Line up right edges'), B('Top', () => alignSel('top'), 'Line up top edges'), B('Middle', () => alignSel('middle'), 'Line up middles'), B('Bottom', () => alignSel('bottom'), 'Line up bottom edges')));
     s.appendChild(h('div', { class: 'row' }, B('Space across', () => alignSel('spreadX'), 'Even gaps from left to right'), B('Space down', () => alignSel('spreadY'), 'Even gaps from top to bottom')));
   }
   s.appendChild(h('div', { class: 'grid4' }, B('Turn', () => turnSel(90), 'Turn a quarter (R)'), B('Flip', flipSel, 'Flip left to right (M)'), B('Mirror', mirrorSel, 'Mirror the whole selection'), B('Alike', selectSame, 'Select every piece of this kind')));

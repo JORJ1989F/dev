@@ -224,7 +224,50 @@ func _hero(R, p, t: float) -> void:
 		draw_line(at - Vector2(0, 30), Vector2(p.zip.x, p.zip.y + p.hh), Color("c98b4e"), 9)
 
 
+## Words in one of the fifty styles. The studio drew every box with its words; here it gets its place and its tail.
+func _bub(R, e, on: CanvasItem, text: String, style: String, tail: bool) -> bool:
+	var q = game.data.get("bubs", {}).get(style + "|" + text)
+	if q == null:
+		return false
+	if not _pics.has(q.f):
+		_pics[q.f] = load("res://" + str(q.f))
+	var K := float(game.data.get("hud", {}).get("text", 1)) * 1.3
+	var w := float(q.w)
+	var h := float(q.h)
+	var lift := (86.0 if tail else 40.0) * K
+	var x := clampf(e.x - w / 2 + (w * 0.12 if tail else 0.0), R.camX + 34, maxf(R.camX + 34, R.camX + R.vw - w - 34))
+	var y: float = e.y - e.h / 2 - h - lift
+	var under := false
+	if y < R.camY + 24:
+		if tail and e.y + e.h / 2 + lift + h < R.camY + R.vh - 20:
+			y = e.y + e.h / 2 + lift
+			under = true
+		else:
+			y = R.camY + 24
+	var a := clampf(float(e.sayA) / 0.16, 0.05, 1.0) if tail else 1.0
+	var pop := 0.6 + 0.4 * a + sin(a * PI) * 0.12 if a < 1.0 else 1.0
+	var at := Vector2(clampf(e.x, x + 60 * K, x + w - 60 * K), y if under else y + h)
+	on.draw_set_transform(at, 0.0, Vector2(pop, pop))
+	on.draw_texture_rect(_pics[q.f], Rect2(Vector2(x - float(q.m), y - float(q.m)) - at, Vector2(w + float(q.m) * 2, h + float(q.m) * 2)), false, Color(1, 1, 1, a))
+	var t = game.data.get("tails", {}).get(style)
+	if tail and t != null:
+		if not _pics.has(t.f):
+			_pics[t.f] = load("res://" + str(t.f))
+		on.draw_set_transform(at, 0.0, Vector2(pop, -pop if under else pop))
+		on.draw_texture_rect(_pics[t.f], Rect2(Vector2(-float(t.x), -float(t.y)), Vector2(float(t.s), float(t.s))), false, Color(1, 1, 1, a))
+	on.draw_set_transform(Vector2.ZERO)
+	return true
+
+
+var _pics := {}
+
+
 func _sign(R, e, on: CanvasItem, other := "") -> void:
+	if other != "" and float(e.sayT) > 0.0 and other == str(e.saying):
+		if _bub(R, e, on, other, str(e.sayB) if e.sayB else str(game.data.get("hud", {}).get("bub", "classic")), true):
+			return
+	elif other == "" and _bub(R, e, on, str(e.p.get("text") if e.p.get("text") else e.o.get("text", "")), str(game.data.get("hud", {}).get("signbox", "plain")), false):
+		return
 	var words := (other if other != "" else str(e.p.get("text") if e.p.get("text") else e.o.get("text", ""))).split(" ", false)
 	var lines := []
 	var cur := ""
