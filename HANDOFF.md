@@ -12,6 +12,7 @@ For anyone (or any chat) picking this up. Produced by Jack Orville Rose Jr.
 | 2D half: runtime, editor, Godot scripts | `src/` |
 | 3D half | `engine3d/` is **made by a script**. Change `tools/` instead, never `engine3d/` by hand |
 | The fighting stages | `tools/stages.js` (the 100 stages, class Stage), `tools/brawl-stage.js` (the stage works on every fighter, web) and the `gp(...)` patches in `tools/merge3d.py` (the same in Godot), `src/editor-more9zm.js` (the window). Pictures: `tools/stagepics.py 0/1`, then `node tools/stagesheet.js > /tmp/stagepics/list.json` and `tools/stagesheet.py`. Test: `test/stages.py all` plays a whole match of four computer fighters on each |
+| The 500 stock 3D maps | `tools/stock3d/`, one file for each theme, joined into `engine3d/stock3d.js`; window `src/editor-more9zs.js`; pictures `tools/thumbs/stock3d.jpg`, 12 across, same order; test `test/stock.py all bot` |
 | The 3D world generators | `tools/worlds3.js` and `tools/worlds/` (maps in the window: `tools/worldpics.py`, test: `test/worlds.py`) |
 | The level generators | `src/editor-more9za.js` to `9zi.js` (test: `test/algos.py`) |
 | Characters and pieces from the finished games | `packs/<game>/` |

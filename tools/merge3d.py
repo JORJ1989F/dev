@@ -437,6 +437,7 @@ sub(E, '/* ---------------- picking */', (pathlib.Path(__file__).parent / 'grips
 sub(E, 'orbit.update(); sizeHandles();', 'orbit.update(); sizeHandles(); grips();')
 files['starters4.js'] = (pathlib.Path(__file__).parent / 'starters4.js').read_text()
 files['worlds3.js'] = ''.join(f.read_text() for f in [pathlib.Path(__file__).parent / 'worlds3.js'] + sorted((pathlib.Path(__file__).parent / 'worlds').glob('*.js')))
+files['stock3d.js'] = ''.join(f.read_text() for f in sorted((pathlib.Path(__file__).parent / 'stock3d').glob('*.js')))
 files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
 # two kinds of water that lie on the land, for streams and ponds above the lake level
 _k = files['rt-kit2.js']; _i = _k.rindex('})();')
