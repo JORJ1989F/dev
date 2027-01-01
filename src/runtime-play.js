@@ -7,6 +7,7 @@ function createGame(host, projectIn, opts) {
   const project = normProject(projectIn);
   const settings = loadSettings();
   if (opts.quality && opts.quality in QUALITY) settings.quality = String(opts.quality);
+  if (opts.quiet) settings.sound = settings.music = false;                                   // the small games of the lessons
   const audio = makeAudio(settings, project), sfx = audio.sfx;
   injectCSS();
   const root = document.createElement('div');
