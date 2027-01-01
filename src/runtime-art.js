@@ -762,7 +762,7 @@ const ROLES = {
 
 /* imported pictures: stored inside the project, or as files in an assets/ folder in a web app export */
 const IMG_SRC = /^(data:image\/(png|jpeg|webp|gif);base64,|assets\/[A-Za-z0-9._-]+\.(png|jpg|jpeg|webp|gif)$)/;
-const _imgs = new Map();
+const _imgs = new Map(), LASTP = { p: null };           // LASTP: the project in hand, for pictures inside other pictures
 function getImage(project, key) {
   let im = _imgs.get(key);
   if (im) return im;
@@ -878,6 +878,7 @@ function drawBackdrop(c, scene, camX, camY, t, flat, layer) {
   const g = c.createLinearGradient(0, 0, 0, VH);
   g.addColorStop(0, top); g.addColorStop(1, bot);
   c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+  if (scene.layers && scene.layers.length) { if (!layer) drawLayers(c, scene, camX, camY, flat); return; }
   const id = bg.id, vy = flat ? 0 : -camY * 0.06;
   if (BG_DRAW[id]) { BG_DRAW[id](c, px, vy, t); return; }
   if (id === 'day') {

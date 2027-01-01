@@ -21,6 +21,7 @@ var player = null
 var crates = []
 var solids = []
 var ents = []
+var hills = []
 var zones = {"water": [], "fan": [], "floor": [], "ladder": [], "tele": [], "field": [], "camera": []}
 var input = thing({"x": 0.0, "y": 0.0, "jumpHeld": false})
 var parts = []
@@ -392,7 +393,6 @@ func stepCrates(dt):
 		cr.mdy = cr.y - oy
 
 
-## The ground close to x, and what can change by itself. The Godot version keeps shorter lists of both.
 func moveX(e, dx, canPush):
 	e.hitS = null
 	if not dx:
@@ -410,6 +410,17 @@ func moveX(e, dx, canPush):
 		if canPush and s.role == "crate" and pushCrate(s, dx, 0.0, e):
 			continue
 		e.x = s.x - s.hw - e.hw - 0.01 if dx > 0.0 else s.x + s.hw + e.hw + 0.01
+		hit = 1.0 if dx > 0.0 else -1.0
+		e.hitS = s
+	for s in hills:
+		if (not s.alive or (e.x + e.hw) <= (s.x - s.hw)) or (e.x - e.hw) >= (s.x + s.hw) or (e.y + e.hoy - e.hh) >= (s.y + s.hh):
+			continue
+		var lead2 = clampf(e.x + (e.hw if dx > 0.0 else -e.hw), s.x - s.hw, s.x + s.hw)
+		var rise = e.y + e.hoy + e.hh - hillTop(s, lead2)
+		if rise <= maxf(46.0, e.hw * 1.7):
+			continue
+		var out = (wasIn + e.hw) <= (s.x - s.hw + 3.0) if dx > 0.0 else (wasIn - e.hw) >= (s.x + s.hw - 3.0)
+		e.x = (s.x - s.hw - e.hw - 0.01 if dx > 0.0 else s.x + s.hw + e.hw + 0.01) if out else wasIn
 		hit = 1.0 if dx > 0.0 else -1.0
 		e.hitS = s
 	return hit
@@ -453,6 +464,14 @@ func pushCrate(cr, dx, dy, by):
 	return true
 
 
+## The height of sloped ground at x
+func hillTop(s, x):
+	var n = s.hs.size() - 1.0
+	var u = clampf((N(x) - s.x + s.hw) / (2.0 * s.hw), 0.0, 1.0) * n
+	var i = minf(floorf(u), n - 1.0)
+	return s.y - s.hh + N(at(s.hs, i)) + (N(at(s.hs, i + 1.0)) - N(at(s.hs, i))) * (u - i)
+
+
 func beltDir(g):
 	return (1.0 if g.p.get("surface") == "beltR" else -1.0) * (-1.0 if g.p.get("wire") and g.p.get("wire") != "none" and chanOn.get(g.p.get("wire")) else 1.0)
 
@@ -466,6 +485,7 @@ func zoneAt(list, e):
 
 func moveY(e, dy, top, canPush):
 	var prevB = e.y + e.hoy + e.hh
+	var glide = 44.0 if e.ground and e.ground.role == "hill" and dy >= 0.0 else 0.0
 	e.y += dy
 	e.grounded = false
 	e.ground = null
@@ -484,6 +504,25 @@ func moveY(e, dy, top, canPush):
 			e.y = s.y + s.hh + e.hh - e.hoy + 0.01
 			e.bonk = s
 		e.vy = 0.0
+	if not top:
+		for s in hills:
+			if (not s.alive or (e.x + e.hw * 0.7) <= (s.x - s.hw)) or (e.x - e.hw * 0.7) >= (s.x + s.hw):
+				continue
+			var t = hillTop(s, clampf(e.x, s.x - s.hw, s.x + s.hw))
+			var low = e.y + e.hoy + e.hh
+			var under = s.y + s.hh
+			if dy < 0.0 and (prevB - e.hh * 2.0) >= (under - 3.0) and (low - e.hh * 2.0) < under:
+				e.y = under + e.hh - e.hoy + 0.01
+				e.bonk = s
+				e.vy = 0.0
+				continue
+			if low < (t - glide) or prevB > (t + 76.0) or (low - e.hh * 2.0) > under:
+				continue
+			e.y = t - e.hh - e.hoy - 0.01
+			if dy >= 0.0:
+				e.vy = 0.0
+				e.grounded = true
+				e.ground = s
 	if dy > 0.0 and not top and e == player and has("waterWalk") and not (input.y > 0.5):
 		for s in zones.get("water"):
 			var t = s.y - s.hh
@@ -1791,6 +1830,9 @@ func makeEnt(o):
 		e.kids = []
 	if role == "solid" or role == "platform":
 		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
+	if role == "hill":
+		e.hs = hillLine(e.p, e.w, e.h)
+		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
 	if e.p.get("hidden") and (role == "solid" or role == "breakable"):
 		e.hid2 = true
 	return e
@@ -1882,7 +1924,14 @@ func standing(x, y):
 	for s in plats:
 		if s.alive and s.role == "platform" and x > (s.x - s.hw) and x < (s.x + s.hw) and y > (s.y - s.hh) and y < (s.y + s.hh):
 			return true
+	for s in hills:
+		if inHill(s, x, y) or inHill(s, x, y + 60.0):
+			return true
 	return false
+
+
+func inHill(s, x, y):
+	return s.alive and x > (s.x - s.hw) and x < (s.x + s.hw) and y < (s.y + s.hh) and y > hillTop(s, x)
 
 
 ## Something solid moved or closed onto the player: slide them out the short way
@@ -3271,6 +3320,17 @@ func stepShots(dt):
 								sfx("pop")
 					struck = dead
 					break
+		if (not dead and not s.back) and not s.ghost:
+			for b in hills:
+				if inHill(b, s.x, s.y):
+					if s.bounce > 0.0:
+						s.bounce -= 1.0
+						s.vy = (-absf(s.vy)) - 120.0
+						s.y = hillTop(b, s.x) - 14.0
+					else:
+						dead = true
+					struck = dead
+					break
 		if not dead:
 			for e in ents:
 				if e.alive and not e.ghosted and (e.role == "enemy" or (e.role == "hazard" and e.p.get("brittle")) or (e.role == "spawner" and N(e.p.get("hp")) > 0.0) or (e.role == "switch" and e.p.get("mode") == "shot")) and not (e.dying > 0.0) and absf(s.x - e.x) < (e.hw + 16.0) and absf(s.y - e.y - e.hoy) < (e.hh + 16.0):
@@ -3360,6 +3420,11 @@ func stepShots(dt):
 				if blocks(b) and b.role != "valve" and not b.p.get("shotPass") and not b.p.get("foeWall") and s.x > (b.x - b.hw) and s.x < (b.x + b.hw) and s.y > (b.y - b.hh) and s.y < (b.y + b.hh):
 					dead = true
 					break
+		if not dead:
+			for b in hills:
+				if inHill(b, s.x, s.y):
+					dead = true
+					break
 		var p = player
 		if (not dead and not p.gone) and not p.ghost and absf(s.x - p.x) < (p.hw + 14.0) and absf(s.y - p.y - p.hoy) < (p.hh + 14.0):
 			hurt(false, s.x - s.vx, s.y - s.vy, 1.0)
@@ -3373,6 +3438,7 @@ func index():
 	var by = func(r): return ents.filter(func(e): return e.role == r)
 	solids = ents.filter(func(e): return e.role == "solid" or e.role == "door" or e.role == "gate" or e.role == "crumble" or e.role == "breakable" or e.role == "crate" or e.role == "valve")
 	plats = ents.filter(func(e): return e.role == "platform" or e.role == "ladder")
+	hills = by.call("hill")
 	movers = ents.filter(func(e): return e.m)
 	crates = by.call("crate")
 	switches = by.call("switch")
@@ -3658,6 +3724,11 @@ func groundBelow(x, y):
 		if s.alive and s.role == "platform" and N(x) > (s.x - s.hw) and N(x) < (s.x + s.hw):
 			var t = s.y - s.hh
 			if t >= (N(y) - 4.0) and t < best:
+				best = t
+	for s in hills:
+		if s.alive and N(x) > (s.x - s.hw) and N(x) < (s.x + s.hw):
+			var t = hillTop(s, x)
+			if t >= (N(y) - 60.0) and t < best:
 				best = t
 	return best
 

@@ -20,7 +20,7 @@ function createGame(host, projectIn, opts) {
   const setT = (k, v) => $$('[data-t="' + k + '"]').forEach(n => { n.textContent = v; n.hidden = !v; });
 
   let state = 'boot', screen = null, prevScreen = null, destroyed = false;
-  let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
+  let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], hills = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
   let zones = { water: [], fan: [], floor: [], ladder: [], tele: [], field: [], camera: [] }, chanOn = {}, spawnQ = [];
   let score = 0, score0 = 0, lives = project.lives, keys = 0, coinsGot = 0, coinsTotal = 0, totalTime = 0, levelTime = 0, tLevel = 0, tGame = 0, timeLeft = 0, hits = 0;
   let camX = 0, camY = 0, lead = 0, shake = 0, freeze = 0, parts = [], shots = [], ebul = [], pops = [], hint = '', hintT = 0, banner = 0, ending = 0, endKind = '', respawn = { x: 0, y: 0 };
@@ -102,6 +102,7 @@ function createGame(host, projectIn, opts) {
     if (role === 'enemy') { e.hp = e.hp0 = Math.round(clamp(+e.p.hp || 1, 1, 50)); e.cool = clamp(+e.p.rate || 2.2, 0.4, 30); e.wait = 0.6; e.st = 0; e.tm = 0; }
     if (role === 'spawner') { e.cool = clamp(+e.p.every || 5, 1, 120); e.kids = []; }
     if (role === 'solid' || role === 'platform') e.p.surface = e.p.surface || 'normal';
+    if (role === 'hill') { e.hs = hillLine(e.p, e.w, e.h); e.p.surface = e.p.surface || 'normal'; }
     if (e.p.hidden && (role === 'solid' || role === 'breakable')) e.hid2 = true;
     return e;
   }
@@ -113,7 +114,7 @@ function createGame(host, projectIn, opts) {
     const by = r => ents.filter(e => e.role === r);
     solids = ents.filter(e => e.role === 'solid' || e.role === 'door' || e.role === 'gate' || e.role === 'crumble' || e.role === 'breakable' || e.role === 'crate' || e.role === 'valve');
     plats = ents.filter(e => e.role === 'platform' || e.role === 'ladder');
-    movers = ents.filter(e => e.m); crates = by('crate'); switches = by('switch'); gates = by('gate'); spawners = by('spawner');
+    hills = by('hill'); movers = ents.filter(e => e.m); crates = by('crate'); switches = by('switch'); gates = by('gate'); spawners = by('spawner');
     zones = { water: by('water'), fan: by('fan'), floor: by('floor'), ladder: by('ladder'), tele: by('teleport'), field: by('field'), camera: by('camera') };
     hiddenL = ents.filter(e => e.hid2);
     blinkL = ents.filter(e => (e.role === 'solid' || e.role === 'platform') && +e.p.on > 0 && +e.p.off > 0);
@@ -174,6 +175,9 @@ function createGame(host, projectIn, opts) {
     by.pushing = 0.12; if (cr.p.slide) { cr.svx = dx ? Math.sign(dx) * 700 : 0; cr.svy = dy ? Math.sign(dy) * 700 : 0; } return true;
   }
   const near = (x, hw) => solids, nearPlats = (x, hw) => plats, live = () => ents;   // the ground close to x, and what can change by itself. The Godot version keeps shorter lists of both.
+  /* the height of sloped ground at x */
+  function hillTop(s, x) { const n = s.hs.length - 1, u = clamp((x - s.x + s.hw) / (2 * s.hw), 0, 1) * n, i = Math.min(Math.floor(u), n - 1); return s.y - s.hh + s.hs[i] + (s.hs[i + 1] - s.hs[i]) * (u - i); }
+  const inHill = (s, x, y) => s.alive && x > s.x - s.hw && x < s.x + s.hw && y < s.y + s.hh && y > hillTop(s, x);
   function moveX(e, dx, canPush) {
     e.hitS = null;
     if (!dx) return 0;
@@ -184,10 +188,15 @@ function createGame(host, projectIn, opts) {
       if (canPush && s.role === 'crate' && pushCrate(s, dx, 0, e)) continue;
       e.x = dx > 0 ? s.x - s.hw - e.hw - 0.01 : s.x + s.hw + e.hw + 0.01; hit = dx > 0 ? 1 : -1; e.hitS = s;
     }
+    for (const s of hills) {                         // slopes are walked over; a cliff or the end of the ground is a wall
+      if (!s.alive || e.x + e.hw <= s.x - s.hw || e.x - e.hw >= s.x + s.hw || e.y + e.hoy - e.hh >= s.y + s.hh) continue;
+      const lead = clamp(e.x + (dx > 0 ? e.hw : -e.hw), s.x - s.hw, s.x + s.hw), rise = e.y + e.hoy + e.hh - hillTop(s, lead); if (rise <= Math.max(46, e.hw * 1.7)) continue;
+      const out = dx > 0 ? wasIn + e.hw <= s.x - s.hw + 3 : wasIn - e.hw >= s.x + s.hw - 3; e.x = out ? (dx > 0 ? s.x - s.hw - e.hw - 0.01 : s.x + s.hw + e.hw + 0.01) : wasIn; hit = dx > 0 ? 1 : -1; e.hitS = s;
+    }
     return hit;
   }
   function moveY(e, dy, top, canPush) {
-    const prevB = e.y + e.hoy + e.hh;
+    const prevB = e.y + e.hoy + e.hh, glide = e.ground && e.ground.role === 'hill' && dy >= 0 ? 44 : 0;
     e.y += dy; e.grounded = false; e.ground = null; e.bonk = null;
     for (const s of near(e.x, e.hw)) {
       if (s === e || !blocks(s) || s.role === 'valve' || !ovl(e, s) || (s.p.foeWall && e.role !== 'enemy')) continue;
@@ -195,6 +204,13 @@ function createGame(host, projectIn, opts) {
       if (dy > 0) { e.y = s.y - s.hh - e.hh - e.hoy - 0.01; if (!top) { e.grounded = true; e.ground = s; } }
       else { e.y = s.y + s.hh + e.hh - e.hoy + 0.01; e.bonk = s; }
       e.vy = 0;
+    }
+    if (!top) for (const s of hills) {
+      if (!s.alive || e.x + e.hw * 0.7 <= s.x - s.hw || e.x - e.hw * 0.7 >= s.x + s.hw) continue;
+      const t = hillTop(s, clamp(e.x, s.x - s.hw, s.x + s.hw)), low = e.y + e.hoy + e.hh, under = s.y + s.hh;
+      if (dy < 0 && prevB - e.hh * 2 >= under - 3 && low - e.hh * 2 < under) { e.y = under + e.hh - e.hoy + 0.01; e.bonk = s; e.vy = 0; continue; }
+      if (low < t - glide || prevB > t + 76 || low - e.hh * 2 > under) continue;
+      e.y = t - e.hh - e.hoy - 0.01; if (dy >= 0) { e.vy = 0; e.grounded = true; e.ground = s; }
     }
     if (dy > 0 && !top && e === player && has('waterWalk') && !(input.y > 0.5)) for (const s of zones.water) {
       const t = s.y - s.hh; if (s.alive && prevB <= t + 3 && e.y + e.hoy + e.hh >= t && e.x + e.hw > s.x - s.hw && e.x - e.hw < s.x + s.hw) { e.y = t - e.hh - e.hoy - 0.01; e.vy = 0; e.grounded = true; e.ground = s; }
@@ -553,6 +569,7 @@ function createGame(host, projectIn, opts) {
   function standing(x, y) {
     for (const s of near(x, 10)) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
     for (const s of plats) if (s.alive && s.role === 'platform' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
+    for (const s of hills) if (inHill(s, x, y) || inHill(s, x, y + 60)) return true;
     return false;
   }
   function shootAt(e, aimed) {
@@ -953,6 +970,7 @@ function createGame(host, projectIn, opts) {
         else { dead = true; if (s.step && side) { const lf = s.vx > 0, k = makeEnt(makeObject('t-plank', lf ? b.x - b.hw - 90 : b.x + b.hw + 90, s.y, { w: 180, h: 40, role: 'platform' })); if (Math.abs(s.vx) > Math.abs(s.vy)) { k.ttl = 5; spawnQ.push(k); sfx('pop'); } } }
         struck = dead; break;
       }
+      if (!dead && !s.back && !s.ghost) for (const b of hills) if (inHill(b, s.x, s.y)) { if (s.bounce > 0) { s.bounce--; s.vy = -Math.abs(s.vy) - 120; s.y = hillTop(b, s.x) - 14; } else dead = true; struck = dead; break; }
       if (!dead) for (const e of ents) if (e.alive && !e.ghosted && (e.role === 'enemy' || (e.role === 'hazard' && e.p.brittle) || (e.role === 'spawner' && +e.p.hp > 0) || (e.role === 'switch' && e.p.mode === 'shot')) && !(e.dying > 0) && Math.abs(s.x - e.x) < e.hw + 16 && Math.abs(s.y - e.y - e.hoy) < e.hh + 16) {
         if (s.seen.indexOf(e) >= 0) continue;
         if (e.role === 'switch') { e.shotOn = !e.shotOn; sfx('switch'); dead = true; break; }
@@ -972,6 +990,7 @@ function createGame(host, projectIn, opts) {
       const s = ebul[i], ts = foeTime(); if (s.g) s.vy += s.g * dt * ts; if (s.seek && !player.gone) { const v = Math.hypot(s.vx, s.vy) || 1, d = Math.hypot(player.x - s.x, player.y - s.y) || 1, k = Math.min(1, 2.6 * dt * ts); s.vx += ((player.x - s.x) / d * v - s.vx) * k; s.vy += ((player.y - s.y) / d * v - s.vy) * k; } s.x += s.vx * dt * ts; s.y += s.vy * dt * ts; s.life -= dt * ts;
       let dead = s.life <= 0;
       if (!dead) for (const b of solids) if (blocks(b) && b.role !== 'valve' && !b.p.shotPass && !b.p.foeWall && s.x > b.x - b.hw && s.x < b.x + b.hw && s.y > b.y - b.hh && s.y < b.y + b.hh) { dead = true; break; }
+      if (!dead) for (const b of hills) if (inHill(b, s.x, s.y)) { dead = true; break; }
       const p = player;
       if (!dead && !p.gone && !p.ghost && Math.abs(s.x - p.x) < p.hw + 14 && Math.abs(s.y - p.y - p.hoy) < p.hh + 14) { hurt(false, s.x - s.vx, s.y - s.vy, 1); dead = true; }
       if (dead) { burst(s.x, s.y, '#ff7a7a', 4, 260); ebul.splice(i, 1); }
@@ -1186,6 +1205,7 @@ function createGame(host, projectIn, opts) {
     let best = 1e9;
     for (const s of near(x, 10)) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
     for (const s of plats) if (s.alive && s.role === 'platform' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
+    for (const s of hills) if (s.alive && x > s.x - s.hw && x < s.x + s.hw) { const t = hillTop(s, x); if (t >= y - 60 && t < best) best = t; }
     return best;
   }
   function drawEnt(e, a) {

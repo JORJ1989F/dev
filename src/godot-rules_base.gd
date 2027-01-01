@@ -8,6 +8,7 @@ signal rumbled(ms: float, power: float)
 signal hushed(all: bool)                               ## the music stops, or everything does
 
 const Thing = preload("res://scripts/thing.gd")
+const Piece = preload("res://scripts/piece.gd")
 const TILE := 120.0
 const VW := 3840.0
 const VH := 2160.0
@@ -141,6 +142,11 @@ func makeObject(a, x, y, extra = null) -> Dictionary:
 	return o
 
 
+## The line of sloped ground: heights below the top of the box, from left to right.
+func hillLine(p: Dictionary, w, h) -> Array:
+	return Piece.hill_line(p, N(w), N(h))
+
+
 ## The upright box a piece uses for touching. The hero and dangers are a little smaller than they look, pick-ups a little bigger.
 func hitboxOf(o: Dictionary):
 	var role = o.get("role", "none")
@@ -215,7 +221,7 @@ func live() -> Array:
 
 
 func still(e) -> bool:
-	return e.role in ["none", "solid", "platform", "ladder", "water", "fan", "floor", "field", "valve", "music", "sound"] and e.m == null and not (e.ttl > 0.0 or e.hop > 0.0 or e.dropIn or e.kid or e == self.floodE) and not (e.p.get("fall") or e.p.get("sinks") or e.p.get("back") or e.p.get("swell")) and (not e.p.get("wire") or e.p.get("wire") == "none")
+	return e.role in ["none", "solid", "hill", "platform", "ladder", "water", "fan", "floor", "field", "valve", "music", "sound"] and e.m == null and not (e.ttl > 0.0 or e.hop > 0.0 or e.dropIn or e.kid or e == self.floodE) and not (e.p.get("fall") or e.p.get("sinks") or e.p.get("back") or e.p.get("swell")) and (not e.p.get("wire") or e.p.get("wire") == "none")
 
 
 func sort_ground() -> void:

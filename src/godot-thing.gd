@@ -99,6 +99,7 @@ var hoy = 0.0
 var hoy0 = 0.0
 var hp = 0.0
 var hp0 = 0.0
+var hs = null
 var hurtT = 0.0
 var hw = 0.0
 var hw0 = 0.0

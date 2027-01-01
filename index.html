@@ -1153,7 +1153,7 @@ const ROLES = {
 
 /* imported pictures: stored inside the project, or as files in an assets/ folder in a web app export */
 const IMG_SRC = /^(data:image\/(png|jpeg|webp|gif);base64,|assets\/[A-Za-z0-9._-]+\.(png|jpg|jpeg|webp|gif)$)/;
-const _imgs = new Map();
+const _imgs = new Map(), LASTP = { p: null };           // LASTP: the project in hand, for pictures inside other pictures
 function getImage(project, key) {
   let im = _imgs.get(key);
   if (im) return im;
@@ -1269,6 +1269,7 @@ function drawBackdrop(c, scene, camX, camY, t, flat, layer) {
   const g = c.createLinearGradient(0, 0, 0, VH);
   g.addColorStop(0, top); g.addColorStop(1, bot);
   c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+  if (scene.layers && scene.layers.length) { if (!layer) drawLayers(c, scene, camX, camY, flat); return; }
   const id = bg.id, vy = flat ? 0 : -camY * 0.06;
   if (BG_DRAW[id]) { BG_DRAW[id](c, px, vy, t); return; }
   if (id === 'day') {
@@ -3762,6 +3763,50 @@ for (const q of [
   ['cam-wide', 'Wide view area', 3840, 2160, '#57c27a', { shot: 'follow', zoom: 0.6 }], ['cam-ahead', 'Look-aside area', 1920, 1440, '#9b7bff', { shot: 'shift', dx: 6, dy: 0 }], ['cam-look', 'Look-here point', 240, 240, '#ff8a3a', { shot: 'look', radius: 14, pull: 0.6 }],
   ['cam-wall', 'Camera wall', 60, 2160, '#e5372b', { shot: 'wall' }], ['cam-floor', 'Camera floor', 3840, 60, '#e5372b', { shot: 'wall' }], ['cam-start', 'Opening shot', 960, 540, '#ffffff', { shot: 'start', hold: 1, glide: 1.8, wait: true }]
 ]) { ART[q[0]] = cameraArt; add(q[0], q[1], 'Cameras', q[2], q[3], 'camera', q[4], '#16130a', { p: q[5] }); }
+/* =====================================================================
+   GROUND WITH SLOPES, GROUND DRAWN WITH A PICTURE, AND PICTURE LAYERS
+   BEHIND A LEVEL. Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+ROLES.hill = { name: 'Ground with slopes', help: 'Solid ground whose top goes up and down. The hero walks over it.', p: { surface: 'normal' } };
+/* The line of the ground: heights below the top of the box, from left to right, in pixels. Either written out in p.hs, or made from a shape. */
+function hillLine(p, w, h) {
+  if (typeof p.hs === 'string' && p.hs) { const L = p.hs.split(',').map(Number).map(v => isFinite(v) ? v : 0); if (L.length > 1) return L; if (L.length) return [L[0], L[0]]; }
+  const n = Math.max(2, Math.min(240, Math.round(w / 40))), r = Math.min(p.rise > 0 ? +p.rise : h * 0.5, h - 20), L = [], s = p.shape || 'hill', ease = u => u * u * (3 - 2 * u);
+  for (let i = 0; i <= n; i++) { const u = i / n; L.push(Math.round(r * (s === 'up' ? 1 - ease(u) : s === 'down' ? ease(u) : s === 'ramp' ? 1 - u : s === 'ramp2' ? u : s === 'dip' ? Math.pow(Math.sin(u * Math.PI), 2) : s === 'waves' ? 0.5 - 0.5 * Math.cos(u * Math.PI * 2 * Math.max(1, Math.round(w / 1400))) : s === 'flat' ? 0 : 1 - Math.pow(Math.sin(u * Math.PI), 2)))); }
+  return L;
+}
+const _hl = new WeakMap();
+function hillOf(o) { const p = o.p || {}, k = (p.hs || '') + '|' + (p.shape || '') + '|' + (p.rise || 0) + '|' + o.w + '|' + o.h; let q = _hl.get(o); if (!q || q.k !== k) { q = { k: k, L: hillLine(p, o.w, o.h) }; _hl.set(o, q); } return q.L; }
+/* A ground picture: the top strip[0..strip) with what hangs over it, and under it a tile that repeats. asset.gr = [strip height, how much of it is above the ground line, size of a picture pixel in the level] */
+const _gp = new Map();
+function groundPic(key) {
+  let q = _gp.get(key); if (q) return q; const pr = LASTP.p, a = pr && pr.assets && pr.assets[key], im = a && a.gr ? getImage(pr, key) : null; if (!im || !im.complete || !im.naturalWidth) return null;
+  const g = a.gr, cut = (y, h) => { const v = document.createElement('canvas'); v.width = im.naturalWidth; v.height = h; v.getContext('2d').drawImage(im, 0, -y); return v; }; q = { top: cut(0, g[0]), body: cut(g[0], Math.max(1, im.naturalHeight - g[0])), over: g[1], k: g[2] }; _gp.set(key, q); return q;
+}
+function soil(c, w, h, o, L, cut) {                 // ground of any outline, drawn with a picture or with two colors
+  const n = L.length - 1, x0 = -w / 2, y0 = -h / 2, dx = w / n, g = o.p && o.p.tx ? groundPic(o.p.tx) : null, edge = o.p && o.p.edge;
+  c.save(); c.beginPath(); c.moveTo(x0, h / 2); for (let i = 0; i <= n; i++) c.lineTo(x0 + i * dx, y0 + L[i]); c.lineTo(w / 2, h / 2); c.closePath();
+  if (g) {
+    const pat = g.pat || (g.pat = c.createPattern(g.body, 'repeat')), tw = g.body.width * g.k, th = g.body.height * g.k; if (pat.setTransform) pat.setTransform(new DOMMatrix([g.k, 0, 0, g.k, -((o.x % tw) + tw) % tw, -((o.y % th) + th) % th])); c.fillStyle = pat; c.fill();
+  } else { c.fillStyle = o.color2; c.fill(); }
+  if (edge) { c.save(); c.clip(); for (const s of [-1, 1]) { const q = c.createLinearGradient(s * w / 2, 0, s * (w / 2 - 46), 0); q.addColorStop(0, 'rgba(10,8,14,.34)'); q.addColorStop(1, 'rgba(10,8,14,0)'); c.fillStyle = q; c.fillRect(s > 0 ? w / 2 - 46 : -w / 2, y0, 46, h); } const b = c.createLinearGradient(0, h / 2, 0, h / 2 - 60); b.addColorStop(0, 'rgba(10,8,14,.4)'); b.addColorStop(1, 'rgba(10,8,14,0)'); c.fillStyle = b; c.fillRect(-w / 2, h / 2 - 60, w, 60); c.restore(); }
+  if (g) {
+    const k = g.k, sw = g.top.width, sh = g.top.height, step = Math.max(12, Math.min(dx, 24)), m = Math.max(1, Math.round(dx / step)); let u = ((o.x - w / 2) / k % sw + sw) % sw;
+    for (let i = 0; i < n; i++) { const a = L[i], b = L[i + 1], flat = a === b, mm = flat ? 1 : m, ww = dx / mm; for (let j = 0; j < mm; j++) { let px = x0 + i * dx + j * ww, left = ww, f = (j + 0.5) / mm; const y = y0 + a + (b - a) * f - g.over * k; while (left > 0.01) { const take = Math.min(left, (sw - u) * k); c.drawImage(g.top, u, 0, Math.max(0.5, take / k), sh, px, y, take + 0.7, sh * k); px += take; left -= take; u = (u + take / k) % sw; if (sw - u < 0.01) u = 0; } } }
+  } else { c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(x0 + i * dx, y0 + L[i] + 15); c.strokeStyle = o.color; c.lineWidth = 30; c.stroke(); c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(x0 + i * dx, y0 + L[i] + 4); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 8; c.stroke(); }
+  c.restore();
+}
+ART['gr-hill'] = function (c, w, h, o) { soil(c, w, h, o, hillOf(o)); };
+ART['gr-block'] = function (c, w, h, o) { soil(c, w, h, o, [0, 0]); };
+for (const a of [['gr-hill', 'Hill', 'hill', 0], ['gr-up', 'Slope up', 'up', 1], ['gr-down', 'Slope down', 'down', 1], ['gr-ramp', 'Ramp up', 'ramp', 1], ['gr-ramp2', 'Ramp down', 'ramp2', 1], ['gr-dip', 'Valley', 'dip', 1], ['gr-waves', 'Rolling hills', 'waves', 1]]) { if (a[3]) ART[a[0]] = ART['gr-hill']; add(a[0], a[1], 'Ground', a[2] === 'waves' ? 2880 : 1200, 480, 'hill', '#57a43c', '#8a5f3c', { p: { shape: a[2], rise: 240, surface: 'normal' } }); }
+add('gr-block', 'Picture ground', 'Ground', 960, 240, 'solid', '#57a43c', '#8a5f3c', { p: { surface: 'normal' } });
+
+/* ---------- picture layers ---------- */
+/* scene.layers: [{ a: picture, k: how far it moves with the camera (0 stays, 1 moves like the level), vk: the same up and down, x, y: where it starts, h: drawn height, op, one: does not repeat }] */
+function normLayers(L, assets) { return (Array.isArray(L) ? L.slice(0, 16) : []).filter(q => q && typeof q.a === 'string' && assets[q.a]).map(q => { const n = (v, d, a, b) => { v = +v; return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }, r = { a: q.a, k: n(q.k, 0.3, 0, 2), vk: n(q.vk, 0.06, 0, 2), x: n(q.x, 0, -40000, 40000), y: n(q.y, 0, -8000, 8000), h: n(q.h, 2160, 20, 8000), op: n(q.op, 1, 0, 1) }; if (q.one) r.one = true; return r; }); }
+function drawLayers(c, scene, camX, camY, flat) {
+  const y0 = Math.max(0, scene.h - VH); for (const q of scene.layers) { const im = getImage(LASTP.p, q.a); if (!im || !im.complete || !im.naturalWidth) continue; const w = im.naturalWidth * q.h / im.naturalHeight, y = q.y - (camY - y0) * (flat ? 1 : q.vk); if (y > VH || y + q.h < 0) continue; if (q.op < 1) { c.save(); c.globalAlpha *= q.op; } let x = q.x - camX * (flat ? 1 : q.k); if (q.one) c.drawImage(im, x, y, w, q.h); else for (x = ((x % w) + w) % w - w; x < VW; x += w) c.drawImage(im, x, y, w + 1, q.h); if (q.op < 1) c.restore(); }
+}
 
 /* ---------- the third art set joins the library ---------- */
 for (const a of ADD) { CATALOG.push(a); CAT_BY_ID[a.id] = a; }
@@ -3790,7 +3835,7 @@ function plain(src, max) {              // keep only simple values from loaded d
     const v = src[k];
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
-    else if (typeof v === 'string') out[k] = v.slice(0, 300);
+    else if (typeof v === 'string') out[k] = v.slice(0, k === 'hs' ? 6000 : 300);
     if (++n >= (max || 240)) break;
   }
   return out;
@@ -3851,10 +3896,11 @@ function normProject(p) {
     for (const k of Object.keys(p.assets).slice(0, 600)) {
       const a = p.assets[k];
       if (a && typeof a.src === 'string' && IMG_SRC.test(a.src) && /^[a-z0-9]{1,24}$/i.test(k)) out.assets[k] = { id: k, name: String(a.name || 'Picture').slice(0, 60), src: a.src, w: num(a.w, 240, 1, 8192), h: num(a.h, 240, 1, 8192) };
-      if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40); if (out.assets[k]) { const f = normSheet(a.fr); if (f) out.assets[k].fr = f; if (typeof a.toy === 'string') out.assets[k].toy = a.toy.slice(0, 60); }
+      if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40); if (out.assets[k]) { const f = normSheet(a.fr); if (f) out.assets[k].fr = f; if (typeof a.toy === 'string') out.assets[k].toy = a.toy.slice(0, 60); if (Array.isArray(a.gr) && a.gr.length === 3) out.assets[k].gr = [Math.round(num(a.gr[0], 64, 1, 4096)), num(a.gr[1], 0, 0, 2048), num(a.gr[2], 1, 0.05, 20)]; }
     }
   }
-  const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 60) : [];
+  LASTP.p = out;
+  const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 120) : [];
   for (const s of scenes) {
     if (!s || typeof s !== 'object') continue;
     if (s.kind === '3d') { out.scenes.push(norm3(s)); continue; }
@@ -3867,7 +3913,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
   }
@@ -4854,7 +4900,7 @@ function createGame(host, projectIn, opts) {
   const setT = (k, v) => $$('[data-t="' + k + '"]').forEach(n => { n.textContent = v; n.hidden = !v; });
 
   let state = 'boot', screen = null, prevScreen = null, destroyed = false;
-  let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
+  let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], hills = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
   let zones = { water: [], fan: [], floor: [], ladder: [], tele: [], field: [], camera: [] }, chanOn = {}, spawnQ = [];
   let score = 0, score0 = 0, lives = project.lives, keys = 0, coinsGot = 0, coinsTotal = 0, totalTime = 0, levelTime = 0, tLevel = 0, tGame = 0, timeLeft = 0, hits = 0;
   let camX = 0, camY = 0, lead = 0, shake = 0, freeze = 0, parts = [], shots = [], ebul = [], pops = [], hint = '', hintT = 0, banner = 0, ending = 0, endKind = '', respawn = { x: 0, y: 0 };
@@ -4936,6 +4982,7 @@ function createGame(host, projectIn, opts) {
     if (role === 'enemy') { e.hp = e.hp0 = Math.round(clamp(+e.p.hp || 1, 1, 50)); e.cool = clamp(+e.p.rate || 2.2, 0.4, 30); e.wait = 0.6; e.st = 0; e.tm = 0; }
     if (role === 'spawner') { e.cool = clamp(+e.p.every || 5, 1, 120); e.kids = []; }
     if (role === 'solid' || role === 'platform') e.p.surface = e.p.surface || 'normal';
+    if (role === 'hill') { e.hs = hillLine(e.p, e.w, e.h); e.p.surface = e.p.surface || 'normal'; }
     if (e.p.hidden && (role === 'solid' || role === 'breakable')) e.hid2 = true;
     return e;
   }
@@ -4947,7 +4994,7 @@ function createGame(host, projectIn, opts) {
     const by = r => ents.filter(e => e.role === r);
     solids = ents.filter(e => e.role === 'solid' || e.role === 'door' || e.role === 'gate' || e.role === 'crumble' || e.role === 'breakable' || e.role === 'crate' || e.role === 'valve');
     plats = ents.filter(e => e.role === 'platform' || e.role === 'ladder');
-    movers = ents.filter(e => e.m); crates = by('crate'); switches = by('switch'); gates = by('gate'); spawners = by('spawner');
+    hills = by('hill'); movers = ents.filter(e => e.m); crates = by('crate'); switches = by('switch'); gates = by('gate'); spawners = by('spawner');
     zones = { water: by('water'), fan: by('fan'), floor: by('floor'), ladder: by('ladder'), tele: by('teleport'), field: by('field'), camera: by('camera') };
     hiddenL = ents.filter(e => e.hid2);
     blinkL = ents.filter(e => (e.role === 'solid' || e.role === 'platform') && +e.p.on > 0 && +e.p.off > 0);
@@ -5008,6 +5055,9 @@ function createGame(host, projectIn, opts) {
     by.pushing = 0.12; if (cr.p.slide) { cr.svx = dx ? Math.sign(dx) * 700 : 0; cr.svy = dy ? Math.sign(dy) * 700 : 0; } return true;
   }
   const near = (x, hw) => solids, nearPlats = (x, hw) => plats, live = () => ents;   // the ground close to x, and what can change by itself. The Godot version keeps shorter lists of both.
+  /* the height of sloped ground at x */
+  function hillTop(s, x) { const n = s.hs.length - 1, u = clamp((x - s.x + s.hw) / (2 * s.hw), 0, 1) * n, i = Math.min(Math.floor(u), n - 1); return s.y - s.hh + s.hs[i] + (s.hs[i + 1] - s.hs[i]) * (u - i); }
+  const inHill = (s, x, y) => s.alive && x > s.x - s.hw && x < s.x + s.hw && y < s.y + s.hh && y > hillTop(s, x);
   function moveX(e, dx, canPush) {
     e.hitS = null;
     if (!dx) return 0;
@@ -5018,10 +5068,15 @@ function createGame(host, projectIn, opts) {
       if (canPush && s.role === 'crate' && pushCrate(s, dx, 0, e)) continue;
       e.x = dx > 0 ? s.x - s.hw - e.hw - 0.01 : s.x + s.hw + e.hw + 0.01; hit = dx > 0 ? 1 : -1; e.hitS = s;
     }
+    for (const s of hills) {                         // slopes are walked over; a cliff or the end of the ground is a wall
+      if (!s.alive || e.x + e.hw <= s.x - s.hw || e.x - e.hw >= s.x + s.hw || e.y + e.hoy - e.hh >= s.y + s.hh) continue;
+      const lead = clamp(e.x + (dx > 0 ? e.hw : -e.hw), s.x - s.hw, s.x + s.hw), rise = e.y + e.hoy + e.hh - hillTop(s, lead); if (rise <= Math.max(46, e.hw * 1.7)) continue;
+      const out = dx > 0 ? wasIn + e.hw <= s.x - s.hw + 3 : wasIn - e.hw >= s.x + s.hw - 3; e.x = out ? (dx > 0 ? s.x - s.hw - e.hw - 0.01 : s.x + s.hw + e.hw + 0.01) : wasIn; hit = dx > 0 ? 1 : -1; e.hitS = s;
+    }
     return hit;
   }
   function moveY(e, dy, top, canPush) {
-    const prevB = e.y + e.hoy + e.hh;
+    const prevB = e.y + e.hoy + e.hh, glide = e.ground && e.ground.role === 'hill' && dy >= 0 ? 44 : 0;
     e.y += dy; e.grounded = false; e.ground = null; e.bonk = null;
     for (const s of near(e.x, e.hw)) {
       if (s === e || !blocks(s) || s.role === 'valve' || !ovl(e, s) || (s.p.foeWall && e.role !== 'enemy')) continue;
@@ -5029,6 +5084,13 @@ function createGame(host, projectIn, opts) {
       if (dy > 0) { e.y = s.y - s.hh - e.hh - e.hoy - 0.01; if (!top) { e.grounded = true; e.ground = s; } }
       else { e.y = s.y + s.hh + e.hh - e.hoy + 0.01; e.bonk = s; }
       e.vy = 0;
+    }
+    if (!top) for (const s of hills) {
+      if (!s.alive || e.x + e.hw * 0.7 <= s.x - s.hw || e.x - e.hw * 0.7 >= s.x + s.hw) continue;
+      const t = hillTop(s, clamp(e.x, s.x - s.hw, s.x + s.hw)), low = e.y + e.hoy + e.hh, under = s.y + s.hh;
+      if (dy < 0 && prevB - e.hh * 2 >= under - 3 && low - e.hh * 2 < under) { e.y = under + e.hh - e.hoy + 0.01; e.bonk = s; e.vy = 0; continue; }
+      if (low < t - glide || prevB > t + 76 || low - e.hh * 2 > under) continue;
+      e.y = t - e.hh - e.hoy - 0.01; if (dy >= 0) { e.vy = 0; e.grounded = true; e.ground = s; }
     }
     if (dy > 0 && !top && e === player && has('waterWalk') && !(input.y > 0.5)) for (const s of zones.water) {
       const t = s.y - s.hh; if (s.alive && prevB <= t + 3 && e.y + e.hoy + e.hh >= t && e.x + e.hw > s.x - s.hw && e.x - e.hw < s.x + s.hw) { e.y = t - e.hh - e.hoy - 0.01; e.vy = 0; e.grounded = true; e.ground = s; }
@@ -5387,6 +5449,7 @@ function createGame(host, projectIn, opts) {
   function standing(x, y) {
     for (const s of near(x, 10)) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
     for (const s of plats) if (s.alive && s.role === 'platform' && x > s.x - s.hw && x < s.x + s.hw && y > s.y - s.hh && y < s.y + s.hh) return true;
+    for (const s of hills) if (inHill(s, x, y) || inHill(s, x, y + 60)) return true;
     return false;
   }
   function shootAt(e, aimed) {
@@ -5787,6 +5850,7 @@ function createGame(host, projectIn, opts) {
         else { dead = true; if (s.step && side) { const lf = s.vx > 0, k = makeEnt(makeObject('t-plank', lf ? b.x - b.hw - 90 : b.x + b.hw + 90, s.y, { w: 180, h: 40, role: 'platform' })); if (Math.abs(s.vx) > Math.abs(s.vy)) { k.ttl = 5; spawnQ.push(k); sfx('pop'); } } }
         struck = dead; break;
       }
+      if (!dead && !s.back && !s.ghost) for (const b of hills) if (inHill(b, s.x, s.y)) { if (s.bounce > 0) { s.bounce--; s.vy = -Math.abs(s.vy) - 120; s.y = hillTop(b, s.x) - 14; } else dead = true; struck = dead; break; }
       if (!dead) for (const e of ents) if (e.alive && !e.ghosted && (e.role === 'enemy' || (e.role === 'hazard' && e.p.brittle) || (e.role === 'spawner' && +e.p.hp > 0) || (e.role === 'switch' && e.p.mode === 'shot')) && !(e.dying > 0) && Math.abs(s.x - e.x) < e.hw + 16 && Math.abs(s.y - e.y - e.hoy) < e.hh + 16) {
         if (s.seen.indexOf(e) >= 0) continue;
         if (e.role === 'switch') { e.shotOn = !e.shotOn; sfx('switch'); dead = true; break; }
@@ -5806,6 +5870,7 @@ function createGame(host, projectIn, opts) {
       const s = ebul[i], ts = foeTime(); if (s.g) s.vy += s.g * dt * ts; if (s.seek && !player.gone) { const v = Math.hypot(s.vx, s.vy) || 1, d = Math.hypot(player.x - s.x, player.y - s.y) || 1, k = Math.min(1, 2.6 * dt * ts); s.vx += ((player.x - s.x) / d * v - s.vx) * k; s.vy += ((player.y - s.y) / d * v - s.vy) * k; } s.x += s.vx * dt * ts; s.y += s.vy * dt * ts; s.life -= dt * ts;
       let dead = s.life <= 0;
       if (!dead) for (const b of solids) if (blocks(b) && b.role !== 'valve' && !b.p.shotPass && !b.p.foeWall && s.x > b.x - b.hw && s.x < b.x + b.hw && s.y > b.y - b.hh && s.y < b.y + b.hh) { dead = true; break; }
+      if (!dead) for (const b of hills) if (inHill(b, s.x, s.y)) { dead = true; break; }
       const p = player;
       if (!dead && !p.gone && !p.ghost && Math.abs(s.x - p.x) < p.hw + 14 && Math.abs(s.y - p.y - p.hoy) < p.hh + 14) { hurt(false, s.x - s.vx, s.y - s.vy, 1); dead = true; }
       if (dead) { burst(s.x, s.y, '#ff7a7a', 4, 260); ebul.splice(i, 1); }
@@ -6020,6 +6085,7 @@ function createGame(host, projectIn, opts) {
     let best = 1e9;
     for (const s of near(x, 10)) if (blocks(s) && s.role !== 'valve' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
     for (const s of plats) if (s.alive && s.role === 'platform' && x > s.x - s.hw && x < s.x + s.hw) { const t = s.y - s.hh; if (t >= y - 4 && t < best) best = t; }
+    for (const s of hills) if (s.alive && x > s.x - s.hw && x < s.x + s.hw) { const t = hillTop(s, x); if (t >= y - 60 && t < best) best = t; }
     return best;
   }
   function drawEnt(e, a) {
@@ -7416,6 +7482,8 @@ extends Node2D
 @export var colour2 := "#ffffff"
 @export var text := ""
 @export var options := {}                               ## Speed, points, channel, song and so on.
+@export var soil: Array[Texture2D] = []                 ## Ground drawn with a picture: the top edge, then the earth under it.
+@export var soil_fit := Vector2(0, 1)                   ## How much of the top edge is above the ground line, and the size of a picture pixel.
 @export var motion := {}                                ## How it travels, if it does.
 
 var frame := 0
@@ -7426,6 +7494,76 @@ var turn := 0.0
 var grow := Vector2.ONE
 var squash := 1.0
 var shade := 1.0
+
+
+## The line of sloped ground, as the rules and the picture both use it.
+static func hill_line(p: Dictionary, w: float, h: float) -> Array:
+	var out := []
+	if str(p.get("hs", "")) != "":
+		for v in str(p.hs).split(","):
+			out.append(float(v))
+		if out.size() == 1:
+			out.append(out[0])
+		return out
+	var n := clampi(roundi(w / 40.0), 2, 240)
+	var r := minf(float(p.get("rise", 0)) if float(p.get("rise", 0)) > 0.0 else h * 0.5, h - 20.0)
+	for i in n + 1:
+		var u := i / float(n)
+		var ease_u := u * u * (3.0 - 2.0 * u)
+		var k := 0.0
+		match str(p.get("shape", "hill")):
+			"up": k = 1.0 - ease_u
+			"down": k = ease_u
+			"ramp": k = 1.0 - u
+			"ramp2": k = u
+			"dip": k = pow(sin(u * PI), 2.0)
+			"waves": k = 0.5 - 0.5 * cos(u * TAU * maxf(1.0, roundf(w / 1400.0)))
+			"flat": k = 0.0
+			_: k = 1.0 - pow(sin(u * PI), 2.0)
+		out.append(roundf(r * k))
+	return out
+
+
+func is_ground() -> bool:
+	return asset.begins_with("gr-")
+
+
+func draw_ground() -> void:
+	var line: Array = hill_line(options, box.x, box.y) if role == "hill" else [0.0, 0.0]
+	var n := line.size() - 1
+	var x0 := -box.x / 2.0
+	var y0 := -box.y / 2.0
+	var dx := box.x / n
+	var pic := soil.size() > 1 and soil[0] and soil[1]
+	var k := soil_fit.y
+	var size_b := soil[1].get_size() * k if pic else Vector2.ONE
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	for i in n:
+		var a := Vector2(x0 + i * dx, y0 + float(line[i]))
+		var b := Vector2(x0 + (i + 1) * dx, y0 + float(line[i + 1]))
+		var pts := PackedVector2Array([a, b, Vector2(b.x, box.y / 2.0), Vector2(a.x, box.y / 2.0)])
+		if pic:
+			var uv := PackedVector2Array()
+			for q in pts:
+				uv.append((q + position) / size_b)
+			draw_polygon(pts, PackedColorArray([Color.WHITE]), uv, soil[1])
+		else:
+			draw_colored_polygon(pts, Color(colour2))
+	if pic:
+		var size_t := soil[0].get_size() * k
+		var up := Vector2(0, -soil_fit.x * k)
+		var down := Vector2(0, size_t.y - soil_fit.x * k)
+		for i in n:
+			var a := Vector2(x0 + i * dx, y0 + float(line[i]))
+			var b := Vector2(x0 + (i + 1) * dx, y0 + float(line[i + 1]))
+			var u0 := (a.x + position.x) / size_t.x
+			var u1 := (b.x + position.x) / size_t.x
+			draw_polygon(PackedVector2Array([a + up, b + up, b + down, a + down]), PackedColorArray([Color.WHITE]), PackedVector2Array([Vector2(u0, 0.002), Vector2(u1, 0.002), Vector2(u1, 0.998), Vector2(u0, 0.998)]), soil[0])
+	else:
+		var top := PackedVector2Array()
+		for i in n + 1:
+			top.append(Vector2(x0 + i * dx, y0 + float(line[i]) + 15.0))
+		draw_polyline(top, Color(colour), 30.0, true)
 
 
 ## The piece the way the rules read it.
@@ -7461,6 +7599,9 @@ func change(new_frame: int, new_state: String, mirror: bool, new_turn: float, si
 
 
 func _draw() -> void:
+	if is_ground():
+		draw_ground()
+		return
 	if Engine.is_editor_hint():
 		mirrored = flipped
 		if art.is_empty():
@@ -7514,6 +7655,7 @@ var player = null
 var crates = []
 var solids = []
 var ents = []
+var hills = []
 var zones = {"water": [], "fan": [], "floor": [], "ladder": [], "tele": [], "field": [], "camera": []}
 var input = thing({"x": 0.0, "y": 0.0, "jumpHeld": false})
 var parts = []
@@ -7885,7 +8027,6 @@ func stepCrates(dt):
 		cr.mdy = cr.y - oy
 
 
-## The ground close to x, and what can change by itself. The Godot version keeps shorter lists of both.
 func moveX(e, dx, canPush):
 	e.hitS = null
 	if not dx:
@@ -7903,6 +8044,17 @@ func moveX(e, dx, canPush):
 		if canPush and s.role == "crate" and pushCrate(s, dx, 0.0, e):
 			continue
 		e.x = s.x - s.hw - e.hw - 0.01 if dx > 0.0 else s.x + s.hw + e.hw + 0.01
+		hit = 1.0 if dx > 0.0 else -1.0
+		e.hitS = s
+	for s in hills:
+		if (not s.alive or (e.x + e.hw) <= (s.x - s.hw)) or (e.x - e.hw) >= (s.x + s.hw) or (e.y + e.hoy - e.hh) >= (s.y + s.hh):
+			continue
+		var lead2 = clampf(e.x + (e.hw if dx > 0.0 else -e.hw), s.x - s.hw, s.x + s.hw)
+		var rise = e.y + e.hoy + e.hh - hillTop(s, lead2)
+		if rise <= maxf(46.0, e.hw * 1.7):
+			continue
+		var out = (wasIn + e.hw) <= (s.x - s.hw + 3.0) if dx > 0.0 else (wasIn - e.hw) >= (s.x + s.hw - 3.0)
+		e.x = (s.x - s.hw - e.hw - 0.01 if dx > 0.0 else s.x + s.hw + e.hw + 0.01) if out else wasIn
 		hit = 1.0 if dx > 0.0 else -1.0
 		e.hitS = s
 	return hit
@@ -7946,6 +8098,14 @@ func pushCrate(cr, dx, dy, by):
 	return true
 
 
+## The height of sloped ground at x
+func hillTop(s, x):
+	var n = s.hs.size() - 1.0
+	var u = clampf((N(x) - s.x + s.hw) / (2.0 * s.hw), 0.0, 1.0) * n
+	var i = minf(floorf(u), n - 1.0)
+	return s.y - s.hh + N(at(s.hs, i)) + (N(at(s.hs, i + 1.0)) - N(at(s.hs, i))) * (u - i)
+
+
 func beltDir(g):
 	return (1.0 if g.p.get("surface") == "beltR" else -1.0) * (-1.0 if g.p.get("wire") and g.p.get("wire") != "none" and chanOn.get(g.p.get("wire")) else 1.0)
 
@@ -7959,6 +8119,7 @@ func zoneAt(list, e):
 
 func moveY(e, dy, top, canPush):
 	var prevB = e.y + e.hoy + e.hh
+	var glide = 44.0 if e.ground and e.ground.role == "hill" and dy >= 0.0 else 0.0
 	e.y += dy
 	e.grounded = false
 	e.ground = null
@@ -7977,6 +8138,25 @@ func moveY(e, dy, top, canPush):
 			e.y = s.y + s.hh + e.hh - e.hoy + 0.01
 			e.bonk = s
 		e.vy = 0.0
+	if not top:
+		for s in hills:
+			if (not s.alive or (e.x + e.hw * 0.7) <= (s.x - s.hw)) or (e.x - e.hw * 0.7) >= (s.x + s.hw):
+				continue
+			var t = hillTop(s, clampf(e.x, s.x - s.hw, s.x + s.hw))
+			var low = e.y + e.hoy + e.hh
+			var under = s.y + s.hh
+			if dy < 0.0 and (prevB - e.hh * 2.0) >= (under - 3.0) and (low - e.hh * 2.0) < under:
+				e.y = under + e.hh - e.hoy + 0.01
+				e.bonk = s
+				e.vy = 0.0
+				continue
+			if low < (t - glide) or prevB > (t + 76.0) or (low - e.hh * 2.0) > under:
+				continue
+			e.y = t - e.hh - e.hoy - 0.01
+			if dy >= 0.0:
+				e.vy = 0.0
+				e.grounded = true
+				e.ground = s
 	if dy > 0.0 and not top and e == player and has("waterWalk") and not (input.y > 0.5):
 		for s in zones.get("water"):
 			var t = s.y - s.hh
@@ -9284,6 +9464,9 @@ func makeEnt(o):
 		e.kids = []
 	if role == "solid" or role == "platform":
 		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
+	if role == "hill":
+		e.hs = hillLine(e.p, e.w, e.h)
+		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
 	if e.p.get("hidden") and (role == "solid" or role == "breakable"):
 		e.hid2 = true
 	return e
@@ -9375,7 +9558,14 @@ func standing(x, y):
 	for s in plats:
 		if s.alive and s.role == "platform" and x > (s.x - s.hw) and x < (s.x + s.hw) and y > (s.y - s.hh) and y < (s.y + s.hh):
 			return true
+	for s in hills:
+		if inHill(s, x, y) or inHill(s, x, y + 60.0):
+			return true
 	return false
+
+
+func inHill(s, x, y):
+	return s.alive and x > (s.x - s.hw) and x < (s.x + s.hw) and y < (s.y + s.hh) and y > hillTop(s, x)
 
 
 ## Something solid moved or closed onto the player: slide them out the short way
@@ -10764,6 +10954,17 @@ func stepShots(dt):
 								sfx("pop")
 					struck = dead
 					break
+		if (not dead and not s.back) and not s.ghost:
+			for b in hills:
+				if inHill(b, s.x, s.y):
+					if s.bounce > 0.0:
+						s.bounce -= 1.0
+						s.vy = (-absf(s.vy)) - 120.0
+						s.y = hillTop(b, s.x) - 14.0
+					else:
+						dead = true
+					struck = dead
+					break
 		if not dead:
 			for e in ents:
 				if e.alive and not e.ghosted and (e.role == "enemy" or (e.role == "hazard" and e.p.get("brittle")) or (e.role == "spawner" and N(e.p.get("hp")) > 0.0) or (e.role == "switch" and e.p.get("mode") == "shot")) and not (e.dying > 0.0) and absf(s.x - e.x) < (e.hw + 16.0) and absf(s.y - e.y - e.hoy) < (e.hh + 16.0):
@@ -10853,6 +11054,11 @@ func stepShots(dt):
 				if blocks(b) and b.role != "valve" and not b.p.get("shotPass") and not b.p.get("foeWall") and s.x > (b.x - b.hw) and s.x < (b.x + b.hw) and s.y > (b.y - b.hh) and s.y < (b.y + b.hh):
 					dead = true
 					break
+		if not dead:
+			for b in hills:
+				if inHill(b, s.x, s.y):
+					dead = true
+					break
 		var p = player
 		if (not dead and not p.gone) and not p.ghost and absf(s.x - p.x) < (p.hw + 14.0) and absf(s.y - p.y - p.hoy) < (p.hh + 14.0):
 			hurt(false, s.x - s.vx, s.y - s.vy, 1.0)
@@ -10866,6 +11072,7 @@ func index():
 	var by = func(r): return ents.filter(func(e): return e.role == r)
 	solids = ents.filter(func(e): return e.role == "solid" or e.role == "door" or e.role == "gate" or e.role == "crumble" or e.role == "breakable" or e.role == "crate" or e.role == "valve")
 	plats = ents.filter(func(e): return e.role == "platform" or e.role == "ladder")
+	hills = by.call("hill")
 	movers = ents.filter(func(e): return e.m)
 	crates = by.call("crate")
 	switches = by.call("switch")
@@ -11152,6 +11359,11 @@ func groundBelow(x, y):
 			var t = s.y - s.hh
 			if t >= (N(y) - 4.0) and t < best:
 				best = t
+	for s in hills:
+		if s.alive and N(x) > (s.x - s.hw) and N(x) < (s.x + s.hw):
+			var t = hillTop(s, x)
+			if t >= (N(y) - 60.0) and t < best:
+				best = t
 	return best
 
 
@@ -11169,6 +11381,7 @@ signal rumbled(ms: float, power: float)
 signal hushed(all: bool)                               ## the music stops, or everything does
 
 const Thing = preload("res://scripts/thing.gd")
+const Piece = preload("res://scripts/piece.gd")
 const TILE := 120.0
 const VW := 3840.0
 const VH := 2160.0
@@ -11302,6 +11515,11 @@ func makeObject(a, x, y, extra = null) -> Dictionary:
 	return o
 
 
+## The line of sloped ground: heights below the top of the box, from left to right.
+func hillLine(p: Dictionary, w, h) -> Array:
+	return Piece.hill_line(p, N(w), N(h))
+
+
 ## The upright box a piece uses for touching. The hero and dangers are a little smaller than they look, pick-ups a little bigger.
 func hitboxOf(o: Dictionary):
 	var role = o.get("role", "none")
@@ -11376,7 +11594,7 @@ func live() -> Array:
 
 
 func still(e) -> bool:
-	return e.role in ["none", "solid", "platform", "ladder", "water", "fan", "floor", "field", "valve", "music", "sound"] and e.m == null and not (e.ttl > 0.0 or e.hop > 0.0 or e.dropIn or e.kid or e == self.floodE) and not (e.p.get("fall") or e.p.get("sinks") or e.p.get("back") or e.p.get("swell")) and (not e.p.get("wire") or e.p.get("wire") == "none")
+	return e.role in ["none", "solid", "hill", "platform", "ladder", "water", "fan", "floor", "field", "valve", "music", "sound"] and e.m == null and not (e.ttl > 0.0 or e.hop > 0.0 or e.dropIn or e.kid or e == self.floodE) and not (e.p.get("fall") or e.p.get("sinks") or e.p.get("back") or e.p.get("swell")) and (not e.p.get("wire") or e.p.get("wire") == "none")
 
 
 func sort_ground() -> void:
@@ -11816,6 +12034,19 @@ func _draw() -> void:
 	for i in level.layer_art.size():
 		var q: Array = level.layer_info[i]          # how fast it drifts, where it sits
 		var at := Vector2(float(q[1]) - view.position.x * float(q[0]), float(q[2]) - (view.position.y - float(level.options.get("start_y", 0))) * 0.06 * float(q[3]))
+		if q.size() > 4:                                # a picture layer that goes on for ever
+			var w := float(q[4])
+			var h := float(q[5])
+			if at.y > size.y or at.y + h < 0.0:
+				continue
+			if int(q[6]) == 1:
+				at.x = fposmod(at.x, w) - w
+			while at.x < size.x:
+				draw_texture_rect(level.layer_art[i], Rect2(at, Vector2(w + 1.0, h)), false, Color(1, 1, 1, float(q[7])))
+				if int(q[6]) != 1:
+					break
+				at.x += w
+			continue
 		if at.x < size.x and at.x + level.layer_art[i].get_width() > 0:
 			draw_texture(level.layer_art[i], at)
 </script>
@@ -12094,6 +12325,7 @@ var hoy = 0.0
 var hoy0 = 0.0
 var hp = 0.0
 var hp0 = 0.0
+var hs = null
 var hurtT = 0.0
 var hw = 0.0
 var hw0 = 0.0
@@ -13118,6 +13350,16 @@ function handlePts(o) {
   pts.push({ x: top.x + sn * 26, y: top.y - cs * 26, rot: true, ax: top.x, ay: top.y });
   return pts;
 }
+/* What can be pulled right now: the selected piece, or the box around several. A piece shows its squares as soon as it is placed. */
+const SHAPED = o => { const d = defOf(o.a) || {}; return !(d.tile || d.cat === 'Shapes' || ['solid', 'platform', 'hill', 'water', 'field', 'camera', 'music', 'sound', 'floor'].includes(o.role)); };   // keeps its proportions when a corner is pulled
+function grabBox() {
+  const L = selected().filter(o => !o.lock); if (!L.length || L.length !== sel.size || !(tool === 'select' || (tool === 'draw' && fresh && sel.has(fresh)))) return null; if (L.length === 1) return L[0];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const o of L) { const q = Math.abs(((o.rot || 0) % 180 + 180) % 180 - 90) < 45, w = q ? o.h : o.w, hh = q ? o.w : o.h; x0 = Math.min(x0, o.x - w / 2); x1 = Math.max(x1, o.x + w / 2); y0 = Math.min(y0, o.y - hh / 2); y1 = Math.max(y1, o.y + hh / 2); }
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, rot: 0, many: L };
+}
+let fresh = null;                                    // the piece that was just placed
+/* A hill keeps its outline when it is pulled by the bottom, and its outline grows with it when pulled by the top. */
+const hillScale = (p, k) => { if (p.hs) p.hs = p.hs.split(',').map(v => Math.round(v * k)).join(','); if (p.rise) p.rise = Math.round(p.rise * k); };
 const ptr = { mode: null, id: -1, ghost: null, hover: null, marquee: null, touches: new Map() };
 
 function draw() {
@@ -13191,12 +13433,13 @@ function draw() {
     c.beginPath(); c.moveTo(p[0].x, p[0].y); for (let i = 1; i < 4; i++) c.lineTo(p[i].x, p[i].y); c.closePath();
     c.strokeStyle = '#101113'; c.lineWidth = 3.5; c.stroke(); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.setLineDash([7, 5]); c.lineDashOffset = -(performance.now() / 60) % 12; c.stroke(); c.setLineDash([]);
   }
-  if (list.length === 1 && tool === 'select' && !list[0].lock) {
-    const hs = handlePts(list[0]), r = hs[8];
-    c.beginPath(); c.moveTo(r.ax, r.ay); c.lineTo(r.x, r.y); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.stroke();
+  const gb = grabBox(); if (gb) {
+    const hs = handlePts(gb), r = hs[8]; if (gb.many) { hs.pop(); c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.setLineDash([3, 4]); c.strokeRect(hs[0].x, hs[0].y, hs[4].x - hs[0].x, hs[4].y - hs[0].y); c.setLineDash([]); } else {
+    c.beginPath(); c.moveTo(r.ax, r.ay); c.lineTo(r.x, r.y); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.stroke(); }
+    if (ptr.mode === 'resize' && ptr.at) { const t = Math.round(gb.w) + ' × ' + Math.round(gb.h), tw = c.measureText(t).width; c.fillStyle = 'rgba(16,17,19,.9)'; c.fillRect(ptr.at.sx + 16, ptr.at.sy + 16, tw + 12, 20); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(t, ptr.at.sx + 22, ptr.at.sy + 26); c.textBaseline = 'top'; }
     for (const p of hs) {
       c.fillStyle = p.rot ? '#3fd0ff' : '#ffffff'; c.strokeStyle = '#101113'; c.lineWidth = 1.5;
-      if (p.rot) { c.beginPath(); c.arc(p.x, p.y, 5.5, 0, 7); c.fill(); c.stroke(); } else { c.fillRect(p.x - 4.5, p.y - 4.5, 9, 9); c.strokeRect(p.x - 4.5, p.y - 4.5, 9, 9); }
+      if (p.rot) { c.beginPath(); c.arc(p.x, p.y, 6, 0, 7); c.fill(); c.stroke(); } else { const k = ptr.mode === 'resize' && ptr.h && ptr.h.hx === p.hx && ptr.h.hy === p.hy ? 7 : 5.5; c.fillRect(p.x - k, p.y - k, k * 2, k * 2); c.strokeRect(p.x - k, p.y - k, k * 2, k * 2); }
     }
   }
   if (ptr.marquee) {
@@ -13223,11 +13466,13 @@ function hitTest(wx, wy) {
   return null;
 }
 function hitHandle(sx, sy, coarse) {
-  const list = selected();
-  if (list.length !== 1 || list[0].lock) return null;
-  const r = coarse ? 18 : 9;
-  const hs = handlePts(list[0]);
-  for (let i = hs.length - 1; i >= 0; i--) if (Math.abs(hs[i].x - sx) <= r && Math.abs(hs[i].y - sy) <= r) return hs[i];
+  const o = grabBox(); if (!o) return null;
+  const r = coarse ? 22 : 11, hs = handlePts(o); if (o.many) hs.pop();
+  let best = null, bd = r + 0.01; for (const q of hs) { const d = Math.max(Math.abs(q.x - sx), Math.abs(q.y - sy)); if (d < bd || (d < r && q.rot && (!best || !best.rot))) { bd = d; best = q; } }
+  if (best) return best; if (tool !== 'select') return null;
+  /* anywhere along a side works too, a little outside it or just inside */
+  const a = (o.rot || 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), m = toScreen(o.x, o.y), dx = sx - m.x, dy = sy - m.y, lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs, W = o.w * view.z / 2, H = o.h * view.z / 2, out = coarse ? 14 : 7, inn = Math.min(4, Math.min(W, H) * 0.25);
+  if (Math.abs(ly) < H && Math.abs(lx) > W - inn && Math.abs(lx) < W + out) return hs[lx > 0 ? 3 : 7]; if (Math.abs(lx) < W && Math.abs(ly) > H - inn && Math.abs(ly) < H + out) return hs[ly > 0 ? 5 : 1];
   return null;
 }
 const snapV = v => snap ? Math.round(v / grid) * grid : Math.round(v);
@@ -13274,17 +13519,17 @@ stage.addEventListener('pointerdown', function (e) {
   if (tool === 'draw' && armed.indexOf('stamp:') === 0) { ptr.mode = 'stamp'; placeStamp(defOf(armed).stamp, w); ptr.changed = true; return; }
   if (e.button === 1 || e.button === 2 || tool === 'pan' || spaceDown) { ptr.mode = 'pan'; ptr.vx = view.x; ptr.vy = view.y; stage.style.cursor = 'grabbing'; return; }
   if (tool === 'erase') { ptr.mode = 'erase'; eraseAt(w); return; }
-  if (tool === 'draw') {
+  const hd = hitHandle(w.sx, w.sy, coarse);
+  if (tool === 'draw' && !hd) {
     const d = defOf(armed), p = placePos(d, w.x, w.y);
     ptr.mode = 'draw'; ptr.cell0 = p; ptr.made = []; ptr.cells = new Set();
     if (d.tile) { const b = tileBox(d, p, p), o = newObject(armed, b.x, b.y, { w: b.w, h: b.h }); S().objects.push(o); ptr.made.push(o); ptr.tileObj = o; }
     else { const o = scatterOf(newObject(armed, p.x, p.y)); S().objects.push(o); ptr.made.push(o); ptr.cells.add(p.cx + ',' + p.cy); ptr.tileObj = null; ptr.fill = e.shiftKey && snap; }
     ptr.ghost = null; ptr.changed = true; redraw(); return;
   }
-  const hd = hitHandle(w.sx, w.sy, coarse);
   if (hd) {
-    const o = selected()[0];
-    ptr.mode = hd.rot ? 'rotate' : 'resize'; ptr.h = hd; ptr.o0 = { x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot || 0 }; return;
+    const o = grabBox(); ptr.ghost = null;
+    ptr.mode = hd.rot ? 'rotate' : 'resize'; ptr.h = hd; ptr.o0 = { x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot || 0, keep: o.many ? true : SHAPED(o), all: o.many ? o.many.map(q => ({ o: q, x: q.x, y: q.y, w: q.w, h: q.h, p: JSON.stringify(q.p || {}) })) : null, p: JSON.stringify(o.p || {}) }; return;
   }
   const o = hitTest(w.x, w.y);
   if (o) {
@@ -13311,8 +13556,9 @@ stage.addEventListener('pointermove', function (e) {
     ptr.pd = d; ptr.pc = { x: cx, y: cy }; redraw(); return;
   }
   if (!ptr.mode) {
-    if (tool === 'draw') setGhost(w);
-    else if (tool === 'select') { const hd = hitHandle(w.sx, w.sy, false); stage.style.cursor = hd ? (hd.rot ? 'grab' : (hd.hx * hd.hy > 0 ? 'nwse-resize' : hd.hx * hd.hy < 0 ? 'nesw-resize' : hd.hx ? 'ew-resize' : 'ns-resize')) : hitTest(w.x, w.y) ? 'move' : 'default'; }
+    const hd = tool === 'draw' || tool === 'select' ? hitHandle(w.sx, w.sy, false) : null, turn = hd && !hd.rot ? ((Math.round((Math.atan2(hd.hy, hd.hx) * 180 / Math.PI + ((selected()[0] || {}).rot || 0) * (sel.size === 1 ? 1 : 0)) / 45) % 4) + 4) % 4 : 0, cur = hd ? (hd.rot ? 'grab' : ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][turn]) : '';
+    if (tool === 'draw') { if (hd) { if (ptr.ghost) { ptr.ghost = null; redraw(); } stage.style.cursor = cur; } else { stage.style.cursor = 'crosshair'; setGhost(w); } }
+    else if (tool === 'select') stage.style.cursor = cur || (hitTest(w.x, w.y) ? 'move' : 'default');
     return;
   }
   if (e.pointerId !== ptr.id) return;
@@ -13343,15 +13589,17 @@ stage.addEventListener('pointermove', function (e) {
     ptr.changed = true; liveNumbers(); redraw(); return;
   }
   if (ptr.mode === 'resize') {
-    const o = selected()[0], o0 = ptr.o0, a = o0.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), hd = ptr.h;
+    const o0 = ptr.o0, a = o0.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), hd = ptr.h;
     const dx = w.x - ptr.start.x, dy = w.y - ptr.start.y;
     let lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
     let nw = o0.w, nh = o0.h;
     if (hd.hx) { let edge = hd.hx * o0.w / 2 + lx; if (snap && !o0.rot && !e.altKey) edge = snapV(o0.x + edge) - o0.x; nw = Math.max(8, hd.hx * edge + o0.w / 2); }
     if (hd.hy) { let edge = hd.hy * o0.h / 2 + ly; if (snap && !o0.rot && !e.altKey) edge = snapV(o0.y + edge) - o0.y; nh = Math.max(8, hd.hy * edge + o0.h / 2); }
-    if (e.shiftKey && hd.hx && hd.hy) { const k = Math.max(nw / o0.w, nh / o0.h); nw = o0.w * k; nh = o0.h * k; }
+    if (e.shiftKey !== o0.keep && hd.hx && hd.hy) { const k = Math.max(nw / o0.w, nh / o0.h, 8 / Math.min(o0.w, o0.h)); nw = o0.w * k; nh = o0.h * k; }
     const sx = hd.hx * (nw - o0.w) / 2, sy = hd.hy * (nh - o0.h) / 2;
-    o.w = Math.round(nw); o.h = Math.round(nh); o.x = Math.round(o0.x + sx * cs - sy * sn); o.y = Math.round(o0.y + sx * sn + sy * cs);
+    const cx = o0.x + sx * cs - sy * sn, cy = o0.y + sx * sn + sy * cs, kx = nw / o0.w, ky = nh / o0.h;
+    if (o0.all) for (const q of o0.all) { const t = Math.abs(((q.o.rot || 0) % 180 + 180) % 180 - 90) < 45; q.o.w = Math.max(8, Math.round(q.w * (t ? ky : kx))); q.o.h = Math.max(8, Math.round(q.h * (t ? kx : ky))); q.o.x = Math.round(cx + (q.x - o0.x) * kx); q.o.y = Math.round(cy + (q.y - o0.y) * ky); if (q.o.role === 'hill') { q.o.p = JSON.parse(q.p); hillScale(q.o.p, ky); } }
+    else { const o = selected()[0]; o.w = Math.round(nw); o.h = Math.round(nh); o.x = Math.round(cx); o.y = Math.round(cy); if (o.role === 'hill') { o.p = JSON.parse(o0.p); if (hd.hy < 0) hillScale(o.p, ky); } }
     ptr.changed = true; liveNumbers(); redraw(); return;
   }
   if (ptr.mode === 'rotate') {
@@ -13376,7 +13624,7 @@ function endPointer(e) {
     if ((x1 - x0) * view.z > 4 || (y1 - y0) * view.z > 4) for (const o of S().objects) if (!o.lock && o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 && o.y + o.h / 2 > y0 && o.y - o.h / 2 < y1) sel.add(o.id);
     selChanged(); return;
   }
-  if (mode === 'draw' && ptr.made && ptr.made.length === 1) { sel.clear(); sel.add(ptr.made[0].id); selChanged(); }
+  if (mode === 'draw' && ptr.made && ptr.made.length === 1) { sel.clear(); sel.add(ptr.made[0].id); fresh = ptr.made[0].id; selChanged(); }
   if (ptr.changed) { commit(); refreshLists(); if (mode !== 'draw') renderInspector(); }
 }
 stage.addEventListener('pointerup', endPointer);
@@ -13405,13 +13653,13 @@ function setTool(t) {
 }
 function arm(a) { armed = a; setTool('draw'); if (sel.size) renderInspector(); if (window.matchMedia('(max-width:980px)').matches) $('left').classList.remove('open'); }
 function hint() {
-  const n = sel.size, d = defOf(armed);
+  const n = sel.size, d = defOf(armed), list1 = n === 1 ? selected()[0] : null;
   $('hint').textContent = in3d() && !game ? 'Drag to look around, right-drag to slide, scroll to zoom. Click an object to select it, or pick a model to place it.' : game ? 'Playing. Esc pauses. Press Stop to go back to editing.'
     : tool === 'draw' ? 'Click to place ' + d.name + (d.tile ? '. Drag to stretch it over the grid.' : '. Drag to lay out a row.') + ' Esc when done.'
     : tool === 'erase' ? 'Click or drag over pieces to erase them.'
     : tool === 'paint' ? 'Click or drag over pieces to give them the paint colours. Press I over a piece to pick its colours up.'
     : tool === 'pan' ? 'Drag to move the view. Scroll to zoom.'
-    : n === 1 ? 'Drag to move. Pull a square to resize, the dot to turn. Arrow keys nudge.'
+    : n === 1 ? 'Drag to move. Pull a side or a corner to resize, the dot to turn.' + (list1 && SHAPED(list1) ? ' Corners keep the proportions, hold Shift to stretch.' : ' Hold Shift on a corner to keep the proportions.')
     : n > 1 ? n + ' pieces selected. Drag to move them together.'
     : 'Click a piece to select it. Pick one in the Library to place it.';
   $('roSel').textContent = n;
@@ -16062,7 +16310,7 @@ async function godotEntries(src, step, three) {
   /* pictures: one file for each different look */
   const looks = new Map(), PART = 2048;
   const look = async function (o) {
-    const key = JSON.stringify([o.a, o.w, o.h, o.color, o.color2, o.text, o.role, o.p]); if (looks.has(key)) return looks.get(key);
+    if (/^gr-/.test(o.a)) return groundLook(o); const key = JSON.stringify([o.a, o.w, o.h, o.color, o.color2, o.text, o.role, o.p]); if (looks.has(key)) return looks.get(key);
     const big = Math.max(o.w, o.h), pad = Math.round(clamp(big * 0.3, 30, big > 1200 ? 60 : 170)), W = Math.ceil(o.w) + pad * 2, H = Math.ceil(o.h) + pad * 2, base = Object.assign({}, o, { x: 0, y: 0, rot: 0, flip: false, op: 1 }), name = o.a.replace(/^img:/, 'picture-').replace(/[^a-zA-Z0-9_-]/g, '') + '-' + looks.size, info = { files: [], cols: 1, frames: 1, w: W, h: H, states: {} };
     looks.set(key, info); const shot = (n, f) => { const cv = document.createElement('canvas'); cv.width = W * n; cv.height = H; const c = cv.getContext('2d'); for (let i = 0; i < n; i++) { c.save(); c.beginPath(); c.rect(W * i, 0, W, H); c.clip(); c.translate(W * i + W / 2, H / 2); const q = f(i); G.drawObject(c, base, q[0], q[1], p); c.restore(); } return cv; };
     if (W > PART || H > PART) {
@@ -16082,6 +16330,10 @@ async function godotEntries(src, step, three) {
     }
     return info;
   };
+  /* ground with a picture: two files for each look, and Godot draws the outline itself */
+  const soils = new Map(), groundLook = async function (o) { const info = { files: [], cols: 1, frames: 1, w: Math.ceil(o.w), h: Math.ceil(o.h), states: {} }, k = o.p && o.p.tx, a = k && p.assets[k]; if (!a || !a.gr) return info; let q = soils.get(k); if (!q) { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = a.src; }), cut = async (y, hh, n) => { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = hh; cv.getContext('2d').drawImage(im, 0, -y); const f = 'art/ground-' + k + '-' + n + '.png'; add(f, await canvasBytes(cv)); return f; }; q = { f: [await cut(0, a.gr[0], 'top'), await cut(a.gr[0], Math.max(1, im.naturalHeight - a.gr[0]), 'earth')], fit: [a.gr[1], a.gr[2]] }; soils.set(k, q); } info.soil = q; return info; };
+  /* the picture layers of a level, kept as they are */
+  const pics = new Map(), pictureLayers = async function (s) { const out3 = []; for (const q of s.layers) { const a = p.assets[q.a]; let f = pics.get(q.a); if (!f) { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = a.src; }), cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); f = { file: 'art/layer-' + q.a + '.png', w: cv.width, h: cv.height }; add(f.file, await canvasBytes(cv)); pics.set(q.a, f); } out3.push({ file: f.file, k: q.k, x: q.x, y: q.y, more: [q.vk / 0.06, f.w * q.h / f.h, q.h, q.one ? 0 : 1, q.op] }); } return out3; };
   /* backdrops: the layers that drift are drawn apart, then put together again and compared with the real thing */
   const backdrop = async function (s, wide, y0, n) {
     const draw = (px, c, cx) => { const real = G.drawBackdrop; real(c, s, cx, y0, 0, false, px); }, whole = document.createElement('canvas'); whole.width = VW; whole.height = VH; draw(null, whole.getContext('2d'), 0);
@@ -16098,15 +16350,15 @@ async function godotEntries(src, step, three) {
   /* levels: ordinary Godot scenes */
   const levels = [], skies = new Map();
   for (let si = 0; si < p.scenes.length; si++) {
-    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si]; if (s.kind === '3d') { const c = three && await three.cover(si, add), f = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + f); add(f, '[gd_scene load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/level.gd" id="1"]\n' + (c ? '[ext_resource type="Texture2D" path="res://' + c + '" id="2"]\n' : '') + '\n[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\n' + (c ? 'backdrop = ExtResource("2")\n' : '') + 'options = {"music": "none", "cover": true}\n'); continue; } const cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam]); let sky = skies.get(bk);
-if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } skies.set(bk, sky); }
+    say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si]; if (s.kind === '3d') { const c = three && await three.cover(si, add), f = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + f); add(f, '[gd_scene load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/level.gd" id="1"]\n' + (c ? '[ext_resource type="Texture2D" path="res://' + c + '" id="2"]\n' : '') + '\n[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\n' + (c ? 'backdrop = ExtResource("2")\n' : '') + 'options = {"music": "none", "cover": true}\n'); continue; } const cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam, s.layers]); let sky = skies.get(bk);
+if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } if (s.layers && s.layers.length) sky.layers = await pictureLayers(s); skies.set(bk, sky); }
     const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky.file]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; };
     const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', wx: s.wx || {}, start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol, cam: s.cam || {} };
-    let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\n' + (sky.layers.length ? 'layer_art = Array[Texture2D]([' + sky.layers.map(l => ref('Texture2D', 'res://' + l.file)).join(', ') + '])\nlayer_info = ' + gdVal(sky.layers.map(l => [l.k, l.x, l.y, 1])) + '\n' : '') + 'options = ' + gdVal(opt) + '\n', n = 0;
+    let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\n' + (sky.layers.length ? 'layer_art = Array[Texture2D]([' + sky.layers.map(l => ref('Texture2D', 'res://' + l.file)).join(', ') + '])\nlayer_info = ' + gdVal(sky.layers.map(l => l.more ? [l.k, l.x, l.y].concat(l.more) : [l.k, l.x, l.y, 1])) + '\n' : '') + 'options = ' + gdVal(opt) + '\n', n = 0;
     for (const o of s.objects) {
       const seen = o.role !== 'camera' && !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, P = Object.assign({}, o.p);
       const nm = (o.name || (G.CAT_BY_ID[o.a] || {}).name || 'Piece').replace(/[^\p{L}\p{N} _-]/gu, '').trim() + ' ' + (++n); body += '\n[node name=' + gdText(nm) + ' type="Node2D" parent="."]\n' + (o.op != null && o.op < 1 ? 'modulate = Color(1, 1, 1, ' + gdNum(o.op) + ')\n' : '') + (o.role === 'player' ? 'z_index = 2\n' : o.depth != null && o.depth !== 1 ? 'z_index = ' + (o.depth < 1 ? -10 : 10) + '\n' : '') + 'position = ' + gdVec(o.x, o.y) + '\n' + (o.rot ? 'rotation = ' + gdNum(o.rot * Math.PI / 180) + '\n' : '') + 'script = ExtResource("2")\nrole = ' + gdText(o.role) + '\nasset = ' + gdText(o.a) + '\n' +
-        (L ? 'art = Array[Texture2D]([' + L.files.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\n' + (L.cols > 1 ? 'art_columns = ' + L.cols + '\n' : '') + (L.frames > 1 ? 'frames = ' + L.frames + '\n' : '') + 'art_size = ' + gdVec(L.w, L.h) + '\n' + (Object.keys(L.states).length ? 'states = {' + Object.keys(L.states).map(k => gdText(k) + ': ' + ref('Texture2D', 'res://' + L.states[k])).join(', ') + '}\n' : '') : '') + 'box = ' + gdVec(o.w, o.h) + '\ncolour = ' + gdText(o.color || '#ffffff') + '\ncolour2 = ' + gdText(o.color2 || '#ffffff') + '\n' + (o.text ? 'text = ' + gdText(o.text) + '\n' : '') + (o.flip ? 'flipped = true\n' : '') + (o.depth != null && o.depth !== 1 ? 'depth = ' + gdNum(o.depth) + '\n' : '') + (Object.keys(P).length ? 'options = ' + gdVal(P) + '\n' : '') + (o.m && o.m.type && o.m.type !== 'none' ? 'motion = ' + gdVal(o.m) + '\n' : '');
+        (L && L.files.length ? 'art = Array[Texture2D]([' + L.files.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\n' + (L.cols > 1 ? 'art_columns = ' + L.cols + '\n' : '') + (L.frames > 1 ? 'frames = ' + L.frames + '\n' : '') + 'art_size = ' + gdVec(L.w, L.h) + '\n' + (Object.keys(L.states).length ? 'states = {' + Object.keys(L.states).map(k => gdText(k) + ': ' + ref('Texture2D', 'res://' + L.states[k])).join(', ') + '}\n' : '') : '') + 'box = ' + gdVec(o.w, o.h) + '\ncolour = ' + gdText(o.color || '#ffffff') + '\ncolour2 = ' + gdText(o.color2 || '#ffffff') + '\n' + (o.text ? 'text = ' + gdText(o.text) + '\n' : '') + (o.flip ? 'flipped = true\n' : '') + (o.depth != null && o.depth !== 1 ? 'depth = ' + gdNum(o.depth) + '\n' : '') + (L && L.soil ? 'soil = Array[Texture2D]([' + L.soil.f.map(f => ref('Texture2D', 'res://' + f)).join(', ') + '])\nsoil_fit = ' + gdVec(L.soil.fit[0], L.soil.fit[1]) + '\n' : '') + (Object.keys(P).length ? 'options = ' + gdVal(P) + '\n' : '') + (o.m && o.m.type && o.m.type !== 'none' ? 'motion = ' + gdVal(o.m) + '\n' : '');
     }
     const file = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + file); add(file, '[gd_scene load_steps=' + (ext.length + 1) + ' format=3]\n\n' + ext.map((q, i) => '[ext_resource type="' + q[0] + '" path="' + q[1] + '" id="' + (i + 1) + '"]').join('\n') + '\n\n' + body);
   }
@@ -16164,7 +16416,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '7.2';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '7.3';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   dialog('The studio has been updated', [h('p', { text: 'This page was open while a new version came in, so its 3D half does not fit any more. Your game is saved. Reload the page to go on.' })], [['Later'], ['Reload', go, 'primary']]); return new Promise(function () {});

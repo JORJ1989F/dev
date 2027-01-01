@@ -23,7 +23,7 @@ function plain(src, max) {              // keep only simple values from loaded d
     const v = src[k];
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
-    else if (typeof v === 'string') out[k] = v.slice(0, 300);
+    else if (typeof v === 'string') out[k] = v.slice(0, k === 'hs' ? 6000 : 300);
     if (++n >= (max || 240)) break;
   }
   return out;
@@ -84,10 +84,11 @@ function normProject(p) {
     for (const k of Object.keys(p.assets).slice(0, 600)) {
       const a = p.assets[k];
       if (a && typeof a.src === 'string' && IMG_SRC.test(a.src) && /^[a-z0-9]{1,24}$/i.test(k)) out.assets[k] = { id: k, name: String(a.name || 'Picture').slice(0, 60), src: a.src, w: num(a.w, 240, 1, 8192), h: num(a.h, 240, 1, 8192) };
-      if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40); if (out.assets[k]) { const f = normSheet(a.fr); if (f) out.assets[k].fr = f; if (typeof a.toy === 'string') out.assets[k].toy = a.toy.slice(0, 60); }
+      if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40); if (out.assets[k]) { const f = normSheet(a.fr); if (f) out.assets[k].fr = f; if (typeof a.toy === 'string') out.assets[k].toy = a.toy.slice(0, 60); if (Array.isArray(a.gr) && a.gr.length === 3) out.assets[k].gr = [Math.round(num(a.gr[0], 64, 1, 4096)), num(a.gr[1], 0, 0, 2048), num(a.gr[2], 1, 0.05, 20)]; }
     }
   }
-  const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 60) : [];
+  LASTP.p = out;
+  const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 120) : [];
   for (const s of scenes) {
     if (!s || typeof s !== 'object') continue;
     if (s.kind === '3d') { out.scenes.push(norm3(s)); continue; }
@@ -100,7 +101,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     });
   }

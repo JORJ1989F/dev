@@ -17,6 +17,8 @@ extends Node2D
 @export var colour2 := "#ffffff"
 @export var text := ""
 @export var options := {}                               ## Speed, points, channel, song and so on.
+@export var soil: Array[Texture2D] = []                 ## Ground drawn with a picture: the top edge, then the earth under it.
+@export var soil_fit := Vector2(0, 1)                   ## How much of the top edge is above the ground line, and the size of a picture pixel.
 @export var motion := {}                                ## How it travels, if it does.
 
 var frame := 0
@@ -27,6 +29,76 @@ var turn := 0.0
 var grow := Vector2.ONE
 var squash := 1.0
 var shade := 1.0
+
+
+## The line of sloped ground, as the rules and the picture both use it.
+static func hill_line(p: Dictionary, w: float, h: float) -> Array:
+	var out := []
+	if str(p.get("hs", "")) != "":
+		for v in str(p.hs).split(","):
+			out.append(float(v))
+		if out.size() == 1:
+			out.append(out[0])
+		return out
+	var n := clampi(roundi(w / 40.0), 2, 240)
+	var r := minf(float(p.get("rise", 0)) if float(p.get("rise", 0)) > 0.0 else h * 0.5, h - 20.0)
+	for i in n + 1:
+		var u := i / float(n)
+		var ease_u := u * u * (3.0 - 2.0 * u)
+		var k := 0.0
+		match str(p.get("shape", "hill")):
+			"up": k = 1.0 - ease_u
+			"down": k = ease_u
+			"ramp": k = 1.0 - u
+			"ramp2": k = u
+			"dip": k = pow(sin(u * PI), 2.0)
+			"waves": k = 0.5 - 0.5 * cos(u * TAU * maxf(1.0, roundf(w / 1400.0)))
+			"flat": k = 0.0
+			_: k = 1.0 - pow(sin(u * PI), 2.0)
+		out.append(roundf(r * k))
+	return out
+
+
+func is_ground() -> bool:
+	return asset.begins_with("gr-")
+
+
+func draw_ground() -> void:
+	var line: Array = hill_line(options, box.x, box.y) if role == "hill" else [0.0, 0.0]
+	var n := line.size() - 1
+	var x0 := -box.x / 2.0
+	var y0 := -box.y / 2.0
+	var dx := box.x / n
+	var pic := soil.size() > 1 and soil[0] and soil[1]
+	var k := soil_fit.y
+	var size_b := soil[1].get_size() * k if pic else Vector2.ONE
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	for i in n:
+		var a := Vector2(x0 + i * dx, y0 + float(line[i]))
+		var b := Vector2(x0 + (i + 1) * dx, y0 + float(line[i + 1]))
+		var pts := PackedVector2Array([a, b, Vector2(b.x, box.y / 2.0), Vector2(a.x, box.y / 2.0)])
+		if pic:
+			var uv := PackedVector2Array()
+			for q in pts:
+				uv.append((q + position) / size_b)
+			draw_polygon(pts, PackedColorArray([Color.WHITE]), uv, soil[1])
+		else:
+			draw_colored_polygon(pts, Color(colour2))
+	if pic:
+		var size_t := soil[0].get_size() * k
+		var up := Vector2(0, -soil_fit.x * k)
+		var down := Vector2(0, size_t.y - soil_fit.x * k)
+		for i in n:
+			var a := Vector2(x0 + i * dx, y0 + float(line[i]))
+			var b := Vector2(x0 + (i + 1) * dx, y0 + float(line[i + 1]))
+			var u0 := (a.x + position.x) / size_t.x
+			var u1 := (b.x + position.x) / size_t.x
+			draw_polygon(PackedVector2Array([a + up, b + up, b + down, a + down]), PackedColorArray([Color.WHITE]), PackedVector2Array([Vector2(u0, 0.002), Vector2(u1, 0.002), Vector2(u1, 0.998), Vector2(u0, 0.998)]), soil[0])
+	else:
+		var top := PackedVector2Array()
+		for i in n + 1:
+			top.append(Vector2(x0 + i * dx, y0 + float(line[i]) + 15.0))
+		draw_polyline(top, Color(colour), 30.0, true)
 
 
 ## The piece the way the rules read it.
@@ -62,6 +134,9 @@ func change(new_frame: int, new_state: String, mirror: bool, new_turn: float, si
 
 
 func _draw() -> void:
+	if is_ground():
+		draw_ground()
+		return
 	if Engine.is_editor_hint():
 		mirrored = flipped
 		if art.is_empty():

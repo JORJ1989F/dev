@@ -233,6 +233,16 @@ function handlePts(o) {
   pts.push({ x: top.x + sn * 26, y: top.y - cs * 26, rot: true, ax: top.x, ay: top.y });
   return pts;
 }
+/* What can be pulled right now: the selected piece, or the box around several. A piece shows its squares as soon as it is placed. */
+const SHAPED = o => { const d = defOf(o.a) || {}; return !(d.tile || d.cat === 'Shapes' || ['solid', 'platform', 'hill', 'water', 'field', 'camera', 'music', 'sound', 'floor'].includes(o.role)); };   // keeps its proportions when a corner is pulled
+function grabBox() {
+  const L = selected().filter(o => !o.lock); if (!L.length || L.length !== sel.size || !(tool === 'select' || (tool === 'draw' && fresh && sel.has(fresh)))) return null; if (L.length === 1) return L[0];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const o of L) { const q = Math.abs(((o.rot || 0) % 180 + 180) % 180 - 90) < 45, w = q ? o.h : o.w, hh = q ? o.w : o.h; x0 = Math.min(x0, o.x - w / 2); x1 = Math.max(x1, o.x + w / 2); y0 = Math.min(y0, o.y - hh / 2); y1 = Math.max(y1, o.y + hh / 2); }
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, rot: 0, many: L };
+}
+let fresh = null;                                    // the piece that was just placed
+/* A hill keeps its outline when it is pulled by the bottom, and its outline grows with it when pulled by the top. */
+const hillScale = (p, k) => { if (p.hs) p.hs = p.hs.split(',').map(v => Math.round(v * k)).join(','); if (p.rise) p.rise = Math.round(p.rise * k); };
 const ptr = { mode: null, id: -1, ghost: null, hover: null, marquee: null, touches: new Map() };
 
 function draw() {
@@ -306,12 +316,13 @@ function draw() {
     c.beginPath(); c.moveTo(p[0].x, p[0].y); for (let i = 1; i < 4; i++) c.lineTo(p[i].x, p[i].y); c.closePath();
     c.strokeStyle = '#101113'; c.lineWidth = 3.5; c.stroke(); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.setLineDash([7, 5]); c.lineDashOffset = -(performance.now() / 60) % 12; c.stroke(); c.setLineDash([]);
   }
-  if (list.length === 1 && tool === 'select' && !list[0].lock) {
-    const hs = handlePts(list[0]), r = hs[8];
-    c.beginPath(); c.moveTo(r.ax, r.ay); c.lineTo(r.x, r.y); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.stroke();
+  const gb = grabBox(); if (gb) {
+    const hs = handlePts(gb), r = hs[8]; if (gb.many) { hs.pop(); c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.setLineDash([3, 4]); c.strokeRect(hs[0].x, hs[0].y, hs[4].x - hs[0].x, hs[4].y - hs[0].y); c.setLineDash([]); } else {
+    c.beginPath(); c.moveTo(r.ax, r.ay); c.lineTo(r.x, r.y); c.strokeStyle = '#3fd0ff'; c.lineWidth = 1.5; c.stroke(); }
+    if (ptr.mode === 'resize' && ptr.at) { const t = Math.round(gb.w) + ' × ' + Math.round(gb.h), tw = c.measureText(t).width; c.fillStyle = 'rgba(16,17,19,.9)'; c.fillRect(ptr.at.sx + 16, ptr.at.sy + 16, tw + 12, 20); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(t, ptr.at.sx + 22, ptr.at.sy + 26); c.textBaseline = 'top'; }
     for (const p of hs) {
       c.fillStyle = p.rot ? '#3fd0ff' : '#ffffff'; c.strokeStyle = '#101113'; c.lineWidth = 1.5;
-      if (p.rot) { c.beginPath(); c.arc(p.x, p.y, 5.5, 0, 7); c.fill(); c.stroke(); } else { c.fillRect(p.x - 4.5, p.y - 4.5, 9, 9); c.strokeRect(p.x - 4.5, p.y - 4.5, 9, 9); }
+      if (p.rot) { c.beginPath(); c.arc(p.x, p.y, 6, 0, 7); c.fill(); c.stroke(); } else { const k = ptr.mode === 'resize' && ptr.h && ptr.h.hx === p.hx && ptr.h.hy === p.hy ? 7 : 5.5; c.fillRect(p.x - k, p.y - k, k * 2, k * 2); c.strokeRect(p.x - k, p.y - k, k * 2, k * 2); }
     }
   }
   if (ptr.marquee) {
@@ -338,11 +349,13 @@ function hitTest(wx, wy) {
   return null;
 }
 function hitHandle(sx, sy, coarse) {
-  const list = selected();
-  if (list.length !== 1 || list[0].lock) return null;
-  const r = coarse ? 18 : 9;
-  const hs = handlePts(list[0]);
-  for (let i = hs.length - 1; i >= 0; i--) if (Math.abs(hs[i].x - sx) <= r && Math.abs(hs[i].y - sy) <= r) return hs[i];
+  const o = grabBox(); if (!o) return null;
+  const r = coarse ? 22 : 11, hs = handlePts(o); if (o.many) hs.pop();
+  let best = null, bd = r + 0.01; for (const q of hs) { const d = Math.max(Math.abs(q.x - sx), Math.abs(q.y - sy)); if (d < bd || (d < r && q.rot && (!best || !best.rot))) { bd = d; best = q; } }
+  if (best) return best; if (tool !== 'select') return null;
+  /* anywhere along a side works too, a little outside it or just inside */
+  const a = (o.rot || 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), m = toScreen(o.x, o.y), dx = sx - m.x, dy = sy - m.y, lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs, W = o.w * view.z / 2, H = o.h * view.z / 2, out = coarse ? 14 : 7, inn = Math.min(4, Math.min(W, H) * 0.25);
+  if (Math.abs(ly) < H && Math.abs(lx) > W - inn && Math.abs(lx) < W + out) return hs[lx > 0 ? 3 : 7]; if (Math.abs(lx) < W && Math.abs(ly) > H - inn && Math.abs(ly) < H + out) return hs[ly > 0 ? 5 : 1];
   return null;
 }
 const snapV = v => snap ? Math.round(v / grid) * grid : Math.round(v);
@@ -389,17 +402,17 @@ stage.addEventListener('pointerdown', function (e) {
   if (tool === 'draw' && armed.indexOf('stamp:') === 0) { ptr.mode = 'stamp'; placeStamp(defOf(armed).stamp, w); ptr.changed = true; return; }
   if (e.button === 1 || e.button === 2 || tool === 'pan' || spaceDown) { ptr.mode = 'pan'; ptr.vx = view.x; ptr.vy = view.y; stage.style.cursor = 'grabbing'; return; }
   if (tool === 'erase') { ptr.mode = 'erase'; eraseAt(w); return; }
-  if (tool === 'draw') {
+  const hd = hitHandle(w.sx, w.sy, coarse);
+  if (tool === 'draw' && !hd) {
     const d = defOf(armed), p = placePos(d, w.x, w.y);
     ptr.mode = 'draw'; ptr.cell0 = p; ptr.made = []; ptr.cells = new Set();
     if (d.tile) { const b = tileBox(d, p, p), o = newObject(armed, b.x, b.y, { w: b.w, h: b.h }); S().objects.push(o); ptr.made.push(o); ptr.tileObj = o; }
     else { const o = scatterOf(newObject(armed, p.x, p.y)); S().objects.push(o); ptr.made.push(o); ptr.cells.add(p.cx + ',' + p.cy); ptr.tileObj = null; ptr.fill = e.shiftKey && snap; }
     ptr.ghost = null; ptr.changed = true; redraw(); return;
   }
-  const hd = hitHandle(w.sx, w.sy, coarse);
   if (hd) {
-    const o = selected()[0];
-    ptr.mode = hd.rot ? 'rotate' : 'resize'; ptr.h = hd; ptr.o0 = { x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot || 0 }; return;
+    const o = grabBox(); ptr.ghost = null;
+    ptr.mode = hd.rot ? 'rotate' : 'resize'; ptr.h = hd; ptr.o0 = { x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot || 0, keep: o.many ? true : SHAPED(o), all: o.many ? o.many.map(q => ({ o: q, x: q.x, y: q.y, w: q.w, h: q.h, p: JSON.stringify(q.p || {}) })) : null, p: JSON.stringify(o.p || {}) }; return;
   }
   const o = hitTest(w.x, w.y);
   if (o) {
@@ -426,8 +439,9 @@ stage.addEventListener('pointermove', function (e) {
     ptr.pd = d; ptr.pc = { x: cx, y: cy }; redraw(); return;
   }
   if (!ptr.mode) {
-    if (tool === 'draw') setGhost(w);
-    else if (tool === 'select') { const hd = hitHandle(w.sx, w.sy, false); stage.style.cursor = hd ? (hd.rot ? 'grab' : (hd.hx * hd.hy > 0 ? 'nwse-resize' : hd.hx * hd.hy < 0 ? 'nesw-resize' : hd.hx ? 'ew-resize' : 'ns-resize')) : hitTest(w.x, w.y) ? 'move' : 'default'; }
+    const hd = tool === 'draw' || tool === 'select' ? hitHandle(w.sx, w.sy, false) : null, turn = hd && !hd.rot ? ((Math.round((Math.atan2(hd.hy, hd.hx) * 180 / Math.PI + ((selected()[0] || {}).rot || 0) * (sel.size === 1 ? 1 : 0)) / 45) % 4) + 4) % 4 : 0, cur = hd ? (hd.rot ? 'grab' : ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][turn]) : '';
+    if (tool === 'draw') { if (hd) { if (ptr.ghost) { ptr.ghost = null; redraw(); } stage.style.cursor = cur; } else { stage.style.cursor = 'crosshair'; setGhost(w); } }
+    else if (tool === 'select') stage.style.cursor = cur || (hitTest(w.x, w.y) ? 'move' : 'default');
     return;
   }
   if (e.pointerId !== ptr.id) return;
@@ -458,15 +472,17 @@ stage.addEventListener('pointermove', function (e) {
     ptr.changed = true; liveNumbers(); redraw(); return;
   }
   if (ptr.mode === 'resize') {
-    const o = selected()[0], o0 = ptr.o0, a = o0.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), hd = ptr.h;
+    const o0 = ptr.o0, a = o0.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), hd = ptr.h;
     const dx = w.x - ptr.start.x, dy = w.y - ptr.start.y;
     let lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
     let nw = o0.w, nh = o0.h;
     if (hd.hx) { let edge = hd.hx * o0.w / 2 + lx; if (snap && !o0.rot && !e.altKey) edge = snapV(o0.x + edge) - o0.x; nw = Math.max(8, hd.hx * edge + o0.w / 2); }
     if (hd.hy) { let edge = hd.hy * o0.h / 2 + ly; if (snap && !o0.rot && !e.altKey) edge = snapV(o0.y + edge) - o0.y; nh = Math.max(8, hd.hy * edge + o0.h / 2); }
-    if (e.shiftKey && hd.hx && hd.hy) { const k = Math.max(nw / o0.w, nh / o0.h); nw = o0.w * k; nh = o0.h * k; }
+    if (e.shiftKey !== o0.keep && hd.hx && hd.hy) { const k = Math.max(nw / o0.w, nh / o0.h, 8 / Math.min(o0.w, o0.h)); nw = o0.w * k; nh = o0.h * k; }
     const sx = hd.hx * (nw - o0.w) / 2, sy = hd.hy * (nh - o0.h) / 2;
-    o.w = Math.round(nw); o.h = Math.round(nh); o.x = Math.round(o0.x + sx * cs - sy * sn); o.y = Math.round(o0.y + sx * sn + sy * cs);
+    const cx = o0.x + sx * cs - sy * sn, cy = o0.y + sx * sn + sy * cs, kx = nw / o0.w, ky = nh / o0.h;
+    if (o0.all) for (const q of o0.all) { const t = Math.abs(((q.o.rot || 0) % 180 + 180) % 180 - 90) < 45; q.o.w = Math.max(8, Math.round(q.w * (t ? ky : kx))); q.o.h = Math.max(8, Math.round(q.h * (t ? kx : ky))); q.o.x = Math.round(cx + (q.x - o0.x) * kx); q.o.y = Math.round(cy + (q.y - o0.y) * ky); if (q.o.role === 'hill') { q.o.p = JSON.parse(q.p); hillScale(q.o.p, ky); } }
+    else { const o = selected()[0]; o.w = Math.round(nw); o.h = Math.round(nh); o.x = Math.round(cx); o.y = Math.round(cy); if (o.role === 'hill') { o.p = JSON.parse(o0.p); if (hd.hy < 0) hillScale(o.p, ky); } }
     ptr.changed = true; liveNumbers(); redraw(); return;
   }
   if (ptr.mode === 'rotate') {
@@ -491,7 +507,7 @@ function endPointer(e) {
     if ((x1 - x0) * view.z > 4 || (y1 - y0) * view.z > 4) for (const o of S().objects) if (!o.lock && o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 && o.y + o.h / 2 > y0 && o.y - o.h / 2 < y1) sel.add(o.id);
     selChanged(); return;
   }
-  if (mode === 'draw' && ptr.made && ptr.made.length === 1) { sel.clear(); sel.add(ptr.made[0].id); selChanged(); }
+  if (mode === 'draw' && ptr.made && ptr.made.length === 1) { sel.clear(); sel.add(ptr.made[0].id); fresh = ptr.made[0].id; selChanged(); }
   if (ptr.changed) { commit(); refreshLists(); if (mode !== 'draw') renderInspector(); }
 }
 stage.addEventListener('pointerup', endPointer);
@@ -520,13 +536,13 @@ function setTool(t) {
 }
 function arm(a) { armed = a; setTool('draw'); if (sel.size) renderInspector(); if (window.matchMedia('(max-width:980px)').matches) $('left').classList.remove('open'); }
 function hint() {
-  const n = sel.size, d = defOf(armed);
+  const n = sel.size, d = defOf(armed), list1 = n === 1 ? selected()[0] : null;
   $('hint').textContent = in3d() && !game ? 'Drag to look around, right-drag to slide, scroll to zoom. Click an object to select it, or pick a model to place it.' : game ? 'Playing. Esc pauses. Press Stop to go back to editing.'
     : tool === 'draw' ? 'Click to place ' + d.name + (d.tile ? '. Drag to stretch it over the grid.' : '. Drag to lay out a row.') + ' Esc when done.'
     : tool === 'erase' ? 'Click or drag over pieces to erase them.'
     : tool === 'paint' ? 'Click or drag over pieces to give them the paint colours. Press I over a piece to pick its colours up.'
     : tool === 'pan' ? 'Drag to move the view. Scroll to zoom.'
-    : n === 1 ? 'Drag to move. Pull a square to resize, the dot to turn. Arrow keys nudge.'
+    : n === 1 ? 'Drag to move. Pull a side or a corner to resize, the dot to turn.' + (list1 && SHAPED(list1) ? ' Corners keep the proportions, hold Shift to stretch.' : ' Hold Shift on a corner to keep the proportions.')
     : n > 1 ? n + ' pieces selected. Drag to move them together.'
     : 'Click a piece to select it. Pick one in the Library to place it.';
   $('roSel').textContent = n;
