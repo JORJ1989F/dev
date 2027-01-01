@@ -34,11 +34,18 @@ func _draw() -> void:
 	var p = R.player
 	var hs: float = float(game.data.get("hud", {}).get("size", 1)) * 1.15
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(hs, hs))
+	if p.p.get("kit"):
+		for i in int(R.topHearts()):
+			heart(Vector2(110 + i * 96, 110), 50, Color(0, 0, 0, 0.45))
 	for i in int(maxf(0, R.lives)):
 		heart(Vector2(110 + i * 96, 110), 50, Color(0, 0, 0, 0.6))
 		heart(Vector2(110 + i * 96, 106), 42, Color("ff4d6d"))
 	var y := 240.0
-	if R.coinsTotal > 0:
+	if p.p.get("kit"):
+		draw_circle(Vector2(110, y - 20), 27, Color("ffc93c"))
+		say(Vector2(164, y), "x %d" % int(R.purse), 62)
+		y += 100
+	elif R.coinsTotal > 0:
 		draw_circle(Vector2(110, y - 20), 34, Color(0, 0, 0, 0.7))
 		draw_circle(Vector2(110, y - 20), 27, Color("ffc93c"))
 		say(Vector2(164, y), "%d / %d" % [int(R.coinsGot), int(R.coinsTotal)], 62)
@@ -51,6 +58,21 @@ func _draw() -> void:
 	if R.keys > 0:
 		say(Vector2(74, y), "Keys: %d" % int(R.keys), 60, Color("ffd23f"))
 		y += 100
+	if p.p.get("kit"):
+		var x := 74.0
+		for k in (["sword"] if R.tool("sword") else []) + ([R.kitSel] if R.kitSel != "" else []):
+			draw_rect(Rect2(x, y - 50, 150, 150), Color(0.05, 0.05, 0.06, 0.78))
+			draw_rect(Rect2(x, y - 50, 150, 150), Color(1, 1, 1, 0.35) if k == "sword" else Color(str(game.data.get("accent", "#f2b233"))), false, 6.0)
+			tool_picture(k, Rect2(x + 22, y - 30, 110, 110))
+			draw_string(ThemeDB.fallback_font, Vector2(x + 12, y - 12), "X" if k == "sword" else "C", HORIZONTAL_ALIGNMENT_LEFT, -1, 34)
+			if k == "bow" or k == "bombs":
+				draw_string(ThemeDB.fallback_font, Vector2(x + 80, y + 90), str(int(R.N(R.kit.get("arrows" if k == "bow" else "shells")))), HORIZONTAL_ALIGNMENT_RIGHT, 60, 42, Color("ffe08a"))
+			x += 170.0
+		for k in R.TOOLKEYS:
+			if R.tool(k) and k != "sword" and k != R.kitSel:
+				tool_picture(k, Rect2(x, y + 40, 62, 62))
+				x += 74.0
+		y += 200
 	var chips := [[1.0 if p.shield else 0.0, "Shield", "3f9bff", 1.0], [p.starT, "Star", "ffd23f", 8.0], [p.speedT, "Speed", "ff8a3c", 8.0], [p.magnetT, "Magnet", "e5372b", 10.0], [p.featherT, "High jump", "7be3ff", 10.0], [p.blasterT, "Blaster", "57c27a", 12.0], [p.jetT, "Jet", "c9d1d9", 6.0], [R.frozenT, "Freeze", "35c3e8", 6.0], [R.doubleT, "x2", "e85fd0", 15.0], [R.slowT, "Slow motion", "7be3ff", 10.0]]
 	for k in p.buff:
 		chips.append([p.buff[k], str(R.PNAME.get(k, k)).get_slice(":", 0), "ff6a5c" if R.BADBUFF.has(k) else "c8a8ff", 10.0])
@@ -79,7 +101,7 @@ func _draw() -> void:
 	if R.N(R.RU.get("survive")) > 0:
 		say(Vector2(size.x / 2 - 500, 220), "Hold on " + game.clock_text(maxf(0, R.RU.survive - R.levelTime)), 60, Color("ffe08a"), HORIZONTAL_ALIGNMENT_CENTER, 1000)
 	for e in R.ents:
-		if e.alive and e.role == "enemy" and e.p.get("boss") and not e.dying > 0 and absf(e.x - R.camX - R.vw / 2) < R.vw:
+		if e.alive and e.role == "enemy" and e.p.get("boss") and not e.dying > 0 and absf(e.x - R.camX - R.vw / 2) < R.vw and R.sameRoom(e):
 			var x := size.x / 2 - 700
 			draw_rect(Rect2(x - 10, 110, 1420, 60), Color(0.05, 0.05, 0.06, 0.85))
 			draw_rect(Rect2(x, 120, 1400 * clampf(e.hp / maxf(1, R.N(e.hp0)), 0, 1), 40), Color("ff4d4d") if e.s.get("rage") else Color("ffb13b"))
@@ -101,3 +123,14 @@ func _draw() -> void:
 		say(Vector2(x + 50, 455 + i * 190), q[0], 46, Color(str(game.data.get("accent", "#f2b233"))))
 		say(Vector2(x + 50, 530 + i * 190), q[1], 62)
 		i += 1
+
+
+var _tools := {}
+
+
+func tool_picture(k: String, at: Rect2) -> void:
+	if not _tools.has(k):
+		var f := str(game.data.get("tools", {}).get(k, {}).get("file", ""))
+		_tools[k] = load("res://" + f) if f != "" else null
+	if _tools[k]:
+		draw_texture_rect(_tools[k], at, false)

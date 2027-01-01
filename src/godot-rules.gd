@@ -6,6 +6,11 @@ extends "res://scripts/rules_base.gd"
 ## Short names: x y middle, hw hh half width and height, hoy how far the box sits below the middle, vx vy speed, px py where it was,
 ## p options set in the studio, s how it looks right now, o the piece as it was placed, RU the rules of the level.
 
+var kit = {}
+var kitSel = ""
+var kitShow = ""
+var kitShowT = 0.0
+var moreHearts = 0.0
 var count = {}
 var quest = {}
 var pops = []
@@ -15,6 +20,7 @@ var doubleT = 0.0
 var score = 0.0
 var player = null
 var lives = project.get("lives")
+var kitSaid = ""
 var keys = 0.0
 var keyBag = {}
 var mateMode = ""
@@ -43,15 +49,17 @@ var input = thing({"x": 0.0, "y": 0.0, "jumpHeld": false})
 var scrollX = 0.0
 var vw = VW
 var endKind = ""
-var camShot = null
-var camHold = 0.0
-var camGlide = 0.0
-var shake = 0.0
-const EVER = ["speedT", "magnetT", "starT", "featherT", "blasterT", "jetT"]
+var lampT = 0.0
 var state = "boot"
+var shots = []
+var bombs = []
+var freeze = 0.0
+var shake = 0.0
+var chainQ = []
+var spawnQ = []
+var coinsTotal = 0.0
 var purse = 0.0
 var hits = 0.0
-var freeze = 0.0
 var respawn = thing({"x": 0.0, "y": 0.0})
 var iris = 0.0
 var zoom = 1.0
@@ -59,22 +67,21 @@ var lead = 0.0
 var vh = VH
 var camY = 0.0
 var camArea = null
+var camShot = null
+var camHold = 0.0
+var camGlide = 0.0
 var camGlide0 = 1.0
 var camX = 0.0
+var timeLeft = 0.0
+var kills = 0.0
+const EVER = ["speedT", "magnetT", "starT", "featherT", "blasterT", "jetT"]
 var zoomT = 1.0
 var uz = 1.0
 const BADBUFF = ["dizzy", "heavy", "chill"]
 var heroJump = 0.0
-var shots = []
 var levelLives = 3.0
 const WEAP = ["spread", "rapid", "pierce", "homing", "bounce"]
-var bombs = []
 var ammo = 0.0
-var chainQ = []
-var spawnQ = []
-var coinsTotal = 0.0
-var timeLeft = 0.0
-var kills = 0.0
 var ebul = []
 var jumpsLeft = -1.0
 var plats = []
@@ -128,10 +135,19 @@ var muWhy = "level"
 
 
 func countReset():
+	kitReset()
 	count = {}
 	for c in project.get("counters"):
 		count[c.id] = c.start
 	quest = {}
+
+
+func kitReset():
+	kit = {}
+	kitSel = ""
+	kitShow = ""
+	kitShowT = 0.0
+	moreHearts = 0.0
 
 
 func addCount(id, n, x, y):
@@ -190,8 +206,10 @@ func addScore(n, x = null, y = null):
 
 func give(kind, e):
 	var p = player
+	if kitGive(kind, e):
+		return
 	if kind == "heart":
-		lives = minf(9.0, N(lives) + 1.0)
+		lives = minf(topHearts() if p.p.get("kit") else 9.0, N(lives) + 1.0)
 		sfx("life")
 	elif kind == "key":
 		keys += 1.0
@@ -204,6 +222,54 @@ func give(kind, e):
 	elif kind == "star":
 		p.starT = 8.0
 	pop(e.x, e.y - e.hh - 40.0, {"heart": "+1 heart", "key": "A key", "coins": "+50", "shield": "Shield", "star": "Power star"}.get(kind) if {"heart": "+1 heart", "key": "A key", "coins": "+50", "shield": "Shield", "star": "Power star"}.get(kind) else "", "#ffd23f")
+
+
+## True when it was a tool or something for the bag
+func kitGive(k, e):
+	if k == "arrows":
+		kit["arrows"] = minf(99.0, N(kit.get("arrows")) + 5.0)
+		pop(e.x, e.y - e.hh - 40.0, "+5 arrows", "#ffe08a")
+		sfx("coin")
+		return true
+	if k == "shells":
+		kit["shells"] = minf(99.0, N(kit.get("shells")) + 3.0)
+		pop(e.x, e.y - e.hh - 40.0, "+3 bombs", "#ffb13b")
+		sfx("coin")
+		return true
+	if k == "vessel":
+		moreHearts += 1.0
+		lives = topHearts()
+		kitShow = "vessel"
+		kitShowT = 1.7
+		player.vy = 0.0
+		player.vx = player.vy
+		kitSaid = k
+		sfx("life")
+		return true
+	if not TOOLS.get(k):
+		return false
+	kit[k] = 1.0
+	kitFill(k)
+	if TOOLS.get(k).use:
+		kitSel = k
+	kitShow = k
+	kitShowT = 1.7
+	player.vy = 0.0
+	player.vx = player.vy
+	kitSaid = k
+	sfx("power")
+	return true
+
+
+func topHearts():
+	return minf(12.0, maxf(1.0, startMax()) + moreHearts)
+
+
+func kitFill(k):
+	if k == "bow":
+		kit["arrows"] = maxf(N(kit.get("arrows")), 15.0)
+	if k == "bombs":
+		kit["shells"] = maxf(N(kit.get("shells")), 6.0)
 
 
 func startQuest(id):
@@ -589,7 +655,15 @@ func moveX(e, dx, canPush):
 
 
 func blocks(s):
-	return s.alive and not s.open and not (N(s.gone) > 0.0) and not s.hid2
+	return s.alive and not s.open and not (N(s.gone) > 0.0) and not s.hid2 and not (s.p.get("deep") and tool("fins"))
+
+
+func tool(k):
+	return kitOn() and N(kit.get(k)) > 0.0
+
+
+func kitOn():
+	return player and player.p.get("kit")
 
 
 func ovl(a, b):
@@ -598,6 +672,10 @@ func ovl(a, b):
 
 ## Movement and collision (upright boxes; rotation is for looks only)
 func pushCrate(cr, dx, dy, by):
+	if cr.p.get("heavy") and not tool("glove"):
+		if hintT <= 0.0:
+			say("Too heavy to push. There must be a way.")
+		return false
 	var ox = cr.x
 	var oy = cr.y
 	if dx:
@@ -719,6 +797,20 @@ func has(k):
 func stepPlayer(dt):
 	var p = player
 	var P = p.p
+	if lampT > 0.0:
+		lampT -= dt
+	if p.wantDash and kitOn() and not P.get("dash"):
+		p.wantDash = false
+		useTool()
+	if kitShowT > 0.0:
+		kitShowT -= dt
+		p.vy = 0.0
+		p.vx = p.vy
+		p.inv = maxf(p.inv, 0.2)
+		p.px = p.x
+		p.py = p.y
+		return
+	p.s["swim"] = (not side and tool("fins")) and solids.any(func(q): return absf(p.y + p.hoy - q.y) < q.hh if q.alive and q.p.get("deep") and absf(p.x - q.x) < q.hw else (absf(p.x - q.x) < q.hw if q.alive and q.p.get("deep") else (q.p.get("deep") if q.alive else false)))
 	p.px = p.x
 	p.py = p.y
 	if p.gone:
@@ -1479,6 +1571,252 @@ func stepPlayer(dt):
 					e.py = e.y
 
 
+## The second button
+func useTool():
+	var p = player
+	if (not kitOn() or not kitSel) or p.cool > 0.0 or state != "play" or ending or p.gone or kitShowT > 0.0:
+		return
+	var a = (0.0 if p.facing > 0.0 else PI) if side else p.aimA
+	var x = p.x + cos(a) * 110.0
+	var y = p.y + sin(a) * 110.0
+	if kitSel == "bow":
+		if not (N(kit.get("arrows")) > 0.0):
+			p.cool = 0.3
+			sfx("tick")
+			pop(p.x, p.y - 120.0, "No arrows", "#ffffff")
+			return
+		kit["arrows"] = N(kit.get("arrows")) - 1.0
+		p.cool = 0.36
+		p.p["shotLook"] = "arrow"
+		volley(a, 1.0)
+		sfx("shoot")
+	elif kitSel == "bombs":
+		if not (N(kit.get("shells")) > 0.0):
+			p.cool = 0.3
+			sfx("tick")
+			pop(p.x, p.y - 120.0, "No bombs", "#ffffff")
+			return
+		kit["shells"] = N(kit.get("shells")) - 1.0
+		p.cool = 0.5
+		bombs.append(thing({"x": p.x + cos(a) * 70.0, "y": p.y + sin(a) * 70.0 + p.hoy, "t": 1.2}))
+		sfx("tick")
+	elif kitSel == "lamp":
+		p.cool = 0.42
+		lampT = 0.25
+		sfx("dash")
+		for i in range(9):
+			parts.append(thing({"x": p.x + cos(a) * 60.0, "y": p.y + sin(a) * 60.0, "vx": cos(a) * (200.0 + i * 50.0) + (i - 4.0) * 26.0, "vy": sin(a) * (200.0 + i * 50.0) - 60.0 + fmod(i, 3.0) * 40.0, "life": 0.34, "max": 0.34, "col": "#ffb347" if fmod(i, 2.0) else "#ffe08a", "size": 30.0, "g": -300.0}))
+		for e in ents:
+			if (not e.alive or absf(e.x - x) > (e.hw + 100.0)) or absf(e.y + e.hoy - y) > (e.hh + 100.0):
+				continue
+			if e.role == "switch" and e.p.get("mode") == "lit" and not e.lit:
+				e.lit = true
+				sfx("power")
+				burst(e.x, e.y - e.h * 0.3, "#ffb347", 12.0, 500.0)
+			elif e.role == "enemy" and not (e.dying > 0.0):
+				hitEnemy(e, 1.0)
+			elif e.role == "breakable" and e.p.get("by") == "fire":
+				breakBlock(e, true)
+
+
+## One press of the fire button: every shot it sends out
+func volley(a, pw):
+	var p = player
+	var lob = has("lob")
+	var v = (1500.0 if lob else 2500.0) * (clampf(N(p.p.get("shotSpeed")), 20.0, 300.0) / 100.0 if N(p.p.get("shotSpeed")) > 0.0 else 1.0)
+	var angs = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0].map(func(i): return (N(i) * TAU) / 8.0) if has("ringShot") else [-0.22, 0.0, 0.22] if has("spread") else [0.0]
+	if has("backShot") and not has("ringShot"):
+		angs.append(PI)
+	for da in angs:
+		shots.append(thing({"look": p.p.get("shotLook") if p.p.get("shotLook") else "bar", "col": p.p.get("shotColor") if p.p.get("shotColor") else "", "k": clampf(N(p.p.get("shotSize")), 30.0, 500.0) / 100.0 if N(p.p.get("shotSize")) > 0.0 else 1.0, "x": p.x + cos(a) * p.hw, "y": p.y + sin(a) * p.hh * 0.6, "vx": cos(a + N(da)) * v, "vy": sin(a + N(da)) * v - (900.0 if lob else 0.0), "life": 1.8 if has("boomerang") else 1.1, "dmg": pw, "pierce": has("pierce"), "bounce": 3.0 if has("bounce") else 0.0, "home": has("homing"), "lob": lob, "boom": 0.35 if has("boomerang") else 0.0, "seen": [], "blast": has("explosive"), "ice": has("freezeShot"), "knock": has("knock"), "ghost": has("ghostShot"), "step": has("stepShot")}))
+
+
+func hitEnemy(e, n):
+	if e.hurtT > 0.0 or e.dying > 0.0:
+		return false
+	if not e.p.get("aura"):
+		for q in ents:
+			if q != e and q.alive and q.role == "enemy" and q.p.get("aura") and not (q.dying > 0.0) and hyp(q.x - e.x, q.y - e.y) < 900.0:
+				e.hurtT = 0.3
+				sfx("tick")
+				pop(e.x, e.y - e.hh, "Protected", "#7be3ff")
+				return false
+	e.hp -= n
+	if e.hp <= 0.0:
+		killEnemy(e)
+		return true
+	if e.p.get("grow") and e.w < 700.0:
+		var f = 1.25
+		var dh = (e.hoy + e.hh) * (f - 1.0)
+		e.w *= f
+		e.h *= f
+		e.o["w"] = e.w
+		e.o["h"] = e.h
+		e.hw *= f
+		e.hh *= f
+		e.hoy *= f
+		e.y -= dh
+		e.py = e.y
+	if e.p.get("boss"):
+		e.s["rage"] = e.hp <= (e.hp0 / 2.0)
+	e.hurtT = 0.35
+	sfx("stomp")
+	burst(e.x, e.y, "#ffffff", 5.0, 400.0)
+	pop(e.x, e.y - e.hh, S(e.hp) + " left", "#ffffff")
+	return true
+
+
+func killEnemy(e):
+	e.dying = 0.25
+	e.hp = 0.0
+	tally(e)
+	sfx("stomp", e.p.get("snd"))
+	freeze = maxf(freeze, 0.04)
+	if e.p.get("boom"):
+		explode(e.x, e.y, 300.0, true)
+	if N(RU.get("killTime")) > 0.0 and scene.get("timeLimit"):
+		timeLeft = N(timeLeft) + N(RU.get("killTime"))
+		pop(e.x, e.y - e.hh - 60.0, "+" + S(RU.get("killTime")) + " s", "#ffe08a")
+	var kind = {"coin": "it-coin", "gem": "it-gem", "heart": "it-heart", "key": "it-key", "star": "pu-power"}.get(e.p.get("drops")) if {"coin": "it-coin", "gem": "it-gem", "heart": "it-heart", "key": "it-key", "star": "pu-power"}.get(e.p.get("drops")) else "it-coin" if RU.get("enemyCoins") else null
+	if kind:
+		var k = makeEnt(makeObject(kind, e.x, e.y))
+		k.hop = 0.4
+		spawnQ.append(k)
+		if kind == "it-coin" or kind == "it-gem":
+			coinsTotal += 1.0
+	if e.p.get("drops") == "luck":
+		luckDrop(e.x, e.y)
+	if N(e.p.get("bounty")) > 0.0:
+		addScore(rnd(N(e.p.get("bounty"))), e.x, e.y - e.hh - 50.0)
+	if has("rush"):
+		player.speedT = maxf(player.speedT, 3.0)
+	if has("killJump"):
+		player.airJumps = maxf(player.airJumps, 1.0)
+		player.airDash = true
+	kills += 1.0
+	if N(player.p.get("vampire")) > 0.0 and fmod(kills, rnd(N(player.p.get("vampire")))) == 0.0 and (lives != null and N(lives) < 9.0):
+		lives = N(lives) + 1.0
+		pop(player.x, player.y - 120.0, "+1 heart", "#ff8da3")
+	burst(e.x, e.y, e.o.get("color"), 10.0, 600.0)
+	if e.p.get("split") and not e.kid and e.w > 60.0:
+		for d in [-1.0, 1.0]:
+			var o = e.o.duplicate(true)
+			o["id"] = uid()
+			o["w"] = rnd(e.w * 0.66)
+			o["h"] = rnd(e.h * 0.66)
+			o["x"] = e.x + d * e.hw * 0.6
+			o["y"] = e.y
+			o["flip"] = d < 0.0
+			var k = makeEnt(o)
+			k.kid = true
+			k.vy = -900.0
+			k.hp = 1.0
+			spawnQ.append(k)
+
+
+func explode(x, y, r, bad):
+	sfx("boom")
+	burst(x, y, "#ffb13b", 26.0, 1100.0)
+	if settings.shake:
+		shake = maxf(shake, 0.25)
+	for e in ents:
+		if not e.alive or hyp(e.x - x, e.y - y) > (r + maxf(e.hw, e.hh)):
+			continue
+		if e.role == "breakable":
+			breakBlock(e, true)
+		elif e.role == "enemy" and not (e.dying > 0.0):
+			if hitEnemy(e, 2.0) and e.dying > 0.0:
+				addScore(50.0, e.x, e.y)
+		elif e.role == "crate" and e.p.get("tnt") and not e.lit:
+			e.lit = true
+			bombs.append(thing({"x": e.x, "y": e.y, "t": 0.15, "e": e}))
+	if bad and not player.gone and hyp(player.x - x, player.y - y) < r:
+		hurt(false, x, y)
+
+
+func breakBlock(b, force = null):
+	if not b.alive or ((b.p.get("tough") or b.p.get("by") == "bomb" or b.p.get("by") == "fire") and not force):
+		return
+	if N(b.p.get("hits")) > 1.0 and not force:
+		if b.hitAt != null and (tLevel - N(b.hitAt)) < 0.22:
+			return
+		b.hitAt = tLevel
+		b.left = N(b.left if b.left else rnd(N(b.p.get("hits")))) - 1.0
+		if N(b.left) > 0.0:
+			sfx("stomp")
+			burst(b.x, b.y, b.o.get("color"), 6.0, 420.0)
+			pop(b.x, b.y - b.hh, S(b.left) + " more", "#ffffff")
+			return
+		b.left = 0.0
+	if b.p.get("chain"):
+		for q in solids:
+			if q != b and q.alive and q.role == "breakable" and q.p.get("chain") and not q.inChain and absf(q.x - b.x) < (q.hw + b.hw + 12.0) and absf(q.y - b.y) < (q.hh + b.hh + 12.0):
+				q.inChain = true
+				chainQ.append(thing({"b": q, "t": 0.08}))
+	b.alive = false
+	sfx("break", b.p.get("snd"))
+	burst(b.x, b.y, b.o.get("color"), 12.0, 620.0)
+	addScore(10.0, b.x, b.y - b.hh)
+	if N(b.p.get("back")) > 0.0:
+		b.backT = N(b.p.get("back"))
+	if b.p.get("blast"):
+		bombs.append(thing({"x": b.x, "y": b.y, "t": 0.18, "bad": true}))
+	var d = b.p.get("drop")
+	var kind = "it-coin" if d == "coin" else "it-gem" if d == "gem" else "it-heart" if d == "heart" else "pu-power" if d == "star" else null
+	if d == "luck":
+		luckDrop(b.x, b.y)
+	if kind:
+		var e = makeEnt(makeObject(kind, b.x, b.y))
+		e.hop = 0.4
+		spawnQ.append(e)
+		if kind == "it-coin" or kind == "it-gem":
+			coinsTotal += 1.0
+
+
+## What may lie under a bush: a coin, a heart, arrows or bombs
+func luckDrop(x, y):
+	var n = dice()
+	var k = "" if n < 0.3 else "it-coin" if n < 0.62 else ("it-heart" if N(lives) < topHearts() else "it-coin") if n < 0.78 else ("ad-arrows" if tool("bow") else "it-coin") if n < 0.9 else "ad-shells" if tool("bombs") else ""
+	if not k:
+		return
+	var e = makeEnt(makeObject(k, x, y))
+	e.hop = 0.4
+	spawnQ.append(e)
+	if k == "it-coin":
+		coinsTotal += 1.0
+
+
+## Entities
+func makeEnt(o):
+	var def = orr(CAT_BY_ID.get(o.get("a")), {})
+	var role = o.get("role") if o.get("role") else "none"
+	var e = thing({"o": o, "role": role, "x": o.get("x"), "y": o.get("y"), "bx": o.get("x"), "by": o.get("y"), "px": o.get("x"), "py": o.get("y"), "w": o.get("w"), "h": o.get("h"), "vx": 0.0, "vy": 0.0, "alive": true, "dir": -1.0 if o.get("flip") else 1.0, "grounded": false, "ground": null, "mdx": 0.0, "mdy": 0.0, "dying": 0.0, "mt": 0.0, "s": {}})
+	e.p = merged([ROLES.get(role).p if ROLES.get(role) else ROLES.get(role), def.get("p") if def.get("role") == role else null, o.get("p")])
+	e.m = o.get("m") if o.get("m") and o.get("m").get("type") and o.get("m").get("type") != "none" else null
+	var hb = hitboxOf(o)
+	e.hw = hb.hw
+	e.hh = hb.hh
+	e.hoy = hb.hoy
+	if role == "enemy":
+		e.hp0 = rnd(clampf(num(e.p.get("hp"), 1.0), 1.0, 50.0))
+		e.hp = e.hp0
+		e.cool = clampf(num(e.p.get("rate"), 2.2), 0.4, 30.0)
+		e.wait = 0.6
+		e.st = 0.0
+		e.tm = 0.0
+	if role == "spawner":
+		e.cool = clampf(num(e.p.get("every"), 5.0), 1.0, 120.0)
+		e.kids = []
+	if role == "solid" or role == "platform":
+		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
+	if role == "hill":
+		e.hs = hillLine(e.p, e.w, e.h)
+		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
+	if e.p.get("hidden") and (role == "solid" or role == "breakable"):
+		e.hid2 = true
+	return e
+
+
 func hurt(pit, srcX, srcY = null, foe = null):
 	var p = player
 	if state != "play" or ending or p.gone or p.ghost:
@@ -1726,18 +2064,6 @@ func setSize(k):
 	burst(p.x, p.y, "#ffffff", 10.0, 500.0)
 
 
-## One press of the fire button: every shot it sends out
-func volley(a, pw):
-	var p = player
-	var lob = has("lob")
-	var v = (1500.0 if lob else 2500.0) * (clampf(N(p.p.get("shotSpeed")), 20.0, 300.0) / 100.0 if N(p.p.get("shotSpeed")) > 0.0 else 1.0)
-	var angs = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0].map(func(i): return (N(i) * TAU) / 8.0) if has("ringShot") else [-0.22, 0.0, 0.22] if has("spread") else [0.0]
-	if has("backShot") and not has("ringShot"):
-		angs.append(PI)
-	for da in angs:
-		shots.append(thing({"look": p.p.get("shotLook") if p.p.get("shotLook") else "bar", "col": p.p.get("shotColor") if p.p.get("shotColor") else "", "k": clampf(N(p.p.get("shotSize")), 30.0, 500.0) / 100.0 if N(p.p.get("shotSize")) > 0.0 else 1.0, "x": p.x + cos(a) * p.hw, "y": p.y + sin(a) * p.hh * 0.6, "vx": cos(a + N(da)) * v, "vy": sin(a + N(da)) * v - (900.0 if lob else 0.0), "life": 1.8 if has("boomerang") else 1.1, "dmg": pw, "pierce": has("pierce"), "bounce": 3.0 if has("bounce") else 0.0, "home": has("homing"), "lob": lob, "boom": 0.35 if has("boomerang") else 0.0, "seen": [], "blast": has("explosive"), "ice": has("freezeShot"), "knock": has("knock"), "ghost": has("ghostShot"), "step": has("stepShot")}))
-
-
 func canFire():
 	var p = player
 	return ((p.p.get("shoot") if p.p.get("shoot") else p.blasterT > 0.0) if p.p.get("shoot") or p.blasterT > 0.0 else WEAP.any(func(k): return N(p.buff.get(k)) > 0.0)) if p else p
@@ -1747,6 +2073,14 @@ func fire():
 	var p = player
 	if (not p or p.cool > 0.0) or state != "play" or ending or p.gone or p.mute:
 		return
+	if kitShowT > 0.0:
+		return
+	if not side:
+		for e in ents:
+			if e.alive and e.role == "sign" and e.p.get("talk") and e.p.get("auto") == "press" and e.s.get("near"):
+				p.cool = 0.3
+				startTalk(e)
+				return
 	var pw = maxf(1.0, rnd(num(p.p.get("power"), 1.0)))
 	if has("bomb"):
 		p.cool = 0.6
@@ -1781,7 +2115,7 @@ func fire():
 			if sin(a) > 0.5:
 				p.jumping = false
 		sfx("shoot")
-	elif p.p.get("sword"):
+	elif p.p.get("sword") or tool("sword"):
 		p.cool = 0.34
 		p.swordT = 0.16
 		sfx("dash")
@@ -1795,6 +2129,11 @@ func fire():
 				if absf(e.x - cx) < (e.hw + 110.0) and absf(e.y + e.hoy - cy) < (e.hh + 90.0):
 					if e.role == "enemy" and not (e.dying > 0.0):
 						hitEnemy(e, pw)
+						if kitOn() and not side and not e.p.get("boss"):
+							moveX(e, cos(a) * 110.0, false)
+							moveY(e, sin(a) * 110.0, false, false)
+							e.px = e.x
+							e.py = e.y
 					elif e.role == "breakable":
 						breakBlock(e)
 
@@ -1809,175 +2148,6 @@ func nearFoe(x, y, reach):
 				bd = d
 				best = e
 	return best
-
-
-func hitEnemy(e, n):
-	if e.hurtT > 0.0 or e.dying > 0.0:
-		return false
-	if not e.p.get("aura"):
-		for q in ents:
-			if q != e and q.alive and q.role == "enemy" and q.p.get("aura") and not (q.dying > 0.0) and hyp(q.x - e.x, q.y - e.y) < 900.0:
-				e.hurtT = 0.3
-				sfx("tick")
-				pop(e.x, e.y - e.hh, "Protected", "#7be3ff")
-				return false
-	e.hp -= n
-	if e.hp <= 0.0:
-		killEnemy(e)
-		return true
-	if e.p.get("grow") and e.w < 700.0:
-		var f = 1.25
-		var dh = (e.hoy + e.hh) * (f - 1.0)
-		e.w *= f
-		e.h *= f
-		e.o["w"] = e.w
-		e.o["h"] = e.h
-		e.hw *= f
-		e.hh *= f
-		e.hoy *= f
-		e.y -= dh
-		e.py = e.y
-	if e.p.get("boss"):
-		e.s["rage"] = e.hp <= (e.hp0 / 2.0)
-	e.hurtT = 0.35
-	sfx("stomp")
-	burst(e.x, e.y, "#ffffff", 5.0, 400.0)
-	pop(e.x, e.y - e.hh, S(e.hp) + " left", "#ffffff")
-	return true
-
-
-func killEnemy(e):
-	e.dying = 0.25
-	e.hp = 0.0
-	tally(e)
-	sfx("stomp", e.p.get("snd"))
-	freeze = maxf(freeze, 0.04)
-	if e.p.get("boom"):
-		explode(e.x, e.y, 300.0, true)
-	if N(RU.get("killTime")) > 0.0 and scene.get("timeLimit"):
-		timeLeft = N(timeLeft) + N(RU.get("killTime"))
-		pop(e.x, e.y - e.hh - 60.0, "+" + S(RU.get("killTime")) + " s", "#ffe08a")
-	var kind = {"coin": "it-coin", "gem": "it-gem", "heart": "it-heart", "key": "it-key", "star": "pu-power"}.get(e.p.get("drops")) if {"coin": "it-coin", "gem": "it-gem", "heart": "it-heart", "key": "it-key", "star": "pu-power"}.get(e.p.get("drops")) else "it-coin" if RU.get("enemyCoins") else null
-	if kind:
-		var k = makeEnt(makeObject(kind, e.x, e.y))
-		k.hop = 0.4
-		spawnQ.append(k)
-		if kind == "it-coin" or kind == "it-gem":
-			coinsTotal += 1.0
-	if N(e.p.get("bounty")) > 0.0:
-		addScore(rnd(N(e.p.get("bounty"))), e.x, e.y - e.hh - 50.0)
-	if has("rush"):
-		player.speedT = maxf(player.speedT, 3.0)
-	if has("killJump"):
-		player.airJumps = maxf(player.airJumps, 1.0)
-		player.airDash = true
-	kills += 1.0
-	if N(player.p.get("vampire")) > 0.0 and fmod(kills, rnd(N(player.p.get("vampire")))) == 0.0 and (lives != null and N(lives) < 9.0):
-		lives = N(lives) + 1.0
-		pop(player.x, player.y - 120.0, "+1 heart", "#ff8da3")
-	burst(e.x, e.y, e.o.get("color"), 10.0, 600.0)
-	if e.p.get("split") and not e.kid and e.w > 60.0:
-		for d in [-1.0, 1.0]:
-			var o = e.o.duplicate(true)
-			o["id"] = uid()
-			o["w"] = rnd(e.w * 0.66)
-			o["h"] = rnd(e.h * 0.66)
-			o["x"] = e.x + d * e.hw * 0.6
-			o["y"] = e.y
-			o["flip"] = d < 0.0
-			var k = makeEnt(o)
-			k.kid = true
-			k.vy = -900.0
-			k.hp = 1.0
-			spawnQ.append(k)
-
-
-func explode(x, y, r, bad):
-	sfx("boom")
-	burst(x, y, "#ffb13b", 26.0, 1100.0)
-	if settings.shake:
-		shake = maxf(shake, 0.25)
-	for e in ents:
-		if not e.alive or hyp(e.x - x, e.y - y) > (r + maxf(e.hw, e.hh)):
-			continue
-		if e.role == "breakable":
-			breakBlock(e, true)
-		elif e.role == "enemy" and not (e.dying > 0.0):
-			if hitEnemy(e, 2.0) and e.dying > 0.0:
-				addScore(50.0, e.x, e.y)
-		elif e.role == "crate" and e.p.get("tnt") and not e.lit:
-			e.lit = true
-			bombs.append(thing({"x": e.x, "y": e.y, "t": 0.15, "e": e}))
-	if bad and not player.gone and hyp(player.x - x, player.y - y) < r:
-		hurt(false, x, y)
-
-
-func breakBlock(b, force = null):
-	if not b.alive or (b.p.get("tough") and not force):
-		return
-	if N(b.p.get("hits")) > 1.0 and not force:
-		if b.hitAt != null and (tLevel - N(b.hitAt)) < 0.22:
-			return
-		b.hitAt = tLevel
-		b.left = N(b.left if b.left else rnd(N(b.p.get("hits")))) - 1.0
-		if N(b.left) > 0.0:
-			sfx("stomp")
-			burst(b.x, b.y, b.o.get("color"), 6.0, 420.0)
-			pop(b.x, b.y - b.hh, S(b.left) + " more", "#ffffff")
-			return
-		b.left = 0.0
-	if b.p.get("chain"):
-		for q in solids:
-			if q != b and q.alive and q.role == "breakable" and q.p.get("chain") and not q.inChain and absf(q.x - b.x) < (q.hw + b.hw + 12.0) and absf(q.y - b.y) < (q.hh + b.hh + 12.0):
-				q.inChain = true
-				chainQ.append(thing({"b": q, "t": 0.08}))
-	b.alive = false
-	sfx("break", b.p.get("snd"))
-	burst(b.x, b.y, b.o.get("color"), 12.0, 620.0)
-	addScore(10.0, b.x, b.y - b.hh)
-	if N(b.p.get("back")) > 0.0:
-		b.backT = N(b.p.get("back"))
-	if b.p.get("blast"):
-		bombs.append(thing({"x": b.x, "y": b.y, "t": 0.18, "bad": true}))
-	var d = b.p.get("drop")
-	var kind = "it-coin" if d == "coin" else "it-gem" if d == "gem" else "it-heart" if d == "heart" else "pu-power" if d == "star" else null
-	if kind:
-		var e = makeEnt(makeObject(kind, b.x, b.y))
-		e.hop = 0.4
-		spawnQ.append(e)
-		if kind == "it-coin" or kind == "it-gem":
-			coinsTotal += 1.0
-
-
-## Entities
-func makeEnt(o):
-	var def = orr(CAT_BY_ID.get(o.get("a")), {})
-	var role = o.get("role") if o.get("role") else "none"
-	var e = thing({"o": o, "role": role, "x": o.get("x"), "y": o.get("y"), "bx": o.get("x"), "by": o.get("y"), "px": o.get("x"), "py": o.get("y"), "w": o.get("w"), "h": o.get("h"), "vx": 0.0, "vy": 0.0, "alive": true, "dir": -1.0 if o.get("flip") else 1.0, "grounded": false, "ground": null, "mdx": 0.0, "mdy": 0.0, "dying": 0.0, "mt": 0.0, "s": {}})
-	e.p = merged([ROLES.get(role).p if ROLES.get(role) else ROLES.get(role), def.get("p") if def.get("role") == role else null, o.get("p")])
-	e.m = o.get("m") if o.get("m") and o.get("m").get("type") and o.get("m").get("type") != "none" else null
-	var hb = hitboxOf(o)
-	e.hw = hb.hw
-	e.hh = hb.hh
-	e.hoy = hb.hoy
-	if role == "enemy":
-		e.hp0 = rnd(clampf(num(e.p.get("hp"), 1.0), 1.0, 50.0))
-		e.hp = e.hp0
-		e.cool = clampf(num(e.p.get("rate"), 2.2), 0.4, 30.0)
-		e.wait = 0.6
-		e.st = 0.0
-		e.tm = 0.0
-	if role == "spawner":
-		e.cool = clampf(num(e.p.get("every"), 5.0), 1.0, 120.0)
-		e.kids = []
-	if role == "solid" or role == "platform":
-		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
-	if role == "hill":
-		e.hs = hillLine(e.p, e.w, e.h)
-		e.p["surface"] = e.p.get("surface") if e.p.get("surface") else "normal"
-	if e.p.get("hidden") and (role == "solid" or role == "breakable"):
-		e.hid2 = true
-	return e
 
 
 func wind(e, dt):
@@ -2151,6 +2321,7 @@ func nearestHero(e):
 	return b
 
 
+## An adventure is split into screens, and nothing follows from one into the next
 func stepEnemy(e, dt):
 	if e.dying > 0.0:
 		e.dying -= dt
@@ -2219,7 +2390,7 @@ func stepEnemy(e, dt):
 	var P = e.p
 	var sp = clampf(N(P.get("speed")), 0.0, 3000.0) * N(RU.get("enemySpeed") if N(RU.get("enemySpeed")) > 0.0 else 1.0) * (1.5 if e.s.get("rage") else 1.0)
 	var mv = P.get("move") if P.get("move") else "patrol"
-	var seen = (not player.gone and not player.ghost) and not (N(player.buff.get("invis")) > 0.0) and not (has("camouflage") and player.stillT > 0.4)
+	var seen = (not player.gone and not player.ghost) and not (N(player.buff.get("invis")) > 0.0) and not (has("camouflage") and player.stillT > 0.4) and sameRoom(e)
 	if N(P.get("pull")) > 0.0 and seen and not player.inCannon:
 		var dx = e.x - player.x
 		var d = hyp(dx, e.y - player.y)
@@ -2389,13 +2560,17 @@ func stepEnemy(e, dt):
 		var dy = player.y - e.y
 		var d = hyp(dx, dy)
 		var k = 1.0
-		var want = d < 1500.0 if mv == "chase" else absf(dx) < 900.0 and dy > -60.0 and dy < 1000.0
+		var want = d < 1500.0 and sameRoom(e) if mv == "chase" else absf(dx) < 900.0 and dy > -60.0 and dy < 1000.0
 		if not want or not seen:
 			dx = e.bx - e.x
 			dy = e.by - e.y
 			d = hyp(dx, dy)
 			k = 0.6
-		if d > 4.0:
+		if d > 4.0 and RU.get("tall") and not side:
+			moveX(e, dx / d * sp * k * dt, false)
+			moveY(e, dy / d * sp * k * dt, false, false)
+			e.dir = 1.0 if dx > 0.0 else -1.0
+		elif d > 4.0:
 			e.x += dx / d * sp * k * dt
 			e.y += dy / d * sp * k * dt
 			if absf(dx) > 6.0:
@@ -2754,6 +2929,11 @@ func newMove(e, m):
 	e.s["sy"] = 1.0
 
 
+## An adventure is split into screens, and nothing follows from one into the next
+func sameRoom(e):
+	return side or not RU.get("tall") or (floorf(e.x / vw) == floorf(player.x / vw) and floorf(e.y / vh) == floorf(player.y / vh))
+
+
 func shootAt(e, aimed):
 	var a = 0.0 if e.dir > 0.0 else PI
 	if aimed:
@@ -2830,6 +3010,13 @@ func touches(dt, extra):
 				sw.on = down
 			elif mode == "shot":
 				sw.on = sw.shotOn
+			elif mode == "lit":
+				sw.on = sw.lit
+			elif mode == "clear":
+				if not sw.on and down:
+					sw.seen = true
+				if sw.seen and not ents.any(func(q): return q.alive and q.role == "enemy" and not (q.dying > 0.0) and absf(q.x - sw.x) < sw.hw and absf(q.y - sw.y) < sw.hh):
+					sw.on = true
 			elif mode == "use":
 				if down:
 					sw.on = not sw.on
@@ -2934,7 +3121,7 @@ func touches(dt, extra):
 			e.s["near"] = absf(p.x - e.x) < (e.w / 2.0 + 170.0) and absf(p.y - e.y) < (e.h / 2.0 + 200.0)
 			if e.s.get("near") and not was and e.p.get("auto") != "press" and not (e.p.get("onceOnly") and e.told):
 				startTalk(e)
-			elif e.s.get("near") and input.y < -0.5 and not e.useWas and p.grounded:
+			elif side and e.s.get("near") and input.y < -0.5 and not e.useWas and p.grounded:
 				startTalk(e)
 			e.useWas = input.y < -0.5
 			if not e.s.get("near"):
@@ -3029,7 +3216,8 @@ func touches(dt, extra):
 		if r == "coin":
 			e.alive = false
 			coinsGot += 1.0
-			purse += 1.0
+			if not p.p.get("kit") or not e.p.get("count"):
+				purse += 1.0
 			coinPop = 0.25
 			hungerT = 0.0
 			if N(RU.get("heartEvery")) > 0.0 and fmod(coinsGot, rnd(N(RU.get("heartEvery")))) == 0.0 and (lives != null and N(lives) < 9.0):
@@ -3044,7 +3232,7 @@ func touches(dt, extra):
 			burst(e.x, e.y, e.o.get("color"), 6.0, 420.0)
 		elif r == "life":
 			e.alive = false
-			lives = minf(9.0, N(lives) + 1.0)
+			lives = minf(topHearts() if p.p.get("kit") else 9.0, N(lives) + 1.0)
 			sfx("life", e.p.get("snd"))
 			burst(e.x, e.y, e.o.get("color"), 8.0, 420.0)
 			pop(e.x, e.y - 30.0, "+1 heart", "#ff8da3")
@@ -3188,6 +3376,20 @@ func touches(dt, extra):
 				burst(p.x, p.y, CH.get(e.p.get("channel")) if CH.get(e.p.get("channel")) else CH.get("A"), 14.0, 600.0)
 				p.x = to.x
 				p.y = to.y + to.h / 2.0 - p.hh - p.hoy - 2.0 if side else to.y
+				if not side and to.p.get("out"):
+					var o9 = to.p.get("out")
+					if o9 == "down":
+						p.y = to.y + to.hh + p.hh + 14.0 - p.hoy
+					elif o9 == "up":
+						p.y = to.y - to.hh - p.hh - 14.0 - p.hoy
+					elif o9 == "left":
+						p.x = to.x - to.hw - p.hw - 14.0
+					elif o9 == "right":
+						p.x = to.x + to.hw + p.hw + 14.0
+					if to.p.get("out") == "up" or to.p.get("out") == "down":
+						p.aimA = (-PI) / 2.0 if to.p.get("out") == "up" else PI / 2.0
+					if kitOn():
+						respawn = thing({"x": p.x, "y": p.y})
 				p.px = p.x
 				p.py = p.y
 				if not e.p.get("keep"):
@@ -3298,6 +3500,8 @@ func givePower(k, secs, e):
 		var l = ["shield", "speed", "star", "feather", "heal", "ghost", "spread", "wings", "slow", "coins", "jump", "dizzy", "heavy"]
 		k = at(l, floorf(dice() * l.size()))
 	lastPower = k
+	if kitGive(k, e):
+		return
 	if k == "shield":
 		p.shield = true
 	elif k == "speed":
@@ -3409,11 +3613,6 @@ func nextIx(i):
 	while j < project.get("scenes").size() and onlySecret(j):
 		j += 1.0
 	return j
-
-
-func onlySecret(j):
-	var to = func(sc, secret): return (sc.objects if sc.objects else []).any(func(g): return rnd(N(g.p.get("toLevel"))) == (j + 1.0) if g.role == "goal" and g.p and T(g.p.get("secret")) == secret else (T(g.p.get("secret")) == secret if g.role == "goal" and g.p else (g.p if g.role == "goal" else false)))
-	return project.get("scenes").any(func(sc): return to.call(sc, true)) and not project.get("scenes").any(func(sc): return to.call(sc, false))
 
 
 func rulesStep(dt):
@@ -3825,6 +4024,7 @@ func loadLevel(ix):
 	foes0 = ents.filter(func(e): return e.role == "enemy").size()
 	for q in mates + [player]:
 		readyHero(q)
+	kitStart()
 	for q in mates:
 		if RU.get("startShield"):
 			q.shield = true
@@ -3958,6 +4158,30 @@ func readyHero(h):
 	h.safeY = h.y
 
 
+## What the hero of this level starts with, on top of what he already has
+func kitStart():
+	if not kitOn():
+		return
+	var l = S(S(player.p.get("tools") if player.p.get("tools") else "")).split(",")
+	for k in l:
+		if TOOLS.get(k) and not (N(kit.get(k)) > 0.0):
+			kit[k] = 1.0
+			kitFill(k)
+	if not kitSel or not tool(kitSel):
+		kitNext(1.0)
+
+
+func kitNext(d):
+	var l = TOOLKEYS.filter(func(k): return tool(k) if TOOLS.get(k).use else TOOLS.get(k).use)
+	if not l.size():
+		kitSel = ""
+		return
+	var i = l.find(kitSel)
+	kitSel = at(l, fmod(i + d + l.size() * 2.0, l.size()))
+	if i >= 0.0 and l.size() > 1.0:
+		sfx("switch")
+
+
 func pressJump():
 	if player:
 		player.sincePress = 0.0
@@ -4063,4 +4287,30 @@ func groundBelow(x, y):
 
 
 func isDark():
-	return scene.get("dark") or (N(RU.get("dayNight")) > 0.0 and fmod(floorf(tLevel / N(RU.get("dayNight"))), 2.0) == 1.0)
+	return scene.get("dark") or inDark() or (N(RU.get("dayNight")) > 0.0 and fmod(floorf(tLevel / N(RU.get("dayNight"))), 2.0) == 1.0)
+
+
+func inDark():
+	return player and zones.get("field").any(func(z): return z.alive and z.p.get("kind") == "dark" and absf(player.x - z.x) <= z.hw and absf(player.y - z.y) <= z.hh)
+
+
+## An adventure goes on from the last lamp post: what was found, opened and beaten stays that way
+func comeBack():
+	var p = player
+	p.gone = false
+	ending = 0.0
+	endKind = ""
+	lives = topHearts()
+	p.x = respawn.x
+	p.y = respawn.y
+	p.vy = 0.0
+	p.vx = p.vy
+	p.px = p.x
+	p.py = p.y
+	p.inv = 2.0
+	p.kb = 0.0
+	shots = []
+	ebul = []
+	bombs = []
+	iris = 0.7
+	updateCamera(0.0, true)

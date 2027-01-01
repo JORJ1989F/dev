@@ -4,6 +4,16 @@ extends Control
 
 var game = null
 var at := 0
+var picture: Texture2D = null
+
+
+func round_box(fill: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = Color(0.08, 0.07, 0.12)
+	s.set_border_width_all(12)
+	s.set_corner_radius_all(95)
+	return s
 
 
 func spot(i: int) -> Vector2:
@@ -41,6 +51,15 @@ func open_map(i: int) -> void:
 		b.position = spot(k) - b.size / 2.0
 		b.disabled = not is_open(k)
 		b.add_theme_font_size_override("font_size", 90)
+		var done: bool = k < int(game.saved.get("done", 0))
+		b.add_theme_stylebox_override("normal", round_box(Color("ffd23f") if done else Color("fff6dc")))
+		b.add_theme_stylebox_override("hover", round_box(Color("ffe27a")))
+		b.add_theme_stylebox_override("pressed", round_box(Color("f2b233")))
+		b.add_theme_stylebox_override("focus", round_box(Color("7fe0ff")))
+		b.add_theme_stylebox_override("disabled", round_box(Color("6b6f78")))
+		for w in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			b.add_theme_color_override(w, Color(0.08, 0.07, 0.12))
+		b.add_theme_color_override("font_disabled_color", Color(0.2, 0.2, 0.24))
 		b.pressed.connect(func(): visible = false; game.start(k, false))
 		add_child(b)
 		if not b.disabled and (first == null or k == at):
@@ -53,7 +72,9 @@ func open_map(i: int) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.055, 0.07))
 	if game.data.map.get("art", "") != "":
-		draw_texture_rect(load("res://" + str(game.data.map.art)), Rect2(Vector2.ZERO, size), false)
+		if picture == null:
+			picture = load("res://" + str(game.data.map.art))
+		draw_texture_rect(picture, Rect2(Vector2.ZERO, size), false)
 	for k in range(1, game.data.levels.size()):
 		if game.data.map.get("hidden", []).has(float(k)):
 			continue

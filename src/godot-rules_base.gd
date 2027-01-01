@@ -22,6 +22,8 @@ const JUMP := ["Space", "ArrowUp", "KeyW", "KeyZ"]
 
 var project := {"lives": 3, "scenes": [], "audio": {"events": {}, "stay": 3.0}, "counters": [], "quests": [], "achs": [], "endings": [], "hud": {"size": 1.0, "text": 1.0, "icon": "own", "says": "above"}}
 var settings := {"effects": true, "shake": true, "difficulty": "normal"}
+var TOOLS := {}                                         ## tools a hero can find and keep: name, words, picture
+var TOOLKEYS := ["sword", "bow", "bombs", "lamp", "glove", "fins"]
 var CAT_BY_ID := {}                                     ## pieces that can appear during play: size, colours, options
 var ROLES := {}                                         ## what each kind of piece starts with
 var EVENTS := []
@@ -400,3 +402,8 @@ func advance(secs: float) -> void:
 			break
 		call("step", STEP)
 	call("updateCamera", 0.0, true)
+
+
+## Is this level one that only a secret exit leads to?
+func onlySecret(j) -> bool:
+	return project.get("hidden", []).has(float(j))

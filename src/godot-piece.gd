@@ -7,6 +7,8 @@ extends Node2D
 @export var asset := ""                                 ## Which piece of the studio it came from.
 @export var art: Array[Texture2D] = []                  ## Its picture. Very wide or tall pieces are made of several parts.
 @export var art_columns := 1
+@export var ways := 0                                   ## Pictures for each of the four directions, for pieces seen from above.
+@export var flat := false                               ## Lies on the ground: everything else is drawn over it.
 @export var frames := 1                                 ## Pictures side by side in one file, for animation.
 @export var art_size := Vector2(120, 120)               ## Drawn size, margin included.
 @export var states := {}                                ## Other pictures: on, open, off, warn, charge.

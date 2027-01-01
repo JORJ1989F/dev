@@ -41,6 +41,8 @@ func _process(_dt: float) -> void:
 	var R = game.R
 	var hero := Vector2(R.player.x, R.player.y)
 	var lamp: float = 760.0 * (clampf(R.N(R.player.p.get("lamp")), 0.3, 4.0) if R.N(R.player.p.get("lamp")) > 0 else 1.0)
+	if R.player.p.get("kit"):
+		lamp *= 1.15 if R.tool("lamp") else 0.42
 	put.call(hero, lamp)
 	put.call(hero, lamp * 0.6)
 	for e in R.ents:

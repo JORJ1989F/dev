@@ -152,7 +152,7 @@ func signs(on: CanvasItem) -> void:
 		elif e.alive and e.role == "sign" and e.s.get("near") and not game.talk.open:
 			if e.p.get("talk"):
 				if e.told or str(e.p.get("auto", "")) == "press":
-					_sign(game.R, e, on, "Press up to talk")
+					_sign(game.R, e, on, "Press up to talk" if game.side else "X: talk")
 			else:
 				_sign(game.R, e, on)
 

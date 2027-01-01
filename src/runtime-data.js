@@ -166,6 +166,7 @@ const GAME_CSS = [
   '.gds-tb{position:absolute;bottom:max(26px,env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.3);color:#fff;font:700 15px/1 ' + FONT + ';letter-spacing:.06em;pointer-events:auto;padding:0}',
   '.gds-tb[data-b=jump]{right:max(22px,env(safe-area-inset-right))}.gds-tb[data-b=fire]{right:calc(max(22px,env(safe-area-inset-right)) + 104px);bottom:max(14px,env(safe-area-inset-bottom))}',
   '.gds-tb.on{background:rgba(255,255,255,.4)}',
+  '.gds-tb[data-b=next]{right:calc(max(22px,env(safe-area-inset-right)) + 138px);bottom:calc(max(26px,env(safe-area-inset-bottom)) + 92px);width:60px;height:60px;font-size:13px}',
   '.gds-tb[data-b=dash]{right:calc(max(22px,env(safe-area-inset-right)) + 52px);bottom:calc(max(26px,env(safe-area-inset-bottom)) + 100px);width:76px;height:76px}',
   '.gds-list{display:flex;flex-direction:column;gap:calc(var(--u)*.4);width:min(calc(var(--u)*26),92%);max-height:52%;overflow:auto;flex:none}',
   '.gds-list .gds-btn{display:flex;justify-content:space-between;gap:1em;text-align:left;width:100%;min-width:0}.gds-list .gds-btn[disabled]{opacity:.4;cursor:default}',
@@ -176,7 +177,7 @@ const BARS = ['#c8c8c8', '#c8c800', '#00c8c8', '#00c800', '#c800c8', '#c80000', 
 const GAME_HTML =
   '<canvas></canvas>' +
   '<div class="gds-touch" hidden><div class="gds-zone"><div class="gds-stick"><i></i></div></div>' +
-  '<button class="gds-tb" data-b="dash" type="button" hidden>DASH</button><button class="gds-tb" data-b="fire" type="button" hidden>FIRE</button><button class="gds-tb" data-b="jump" type="button">JUMP</button></div>' +
+  '<button class="gds-tb" data-b="next" type="button" hidden>NEXT</button><button class="gds-tb" data-b="dash" type="button" hidden>DASH</button><button class="gds-tb" data-b="fire" type="button" hidden>FIRE</button><button class="gds-tb" data-b="jump" type="button">JUMP</button></div>' +
   '<button class="gds-pause" type="button" aria-label="Pause" hidden><i></i><i></i></button>' +
   '<section class="gds-talk" aria-live="polite" hidden><canvas width="220" height="220"></canvas><div><b></b><p></p><div class="gds-say"></div></div></section>' +
   '<section class="gds-screen" data-screen="title" hidden><div class="gds-bars">' + BARS.map(b => '<i style="background:' + b + '"></i>').join('') + '</div>' +
@@ -224,7 +225,7 @@ function hitboxOf(o) {
   } else if (role === 'coin' || role === 'life' || role === 'key' || role === 'powerup') { hw += 12; hh += 12; }
   else if (role === 'water') { hh = Math.max(4, h / 2 - 10); hoy = 10; }
   else if (role === 'switch' && o.a === 'mc-switch' && !q) { hh = h * 0.6; hoy = -h * 0.1; }
-  const P = o.p || {}; if (P.sw > 0) hw = w / 2 * num(P.sw, 100, 5, 200) / 100; if (P.sh > 0) hh = h / 2 * num(P.sh, 100, 2, 200) / 100; if (P.sy) hoy += h * num(P.sy, 0, -100, 100) / 100;      // the creator's own solid area
+  const D9 = CAT_BY_ID[o.a], P = D9 && D9.role === role && D9.p && (D9.p.sw || D9.p.sh || D9.p.sy) ? Object.assign({}, D9.p, o.p) : o.p || {}; if (P.sw > 0) hw = w / 2 * num(P.sw, 100, 5, 200) / 100; if (P.sh > 0) hh = h / 2 * num(P.sh, 100, 2, 200) / 100; if (P.sy) hoy += h * num(P.sy, 0, -100, 100) / 100;      // the creator's own solid area
   return { hw: hw, hh: hh, hoy: hoy };
 }
 

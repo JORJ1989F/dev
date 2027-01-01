@@ -92,9 +92,11 @@ func _ready() -> void:
 	R = Rules.new()
 	R.CAT_BY_ID = data.kit
 	R.ROLES = data.roles
+	if data.get("tools") is Dictionary:
+		R.TOOLS = data.tools
 	R.EVENTS = data.audio.events
 	R.settings.difficulty = data.get("difficulty", "normal")
-	R.project = {"accent": str(data.get("accent", "#f2b233")), "lives": float(data.lives), "scenes": data.music.map(func(m): return {"music": m}), "audio": {"events": data.audio.get("own_events", {}), "stay": float(data.audio.get("stay", 3))}}
+	R.project = {"accent": str(data.get("accent", "#f2b233")), "lives": float(data.lives), "hidden": data.get("hidden", []), "scenes": data.music.map(func(m): return {"music": m}), "audio": {"events": data.audio.get("own_events", {}), "stay": float(data.audio.get("stay", 3))}}
 	for k in ["counters", "quests", "achs", "endings", "hud"]:
 		if data.has(k):
 			R.project[k] = data[k]
@@ -113,7 +115,7 @@ func _ready() -> void:
 		on_top.layer = 9
 		add_child(on_top)
 		on_top.add_child(world_map)
-		world_map.set_anchors_preset(Control.PRESET_FULL_RECT)
+		world_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	R.countReset()
 	R.lives = float(data.lives)
 	R.heard.connect(func(sound, own): if state == "play": snd.play(own if own != "" else str(data.audio.get("sounds", {}).get(sound, sound))))
@@ -173,7 +175,7 @@ func show_menu(kind: String) -> void:
 		"over":
 			menu_title.text = "Game over"
 			menu_text.text = "You reached " + level.title
-			list = [["Try again", func(): lives = int(R.startMax()); R.score = R.score0; start(level_ix, false)], ["Quit to title", to_title]]
+			list = [["Try again", func(): come_back() if R.player and R.player.p.get("kit") else try_again()], ["Quit to title", to_title]]
 	for q in list:
 		var b = Button.new()
 		b.text = q[0]
@@ -240,6 +242,31 @@ func start(ix: int, fresh: bool) -> void:
 		return
 	load_level(ix)
 	resume()
+	var said := str(data.get("intros", [])[ix]) if ix < data.get("intros", []).size() else ""
+	if said != "":
+		var lines := []
+		for t in said.split("\n\n", false):
+			lines.append({"w": "", "a": R.player.o.a if R.player else "", "t": t})
+		tell(lines)
+
+
+## Words in the conversation box that belong to nobody on the stage.
+func tell(lines: Array) -> void:
+	for l in lines:
+		l.merge({"go": "", "count": "", "by": 1, "on": "", "give": "", "quest": "", "c": []})
+	R.spoke.emit(R.player, lines)
+
+
+func try_again() -> void:
+	lives = int(R.startMax())
+	R.score = R.score0
+	start(level_ix, false)
+
+
+## An adventure goes on from the last lamp post.
+func come_back() -> void:
+	R.comeBack()
+	resume()
 
 
 func toggle_pause() -> void:
@@ -265,6 +292,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if R.mateMode == "swap" and (e is InputEventKey and e.pressed and e.physical_keycode in [KEY_TAB, KEY_Q, KEY_E] or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y):
 		R.swapHero()
 		return
+	if R.player and R.player.p.get("kit") and R.mateMode != "swap" and e.is_pressed() and not e.is_echo():
+		if e is InputEventKey and e.physical_keycode in [KEY_TAB, KEY_E, KEY_Q]:
+			R.kitNext(-1.0 if e.physical_keycode == KEY_Q else 1.0)
+			return
+		if e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			R.kitNext(-1.0 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1.0)
+			return
 	if R.mateMode == "two" and R.mates.size() > 0 and _second(e):
 		return
 	if can_zoom():
@@ -422,6 +456,11 @@ func _physics_process(dt: float) -> void:
 	while left_over >= R.STEP - 0.0001 and state == "play":
 		left_over -= R.STEP
 		R.step(R.STEP)
+	if state == "play" and R.kitSaid != "" and R.kitShowT <= 0:
+		var k: String = R.kitSaid
+		var what: Dictionary = data.get("tools", {}).get(k, {})
+		R.kitSaid = ""
+		tell([{"w": what.get("n", ""), "a": what.get("a", ""), "t": what.say if str(what.get("say", "")) != "" else "One more heart. You can carry %d now, and all of them are full." % int(R.topHearts())}])
 	if state == "play":
 		step_sound(dt)
 
@@ -528,7 +567,16 @@ func show_piece(e, n: Node2D, at: Vector2, d: float) -> void:
 			turn = e.aimA
 		if e.inv > 0 and int(floorf(e.inv * 12.0)) % 2 == 0:
 			alpha *= 0.45
-		if n.frames >= 11:
+		if n.ways > 0:
+			facing = 1.0
+			var d4 := (0 if cos(e.aimA) > 0 else 2) if absf(cos(e.aimA)) > 0.72 else (1 if sin(e.aimA) > 0 else 3)
+			frame = d4 * 6
+			if e.swordT > 0:
+				frame += 5
+			elif absf(e.vx) + absf(e.vy) > 60:
+				frame += 1 + int(R.N(e.walk) * 1.4) % 4
+			s["d4"] = d4
+		elif n.frames >= 11:
 			if side and not e.grounded and not e.climb:
 				frame = 9 if e.vy < 0 else 10
 			elif absf(e.vx) > 60 or (not side or e.climb) and absf(e.vy) > 60:
@@ -541,7 +589,13 @@ func show_piece(e, n: Node2D, at: Vector2, d: float) -> void:
 			facing = 1.0
 		if s.get("blink"):
 			alpha *= 0.45
-		if n.frames > 1:
+		if n.ways > 0:
+			var go := Vector2(e.x - e.px, e.y - e.py)
+			if go.length() > 0.2:
+				s["d4"] = (0 if go.x > 0 else 2) if absf(go.x) > absf(go.y) else (1 if go.y > 0 else 3)
+			facing = 1.0
+			frame = int(R.num(s.get("d4"), 1.0)) * 6 + (1 + int(clock * 8.0) % 4 if go.length() > 0.2 else 0)
+		elif n.frames > 1:
 			frame = int(clock * 8.0) % n.frames
 	if e.ghosted:
 		alpha *= 0.28
@@ -562,6 +616,9 @@ func show_piece(e, n: Node2D, at: Vector2, d: float) -> void:
 		look = "charge"
 	if e.role == "gate" and not n.states.has("open"):
 		alpha *= 1.0 - 0.85 * R.N(s.get("open"))
+	if R.RU.get("tall") and not side:
+		n.z_index = 0 if n.flat or e.role == "floor" or e.role == "teleport" and n.flat else 4 + clampi(int((e.y + e.hoy + e.hh) / 6.0), 0, 4000)
+		fx.z_index = 4050
 	n.modulate.a = alpha * R.num(n.get_meta("clear", 1.0), 1.0)
 	var size := Vector2(e.w / n.box.x, e.h / n.box.y)
 	var squeeze: float = R.num(s.get("sy"), 1.0) * (1.0 - 0.3 * R.N(s.get("squash")))
