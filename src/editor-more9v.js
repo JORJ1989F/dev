@@ -64,7 +64,7 @@ function testPlay(sc, opts) {
       if (W.ride || W.o) { const vx = live && prev && prev[W.o] != null ? (live.x - prev[W.o]) / DT : 0, left = Math.max(0.05, (d.vy + Math.sqrt(Math.max(0, d.vy * d.vy + 2 * G0 * 1.6 * Math.max(0, ty - feet)))) / (G0 * 1.6)), q = (live ? live.x : tx) + vx * Math.min(left, 0.4) - d.x; go = q > 26 ? 1 : q < -26 ? -1 : 0; }
       if (go) keys.push(go > 0 ? 'ArrowRight' : 'ArrowLeft'); if (hold > 0) { keys.push('Space'); hold -= DT; }
     } else {
-      air = 0; const leap = function (to, short) { if (W.fine != null && feet - ty < 30 && Math.abs(dx) < 2.6 * T && ground.some(e => e.role === 'platform' && e.y - e.hh < feet - 60 && e.y - e.hh > feet - R9.H - 20 && e.x + e.hw > Math.min(d.x, tx) && e.x - e.hw < Math.max(d.x, tx))) short = true; g.press('jump'); hold = short ? 0.1 : 0.5; aim = to; };      // a low hop under a step: a full jump would land on it
+      air = 0; const leap = function (to, short) { if (W.fine != null && feet - ty < 30 && Math.abs(dx) < 3.05 * T + Math.max(0, ty - feet) * 0.5 && ground.some(e => e.role === 'platform' && e.y - e.hh < feet - 60 && e.y - e.hh > feet - R9.H - 20 && e.x + e.hw > Math.min(d.x, tx) && e.x - e.hw < Math.max(d.x, tx))) short = true; g.press('jump'); hold = short ? (Math.abs(dx) > 2.4 * T ? 0.15 : 0.1) : 0.5; aim = to; };      // a low hop under a step: a full jump would land on it
       let go = dir, act = false; const riding = ground.find(e => e.moving && Math.abs(e.y - e.hh - feet) < 24 && Math.abs(d.x - e.x) < e.hw + me.hw), zone = live ? live.hw - 46 : 60;
       if (wait > 0 && !riding) { wait -= DT; go = 0; act = true; }
       if (!act && dir) {
