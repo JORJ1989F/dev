@@ -21,7 +21,22 @@ function loadPack(g) {
     PACK.set(g, j); return j;
   })(); PACK.set(g, p); p.catch(function () { PACK.delete(g); }); return p;
 }
-async function toyParts(d) {                         // its frame notes, its sheet and its model
+/* a model packed tight by tools/packsmall.py: each number is the difference from the one before, low halves first, then high halves */
+async function unpack9(z, J) {
+  const through = async (b, C) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new C('deflate-raw'))).arrayBuffer()), q = await through(z, DecompressionStream), al = o => o + 3 & ~3; let a = 0, size = 0;
+  for (const [, m, ic, off] of J.g) size = Math.max(size, al(al(al(al(off + m * 6) + m * 3) + m * 3) + m * 3) + ic * 2); const out = new Uint8Array(al(size));
+  for (const [, m, ic, off] of J.g) {
+    let o = off; const p = new Int16Array(out.buffer, o, m * 3); o = al(o + m * 6); const n = new Int8Array(out.buffer, o, m * 3); o = al(o + m * 3); const c = new Uint8Array(out.buffer, o, m * 3); o = al(o + m * 3); const w = new Uint8Array(out.buffer, o, m * 3); o = al(o + m * 3); const x = new Uint16Array(out.buffer, o, ic);
+    for (let k = 0; k < 3; k++) { let v = 0; for (let i = 0; i < m; i++) { const e = q[a + i] | q[a + m + i] << 8; v += e & 1 ? -(e + 1 >> 1) : e >> 1; p[i * 3 + k] = v * 16; } a += m * 2; }
+    for (let k = 0; k < 3; k++) { let v = 0; for (let i = 0; i < m; i++) { v = v + q[a + i] & 255; const s = (v << 24 >> 24) * 8; n[i * 3 + k] = s > 127 ? 127 : s < -127 ? -127 : s; } a += m; }
+    for (let k = 0; k < 3; k++) { let v = 0; for (let i = 0; i < m; i++) { v = v + q[a + i] & 255; c[i * 3 + k] = Math.min(255, v * 4); } a += m; }
+    for (let k = 0; k < 3; k++) { let v = 0; for (let i = 0; i < m; i++) { v = v + q[a + i] & 255; w[i * 3 + k] = k === 2 ? v * 15 : v; } a += m; }
+    let top = 0; for (let i = 0; i < ic; i++) { const e = q[a + i] | q[a + ic + i] << 8; x[i] = top - e; if (!e) top++; } a += ic * 2;
+  }
+  return through(out, CompressionStream);
+}
+async function toyParts(d) { const r = await toyParts0(d); if (r.head.z) { r.mesh = await unpack9(r.mesh, r.head.j); delete r.head.z; } return r; }
+async function toyParts0(d) {                         // its frame notes, its sheet and its model
   if (d.pack.all) { const a = d.pack.all, h0 = d.at, h1 = h0 + d.len[0], h2 = h1 + d.len[1]; return { head: JSON.parse(new TextDecoder().decode(a.subarray(h0, h1))), sheet: a.subarray(h1, h2), mesh: a.subarray(h2, h2 + d.len[2]) }; }
   const u = 'packs/' + d.src + '/toys-' + d.f + '.bin'; let b = packBin.get(u); if (!b) { packBin.set(u, b = fetch(u).then(function (r) { if (!r.ok) throw new Error('no file ' + u); return r.arrayBuffer(); })); b.catch(function () { packBin.delete(u); }); if (packBin.size > 12) packBin.delete(packBin.keys().next().value); }
   const a = new Uint8Array(await b), h0 = d.at, h1 = h0 + d.len[0], h2 = h1 + d.len[1]; return { head: JSON.parse(new TextDecoder().decode(a.subarray(h0, h1))), sheet: a.subarray(h1, h2), mesh: a.subarray(h2, h2 + d.len[2]) };
