@@ -322,6 +322,114 @@ sub('godot.js', "  node('Main', 'Node3D', null,", "  const DAY = []; if (w.dayLe
 sub('godot.js', "ambient_light_source: 3, ambient_light_energy:", "ambient_light_source: 3, ambient_light_color: 'Color(0.36, 0.46, 0.8, 1)', ambient_light_sky_contribution: n4(1 - .72 * Math.max(0, Math.min(1, 1 - (S.sun.intensity / Math.PI * 1.05 - .18) * 6))), ambient_light_energy:")
 sub('godot.js', "The day and night cycle runs in the web version only. In Godot the light stays as it was in the studio.", "A level with a day and night cycle keeps it here: main.gd moves the sky, the sun and the air.")
 for f in sorted((pathlib.Path(__file__).parent / 'gd3').glob('*.gd')): gd['scripts/' + f.name] = f.read_text()
+# fighting stages: everything on the stage works for every fighter, in Godot too
+def gp(name, *prs):
+    t = gd[name]
+    for x, y in prs:
+        assert t.count(x) == 1, (name, t.count(x), x[:70]); t = t.replace(x, y)
+    gd[name] = t
+gp('scripts/brawl.gd',
+   ("var depth := 0.0\n", "var depth := 0.0\nvar slip := 1.0\nvar door_rest := 0.0\n"),
+   ("\t_fight(dt)\n\tglobal_position.z = depth\n", "\t_fight(dt)\n\tslip = 1.0\n\tglobal_position.z = depth\n"),
+   ("\t\t\t_think(dt)\n", "\t\t\t_think(dt)\n\t\t\t_climb()\n"),
+   ("func _slow(to: float, rate: float, dt: float) -> void:\n", "func _slow(to: float, rate: float, dt: float) -> void:\n\tif slip < 1.0 and is_on_floor():\n\t\trate *= minf(1.0, slip * 1.6)\n"),
+   ("\tvar home := signf(centre.x - p.x)\n", "\tvar home := signf(centre.x - p.x)\n\tif under.is_empty() or under.position.y < p.y - 14.0:\n\t\thome = signf(_floor_near(p) - p.x)\n"),
+   ("func _think(dt: float) -> void:\n", """## Where the nearest floor is: a stage can have a hole in the middle.
+func _floor_near(p: Vector3) -> float:
+\tvar best := centre.x
+\tvar least := 1e9
+\tvar d := 0.0
+\twhile d < 20.0:
+\t\tfor s in [-1.0, 1.0]:
+\t\t\tvar x: float = p.x + s * d
+\t\t\tif absf(x - centre.x) > zone.x * 0.8:
+\t\t\t\tcontinue
+\t\t\tvar hit := _floor_at(x, p.y + 4.5)
+\t\t\tif hit.is_empty() or hit.position.y < centre.y + zone.z + 1.0 or hit.position.y < p.y - 12.0:
+\t\t\t\tcontinue
+\t\t\tvar v: float = d + maxf(0.0, hit.position.y - p.y) * 0.5
+\t\t\tif v < least:
+\t\t\t\tleast = v
+\t\t\t\tbest = x + s * 0.8
+\t\td += 0.8
+\treturn best
+
+## Jumps again in the air to get up to a rival, or over a wall.
+func _climb() -> void:
+\tif is_on_floor() or hang != Vector3.INF or jumps >= 2 or velocity.y > 1.5:
+\t\treturn
+\tvar foe: Node3D
+\tvar best := 16.0
+\tfor o in all:
+\t\tif o != self and o.stocks > 0 and o.gone <= 0.0 and not _friend(o):
+\t\t\tvar d: float = absf(o.global_position.x - global_position.x) + absf(o.global_position.y - global_position.y)
+\t\t\tif d < best:
+\t\t\t\tbest = d
+\t\t\t\tfoe = o
+\tif foe and foe.global_position.y - global_position.y > 0.9 and randf() < 0.25:
+\t\twant["jump"] = true
+\t\twant["jump_held"] = true
+\t\tway.x = signf(foe.global_position.x - global_position.x)
+
+## Wind on the stage.
+func blown(push: Vector3, dt: float) -> void:
+\tvelocity.x += push.x * dt
+\tif push.y != 0.0:
+\t\tvelocity.y = minf(velocity.y + (push.y + (GRAVITY * 0.2 if push.y > 0.0 else 0.0)) * dt, 13.0)
+\t\tif push.y > 20.0:
+\t\t\thop = maxf(hop, 0.05)
+
+func _think(dt: float) -> void:
+"""),
+   ("\tvelocity = Vector3.ZERO\n\tsafe = 2.4\n", "\tvar floor_hit := _floor_at(global_position.x, global_position.y)\n\tif floor_hit.is_empty() or floor_hit.position.y < centre.y + zone.z + 1.0:\n\t\tglobal_position.x = _floor_near(global_position)\n\tvelocity = Vector3.ZERO\n\tsafe = 2.4\n"))
+gp('scripts/touch.gd',
+   ("var passed := false\n", "var passed := false\nvar seen := {}\n"),
+   ("\tif p == null or Game.state != \"play\" or not get_parent().visible:\n\t\treturn\n", "\tif p != null and \"is_fighter\" in p and what in [\"hazard\", \"bounce\", \"teleport\", \"wind\", \"conveyor\", \"slippery\"]:\n\t\t_fighters(p.all, dt)\n\t\treturn\n\tif p == null or Game.state != \"play\" or not get_parent().visible:\n\t\treturn\n"))
+gd['scripts/touch.gd'] = gd['scripts/touch.gd'].rstrip('\n') + """
+
+## In a fight, what is on the stage does the same to everybody.
+func _fighters(everyone: Array, dt: float) -> void:
+\tif Game.state != "play" or not get_parent().visible:
+\t\tseen.clear()
+\t\treturn
+\tfor f in everyone:
+\t\tif f.gone > 0.0 or f.stocks <= 0 or not overlaps_body(f):
+\t\t\tseen.erase(f)
+\t\t\tcontinue
+\t\tvar first := not seen.has(f)
+\t\tseen[f] = true
+\t\tmatch what:
+\t\t\t"hazard":
+\t\t\t\tif amount >= 100.0:
+\t\t\t\t\tf.fall()
+\t\t\t\telse:
+\t\t\t\t\tf.hurt(int(amount), global_position)
+\t\t\t"bounce":
+\t\t\t\tif f.velocity.y <= 0.5:
+\t\t\t\t\tf.bounce(amount)
+\t\t\t\t\tGame.play_sound("bounce")
+\t\t\t"wind":
+\t\t\t\tf.blown(push, dt)
+\t\t\t"conveyor":
+\t\t\t\tif f.is_on_floor():
+\t\t\t\t\tf.global_position += global_basis.z.normalized() * amount * dt
+\t\t\t"slippery":
+\t\t\t\tf.slip = amount
+\t\t\t"teleport":
+\t\t\t\tvar to: Node3D = Game.main.find_object(text)
+\t\t\t\tif first and to and Game.time > f.door_rest:
+\t\t\t\t\tf.door_rest = Game.time + 0.8
+\t\t\t\t\tfor c in to.get_children():
+\t\t\t\t\t\tif "seen" in c:
+\t\t\t\t\t\t\tc.seen[f] = true
+\t\t\t\t\tGame.main.puff(f.global_position + Vector3.UP, Color(0.7, 0.5, 1.0), 24)
+\t\t\t\t\tf.global_position = Vector3(to.global_position.x, to.global_position.y + 0.25, f.depth)
+\t\t\t\t\tf.velocity = Vector3.ZERO
+\t\t\t\t\tGame.play_sound("power")
+"""
+gp('scripts/crumble.gd',
+   ("\t\t\tif p and Game.state == \"play\" and p is CharacterBody3D and p.is_on_floor():\n\t\t\t\tfor i in p.get_slide_collision_count():\n\t\t\t\t\tif p.get_slide_collision(i).get_collider() == o and p.get_slide_collision(i).get_normal().y > 0.5:\n\t\t\t\t\t\tstage = 1\n\t\t\t\t\t\tt = delay\n",
+    "\t\t\tvar who: Array = p.all if p and \"is_fighter\" in p else [p]\n\t\t\tfor q in who:\n\t\t\t\tif stage == 0 and q and Game.state == \"play\" and q is CharacterBody3D and q.is_on_floor():\n\t\t\t\t\tfor i in q.get_slide_collision_count():\n\t\t\t\t\t\tif q.get_slide_collision(i).get_collider() == o and q.get_slide_collision(i).get_normal().y > 0.5:\n\t\t\t\t\t\t\tstage = 1\n\t\t\t\t\t\t\tt = delay\n"))
 files['godot-files.js'] = '/* The scripts and shaders that go into every Godot export. Produced by Jack Orville Rose Jr. */\nwindow.GDS3.GODOT = {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in gd.items()) + '\n};\n'
 sub('godot.js', "node('Objects', 'Node3D', '.'); const taken", "{ const S2 = b => { const d = G.BEH[b.t].p, o = {}; for (const k in d) { const v = b[k] ?? d[k].d; if (v !== d[k].d || !(v === 0 || v === false)) o[k] = v; } return o; }, all = p.objects.flatMap(o => (o.b || []).filter(b => G.FROM2D && G.FROM2D.includes(b.t)).map(b => [o, b])), hero = p.objects.find(o => G.beh(o, 'player')), of = t => { const q = all.find(([o, b]) => b.t === t && (t === 'twist' || o === hero)); return q ? S2(q[1]) : {}; }; if (all.length) node('From2D', 'Node', '.', { script: script('from2d'), moves: val(of('moves')), guard: val(of('guard')), weapon: val(of('weapon')), twist: val(of('twist')) }); }\n  node('Objects', 'Node3D', '.'); const taken")
 sub('godot.js', "if (B.breakable) node('Breakable',", "if (B.tricks && (B.enemy || B.boss)) node('Tricks', 'Node', path, { script: script('tricks'), t: val(B.tricks) }); if (B.field) node('Field', 'Node3D', path, { script: script('field'), kind: str(B.field.kind), power: n4(B.field.power), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` }); if (B.cannon) node('Cannon', 'Node3D', path, { script: script('cannon'), power: n4(B.cannon.power), up: n4(B.cannon.up), wait: n4(B.cannon.wait), reach: `Vector2(${n4(.35 + .9 * s[0])}, ${n4(1.9 * s[1])})` });\n    if (B.camspot) node('CameraSpot', 'Node3D', path, { script: script('camspot'), when: str(B.camspot.when), reach: n4(B.camspot.reach), view: str(B.camspot.view), dist: n4(B.camspot.dist), lens: n4(B.camspot.fov), ease_in: n4(B.camspot.ease), hold: n4(B.camspot.hold), box: `AABB(${[bc.x - bs.x / 2, bc.y - bs.y / 2, bc.z - bs.z / 2, bs.x, bs.y, bs.z].map(n4).join(', ')})` });\n    if (B.breakable) node('Breakable',")
@@ -333,6 +441,8 @@ files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_te
 # two kinds of water that lie on the land, for streams and ponds above the lake level
 _k = files['rt-kit2.js']; _i = _k.rindex('})();')
 files['rt-kit2.js'] = _k[:_i] + "def('ld_pond', 'Pond water', 'Nature', k => { k.add(new T.CylinderGeometry(1, 1, .06, 48), 'water', '#4aa8c8', T1); });\ndef('ld_stream', 'Stream water', 'Nature', k => { k.add(new T.BoxGeometry(2, .06, 2), 'water', '#4aa8c8', T1); });\n" + _k[_i:]
+files['rt-brawl.js'] += (pathlib.Path(__file__).parent / 'brawl-stage.js').read_text()
+files['starters3.js'] += (pathlib.Path(__file__).parent / 'stages.js').read_text()
 files['rt-toy.js'] = (pathlib.Path(__file__).parent / 'rt-toy.js').read_text()
 V = (pathlib.Path(__file__).parent.parent / 'src/version.txt').read_text().strip()
 files['rt-core.js'] = files['rt-core.js'].replace('G = window.GDS3 = window.GDS3 || {};', "G = window.GDS3 = window.GDS3 || {}; G.BUILD = '" + V + "';", 1); assert 'G.BUILD' in files['rt-core.js']
