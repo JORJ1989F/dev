@@ -15,5 +15,5 @@ body.d3:not(.playing) #main3{display:grid}body.d3:not(.playing) #main{display:no
 #strip3{display:none}body.d3:not(.playing) #strip3{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 8px;background:var(--pn);border-bottom:1px solid var(--ln);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}body.d3:not(.playing) #strip{display:none}
 #strip3 .seg{background:none;padding:0;gap:2px;margin:0;display:flex}#strip3 .seg button{height:30px}#strip3 .seg button[aria-pressed=true]{background:var(--ac);color:var(--act);box-shadow:none}#strip3 .tx,#strip3 .ic{height:30px}#strip3 .ic{width:34px}#strip3 .sp{flex:1}
 #main3 #hint3{font:500 14px/1.35 var(--f-ui)}
-body.d3.playing #left,body.d3.playing #right{display:none}body.d3.playing #main{grid-template-columns:minmax(0,1fr)}
+body.d3.playing #left,body.d3.playing #right{display:none}body.d3.playing #main{grid-template-columns:minmax(0,1fr)}body.d3.playing #stageWrap,body.d3.playing #film{grid-column:1}
 @media(max-width:900px){#main3{grid-template-columns:minmax(0,1fr)}}

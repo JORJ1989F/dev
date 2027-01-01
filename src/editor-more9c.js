@@ -14,14 +14,17 @@ const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => 
 const BUILD9 = '@BUILD@';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
+  let once = ''; try { once = sessionStorage.getItem('gds.fresh') || ''; if (once !== BUILD9) sessionStorage.setItem('gds.fresh', BUILD9); } catch (e) { once = BUILD9; }
+  if (once !== BUILD9) { go(); return new Promise(function () {}); }   // once by itself, and asks after that
   dialog('The studio has been updated', [h('p', { text: 'This page was open while a new version came in, so its 3D half does not fit any more. Your game is saved. Reload the page to go on.' })], [['Later'], ['Reload', go, 'primary']]); return new Promise(function () {});
 }
 function engine3() {
   if (!eng3) eng3 = (async function () {
     window.GDS3 = { shell: SHELL3, pop: $('pop3') };
-    Object.defineProperty(GDS3, 'on', { get: () => in3d() && !game && $('veil').hidden && !menuEl && !document.getElementById('midi') });
+    Object.defineProperty(GDS3, 'on', { get: () => in3d() && !game && $('veil').hidden && !menuEl && !document.body.classList.contains('inmidi') });
     const step = function (k) { const a = $('lp3'), b = $('lt3'); if (a) a.style.width = Math.round(2 + k * 16) + '%'; if (b) b.textContent = 'Loading the 3D engine'; }; let n = 0;
-    await Promise.all(ENGINE3.map(f => new Promise(function (ok, no) { const s = document.createElement('script'); s.src = 'engine3d/' + f; s.async = false; s.onload = function () { step(++n / ENGINE3.length); ok(); }; s.onerror = function () { no(new Error('The 3D engine file ' + f + ' did not load')); }; document.head.appendChild(s); })));
+    await Promise.all(ENGINE3.map(f => new Promise(function (ok, no) { const s = document.createElement('script'); s.src = 'engine3d/' + f + '?v=' + BUILD9; s.async = false; s.onload = function () { step(++n / ENGINE3.length); ok(); };   // the version in the address keeps old copies out
+      s.onerror = function () { const s2 = document.createElement('script'); s2.src = 'engine3d/' + f; s2.async = false; s2.onload = s.onload; s2.onerror = function () { no(new Error('The 3D engine file ' + f + ' did not load')); }; document.head.appendChild(s2); }; document.head.appendChild(s); })));
     if (GDS3.BUILD !== BUILD9) return stale9(); await GDS3.ready; ed3 = window.STUDIO; GDS3.audioOf(() => ed3.P); return ed3;
   })().catch(function (e) { const b = $('lt3'); if (b) b.textContent = e.message; throw e; });
   return eng3;

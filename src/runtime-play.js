@@ -67,8 +67,9 @@ function createGame(host, projectIn, opts) {
   function load3() {                                 // the first 3D level waits for the engine; later ones start at once
     is3 = true; ents = []; index(); player = null; side = true; RU = {}; zoom = 1; coinsTotal = coinsGot = keys = hits = 0; keyBag = {}; parts = []; pops = []; shots = []; ebul = []; bombs = []; ending = 0; shake = freeze = 0; tLevel = levelTime = timeLeft = 0; jumpTo = -1; score0 = score; acc = 0; msg3 = '';
     root.classList.add('gds-is3'); if (!box3) { box3 = document.createElement('div'); box3.className = 'gds-3d'; root.insertBefore(box3, cv.nextSibling); }
-    const ix = sceneIx, ok = function (s) { if (destroyed) { s.done(); return; } st3 = s; if (is3 && sceneIx === ix) begin3(); }, no = function (e) { console.error(e); const m = document.createElement('p'); m.textContent = 'This level needs 3D graphics (WebGL 2), and this browser did not start them.'; box3.replaceChildren(m); };
-    if (st3) return begin3(); let s; try { s = (opts.stage3 || stage3)(project); } catch (e) { return no(e); } if (s && s.then) s.then(ok, no); else ok(s);
+    const ix = sceneIx, ok = function (s) { if (destroyed) { s.done(); return; } st3 = s; if (is3 && sceneIx === ix) try { begin3(); } catch (e) { no(e); } }, no = function (e) { console.error(e); const m = document.createElement('p'); m.textContent = 'This 3D level could not start. ' + (/webgl|context/i.test(String(e && e.message)) ? 'This browser did not start 3D graphics (WebGL 2). Turn on hardware acceleration, or try Chrome, Edge, Firefox or Safari.' : 'The reason: ' + String(e && e.message || e).slice(0, 160)); box3.replaceChildren(m); };
+    if (!st3) { const m = document.createElement('p'); m.textContent = 'Loading the 3D level…'; box3.replaceChildren(m); }
+    if (st3) { try { begin3(); } catch (e) { no(e); } return; } let s; try { s = (opts.stage3 || stage3)(project); } catch (e) { return no(e); } if (s && s.then) s.then(ok, no); else ok(s);
   }
   function begin3() {
     if (g3) { g3.dispose(); g3 = null; } if (st3.cv.parentNode !== box3) box3.replaceChildren(st3.cv); size3(); lookOf();

@@ -992,6 +992,7 @@ $('importBtn').addEventListener('click', function () { $('fileImg').click(); });
    ===================================================================== */
 function togglePlay() { if (game) stopPlay(); else startPlay(); }
 function startPlay() {
+  if (typeof waiting3 !== 'undefined' && waiting3) { toast('Reading your 3D levels first…', 3000); setTimeout(function () { if (!game) startPlay(); }, 400); return; }
   soundStop();
   closeMenu(); closeDialog(); hideCoach();
   document.body.classList.add('playing');

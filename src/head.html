@@ -277,6 +277,11 @@ body.nofilm #film,body.playing #film{display:none}
   #hint{flex:1 1 100%;white-space:normal;overflow:visible;line-height:1.25}
   .hide-xs{display:none}
 }
+#view3 .grips{position:absolute;inset:0;pointer-events:none;z-index:4}
+#view3 .grips i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;pointer-events:auto;touch-action:none;cursor:nwse-resize}
+#view3 .grips i::after{content:"";position:absolute;left:8px;top:8px;width:12px;height:12px;background:#fff;border:1.5px solid #101113;border-radius:2px}
+#view3 .grips i.sd{cursor:move}#view3 .grips i.sd::after{background:#ffd23f;border-radius:50%}
+#view3 .grips i:hover::after{transform:scale(1.35)}
 </style>
 <link rel="stylesheet" href="engine3d/studio3d.css">
 </head>
