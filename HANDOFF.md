@@ -28,6 +28,30 @@ sh build.sh          # joins src/ into the single page index.html
 
 Serve the folder (`python3 -m http.server 8000`) and open `http://localhost:8000/`. Opening the file by double-click leaves the game libraries out.
 
+## Adding 3D maps
+
+There are 184 already, so look at the names first: `grep -oh "^[a-z]*('[a-z0-9]*'.\{0,40\}" tools/worlds3.js tools/worlds/*.js`.
+
+1. Make one **new file** such as `tools/worlds/x-mymaps.js`. Do not change the files that are there.
+
+```js
+(() => {
+const G = window.GDS3, { clamp, smooth, lerp } = G, { def } = G.WTOOLS, { sin, cos, hypot, abs, max, min, pow, PI } = Math;
+/* id, name, one sentence about it, the lands it suits, and what makes it. kind: hill, sea, dry, wet, town, maze or odd */
+def('mymap', 'My map', 'What is special about it.', 'meadowland taiga', w => {
+  w.each((x, z) => w.n(x, z, .01, 4) * 30);                      // height in meters at every spot. w.n is noise from 0 to 1, w.size is how wide the map is
+  for (const p of w.spread(8, 40)) w.house('cottage', p[0], p[1], w.rr(0, 360));   // eight houses, 40 meters apart
+  // also: w.water = 0 (sea level), w.rim = 'sea', w.put(model, x, z, turn, size), w.block(x, z, radius), w.street(points, width), w.trails, w.spots, w.start, w.end
+}, { kind: 'hill' });
+})();
+```
+
+2. Put it into the page: `cat tools/worlds3.js tools/worlds/*.js > engine3d/worlds3.js`, raise `src/version.txt` by 0.1, then `sh build.sh`.
+3. Serve the folder, open Level, Ways to make a 3D world, and look for your map. Try it with a few numbers and all three sizes. Every gem must have a trail, and nothing may stand in the way.
+4. `git pull --rebase`, then push to `main` here. Copy `index.html` and `engine3d/worlds3.js` to `games/game-dev-studio` in `JORJ1989F44` too.
+
+A map without a picture still works. The pictures are made by the next build.
+
 ## Adding pieces to the Library (the easy, safe way)
 
 Make a **new file** such as `src/runtime-art8z-myset.js` and leave every other file alone:
