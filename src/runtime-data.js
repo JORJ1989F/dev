@@ -71,6 +71,12 @@ function norm3(s) {
   if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter); o.style = normStyle(s.style); if (WEATHER[s.weather]) o.weather = s.weather; o.wx = normWx(s.wx);
   return o;
 }
+/* A level built in parts remembers them, so one part can be made again later. */
+function normMade(m) {
+  if (!m || typeof m !== 'object' || !Array.isArray(m.secs)) return undefined; const o = { v: 1 };
+  for (const k of ['theme', 'diff', 'curve', 'story', 'own']) o[k] = typeof m[k] === 'string' ? m[k].slice(0, 300) : ''; o.seed = Math.round(num(m.seed, 1, 0, 1e9)); o.far = num(m.far, 4.5, 1, 20); o.top = num(m.top, 3.2, 1, 12);
+  o.secs = m.secs.slice(0, 80).map(q => ({ k: String(q.k || 'rest').slice(0, 16), d: num(q.d, 3, 1, 10), seed: Math.round(num(q.seed, 1, 0, 1e9)), cp: q.cp ? 1 : 0, ch: Math.round(num(q.ch, 0, 0, 11)), x0: num(q.x0, 0, 0, 1e5), x1: num(q.x1, 1, 0, 1e5), r0: num(q.r0, 15, 0, 200), r1: num(q.r1, 15, 0, 200), ids: (Array.isArray(q.ids) ? q.ids : []).slice(0, 600).filter(i => typeof i === 'string').map(i => i.slice(0, 24)) })); return o;
+}
 function normProject(p) {
   p = p && typeof p === 'object' ? p : {};
   const out = {
@@ -103,7 +109,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), style: normStyle(s.style), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none', intro: String(s.intro || '').slice(0, 1200), doneText: String(s.doneText || '').slice(0, 600),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), style: normStyle(s.style), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none', intro: String(s.intro || '').slice(0, 1200), doneText: String(s.doneText || '').slice(0, 600), made: normMade(s.made),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     }); joinUp(out.scenes[out.scenes.length - 1].objects);
   }

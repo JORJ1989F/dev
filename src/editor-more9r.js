@@ -38,6 +38,7 @@ function jumpCheck(s) {
     const why = nxt ? nxt[3] > R.top ? 'The next step is ' + tiles(nxt[3]) + ' tiles up and this hero jumps ' + tiles(R.top) + '.' : 'The next gap is ' + tiles(nxt[2]) + ' tiles wide and this hero jumps about ' + tiles(R.far(Math.max(0, nxt[3])) + edge) + '.' : '';
     out.push({ bad: 1, msg: 'Jump too hard: I found no way to the finish with this hero’s jump. ' + why, ids: nxt ? [nxt[0].o.id, nxt[1].o.id] : [far.o.id] }); return out;
   }
+  { const l = [], f = from.get('goal'); let q = f && f[0], n = 0; while (q && n++ < 400) { l.unshift(q); const z = from.get(q); q = z && z[0]; } if (f) JUMPWAY = { list: l, goal: f[2], hero: hero }; }
   let at = from.get('goal'), to = at && at[2]; const hard = []; while (at) { if (at[1] > 0.82) hard.push([at[0].o, to && to.o || to, at[1]]); to = at[0]; at = from.get(at[0]); if (hard.length > 20) break; }
   if (hard.length) { const m = Math.round(Math.max(...hard.map(q => q[2])) * 100); out.push({ msg: (hard.length === 1 ? 'A hard jump: it takes ' + m + '%' : hard.length + ' hard jumps: they take up to ' + m + '%') + ' of this hero’s reach. Move those pieces a little closer if the level should be easy.', ids: [...new Set(hard.flatMap(q => [q[0].id, q[1].id]))] }); }
   return out;

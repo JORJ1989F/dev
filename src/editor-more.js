@@ -223,8 +223,8 @@ function checkLevel(s) {
   if (!goals.length && !['goalCoins', 'goalScore', 'survive', 'clearFoes', 'goalKills', 'goalFar', 'goalSwitches', 'goalBreak'].some(k => (s.rules || {})[k])) out.push({ bad: 1, msg: 'No finish. Add a flag or portal so the level can end.' });
   for (const g of goals) { const p = P(g); if (p.needAll && !coins.length) out.push({ msg: 'A finish needs every collectible, but the level has none.', ids: [g.id] }); if (p.needFoes && !foes.length) out.push({ msg: 'A finish needs every enemy beaten, but the level has none.', ids: [g.id] }); }
   for (const ch of ['A', 'B', 'C', 'D']) {
-    const g = gates.filter(o => !(P(o).need > 0) && P(o).channel === ch), w = sw.filter(o => P(o).channel === ch), t = tele.filter(o => P(o).channel === ch);
-    if (g.length && !w.length) out.push({ bad: 1, msg: 'Gate on channel ' + ch + ' has no switch, so it never opens.', ids: ids(g) });
+    const g = gates.filter(o => !(P(o).need > 0) && !(P(o).on > 0 && P(o).off > 0) && P(o).channel === ch), w = sw.filter(o => P(o).channel === ch), t = tele.filter(o => P(o).channel === ch);
+    if (g.length && !w.length && !coins.some(o => P(o).trigger === ch)) out.push({ bad: 1, msg: 'Gate on channel ' + ch + ' has no switch, so it never opens.', ids: ids(g) });
     if (w.length && !g.length && !s.objects.some(o => o.p && (o.p.wire === ch || o.p.needChan === ch || o.p.wakes === ch)) && !(s.rules || {}).goalSwitches) out.push({ msg: 'Switch on channel ' + ch + ' has no gate to open.', ids: ids(w) });
     if (t.length === 1) out.push({ bad: 1, msg: 'Teleporter on channel ' + ch + ' has no partner.', ids: ids(t) });
   }
