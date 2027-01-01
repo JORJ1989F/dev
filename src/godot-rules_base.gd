@@ -8,7 +8,6 @@ signal rumbled(ms: float, power: float)
 signal hushed(all: bool)                               ## the music stops, or everything does
 
 const Thing = preload("res://scripts/thing.gd")
-const Piece = preload("res://scripts/piece.gd")
 const TILE := 120.0
 const VW := 3840.0
 const VH := 2160.0
@@ -143,8 +142,33 @@ func makeObject(a, x, y, extra = null) -> Dictionary:
 
 
 ## The line of sloped ground: heights below the top of the box, from left to right.
-func hillLine(p: Dictionary, w, h) -> Array:
-	return Piece.hill_line(p, N(w), N(h))
+func hillLine(p: Dictionary, w0, h0) -> Array:
+	var w := N(w0)
+	var h := N(h0)
+	var out := []
+	if str(p.get("hs", "")) != "":
+		for v in str(p.hs).split(","):
+			out.append(float(v))
+		if out.size() == 1:
+			out.append(out[0])
+		return out
+	var n := clampi(roundi(w / 40.0), 2, 240)
+	var r := minf(float(p.get("rise", 0)) if float(p.get("rise", 0)) > 0.0 else h * 0.5, h - 20.0)
+	for i in n + 1:
+		var u := i / float(n)
+		var ease_u := u * u * (3.0 - 2.0 * u)
+		var k := 0.0
+		match str(p.get("shape", "hill")):
+			"up": k = 1.0 - ease_u
+			"down": k = ease_u
+			"ramp": k = 1.0 - u
+			"ramp2": k = u
+			"dip": k = pow(sin(u * PI), 2.0)
+			"waves": k = 0.5 - 0.5 * cos(u * TAU * maxf(1.0, roundf(w / 1400.0)))
+			"flat": k = 0.0
+			_: k = 1.0 - pow(sin(u * PI), 2.0)
+		out.append(roundf(r * k))
+	return out
 
 
 ## The upright box a piece uses for touching. The hero and dangers are a little smaller than they look, pick-ups a little bigger.

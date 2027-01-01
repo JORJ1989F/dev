@@ -249,6 +249,10 @@ function createGame(host, projectIn, opts) {
         nx += (+m.dx || 0) * k; ny += (+m.dy || 0) * k;
       } else if (m.type === 'circle') { const r = +m.dx || 240; nx += Math.cos(ph) * r; ny += Math.sin(ph) * (+m.dy || r); }
       else if (m.type === 'bob') ny += Math.sin(ph) * (+m.dy || 24);
+      else if (m.type === 'pass') {                  // goes one way, again and again, like a train that passes
+        const rest = Math.max(0, +m.wait || 0), at = ((tLevel + (+m.start || 0) * (T + rest)) % (T + rest)) / T; nx += (+m.dx || 0) * Math.min(at, 1); ny += (+m.dy || 0) * Math.min(at, 1); e.hid2 = at >= 1;
+        if (Math.abs(nx - e.x) > Math.abs(+m.dx || 0) * 0.5 + 200) { e.x = nx; e.y = ny; }
+      }
       else if (m.type === 'spin') e.s.spin = (tLevel * (+m.spin || 90)) % 360;
       else if (m.type === 'swing') { const L = Math.max(60, Math.abs(+m.dy || 360)), a = Math.sin(ph) * Math.asin(clamp(Math.abs(+m.dx || 240) / L, 0, 1)); nx += Math.sin(a) * L; ny += Math.cos(a) * L - L; e.s.pivot = [e.bx, e.by - L]; }
       e.px = e.x; e.py = e.y; e.mdx = nx - e.x; e.mdy = ny - e.y; e.x = nx; e.y = ny;
@@ -1183,6 +1187,7 @@ function createGame(host, projectIn, opts) {
   function lightOf(e) {                              // [radius, colour, strength] for glow and for lighting dark levels
     const o = e.o, a = o.a, big = Math.max(e.w, e.h);
     if (e === player) return e.gone ? null : [520, e.starT > 0 ? '#ffe08a' : '#ffffff', 0.0];
+    if (o.glow > 0) return [big * 0.7 + 260 * (0.5 + o.glow), o.gc || '#ffd98a', 0.3 + o.glow * 0.4];
     if (e.role === 'coin' || e.role === 'key' || e.role === 'life') return [big * 1.3, o.color, 0.3];
     if (e.role === 'powerup') return [big * 1.8, o.color, 0.5];
     if (e.role === 'goal' || (e.role === 'checkpoint' && e.s.on)) return [big * 1.1, e.role === 'goal' ? o.color : o.color2, 0.3];
@@ -1244,7 +1249,7 @@ function createGame(host, projectIn, opts) {
     const onScreen = e => { const m = Math.max(e.w, e.h) / 2 + m0; return !(e.x + m < camX || e.x - m > camX + vw || e.y + m < camY || e.y - m > camY + vh); };
     c.save(); c.scale(zoom, zoom); c.translate(-camX + sx, -camY + sy);
     /* far and near background pieces drift slower than the level */
-    for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d >= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), (cy - e.y) * (1 - d) * 0.4); c.globalAlpha = 0.6 + d * 0.4; drawEnt(e, a); c.restore(); }
+    for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d >= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), (cy - e.y) * (1 - d) * 0.4); c.globalAlpha = e.o.clear ? 1 : 0.6 + d * 0.4; drawEnt(e, a); c.restore(); }
     if (fx) {                                        // soft contact shadows
       c.fillStyle = 'rgba(8,10,16,.3)';
       for (const e of ents) {
@@ -1282,9 +1287,10 @@ function createGame(host, projectIn, opts) {
     for (const q of parts) { c.globalAlpha = clamp(q.life / q.max * 1.4, 0, 1); c.fillStyle = q.col; c.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     c.globalAlpha = 1;
     for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d <= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), 0); drawEnt(e, a); c.restore(); }
+    const lamp = scene.light && scene.light !== 'none' ? 1 + (LIGHTING[scene.light].lamps || 0) * 1.2 : 1; if (scene.light && scene.light !== 'none') lightOver(c, scene.light, camX - 60, camY - 60, vw + 120, vh + 120);
     if (fx) {                                        // glow pass
       c.globalCompositeOperation = 'lighter';
-      for (const e of ents) { if (!e.alive || !onScreen(e)) continue; const L = lightOf(e); if (!L || !L[2]) continue; c.globalAlpha = L[2] * (0.85 + Math.sin(tGame * 6 + e.bx) * 0.15); if (e.o.a === 'lv-lava' || e.o.a === 'mc-laser') c.drawImage(glowTex(L[1]), e.x - e.w / 2 - 120, e.y - e.h / 2 - 160, e.w + 240, e.h + 320); else c.drawImage(glowTex(L[1]), e.x - L[0], e.y - L[0], L[0] * 2, L[0] * 2); }
+      for (const e of ents) { if (!e.alive || !onScreen(e)) continue; const L = lightOf(e); if (!L || !L[2]) continue; c.globalAlpha = Math.min(1, L[2] * lamp) * (0.85 + Math.sin(tGame * 6 + e.bx) * 0.15); if (e.o.a === 'lv-lava' || e.o.a === 'mc-laser') c.drawImage(glowTex(L[1]), e.x - e.w / 2 - 120, e.y - e.h / 2 - 160, e.w + 240, e.h + 320); else c.drawImage(glowTex(L[1]), e.x - L[0], e.y - L[0], L[0] * 2, L[0] * 2); }
       c.globalAlpha = 0.6; for (const s of ebul) c.drawImage(glowTex('#ff4d4d'), s.x - 70, s.y - 70, 140, 140); for (const s of shots) c.drawImage(glowTex('#ffd27a'), s.x - 70, s.y - 70, 140, 140);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
@@ -1351,7 +1357,7 @@ function createGame(host, projectIn, opts) {
       c.globalAlpha = clamp(banner / 0.5, 0, 1) * clamp((2.6 - banner) / 0.25, 0, 1);
       const slide = Math.max(0, banner - 2.3) * 900;
       c.fillStyle = project.accent; c.fillRect(VW / 2 - 260 - slide, VH * 0.26 - 122, 520, 12);
-      text(scene.name.toUpperCase(), VW / 2 + slide, VH * 0.26, 150, 'center', '#ffffff', 800);
+      { const nm = scene.name.toUpperCase(); c.font = '800 150px ' + FONT; text(nm, VW / 2 + slide, VH * 0.26, Math.min(150, 150 * VW * 0.9 / Math.max(1, c.measureText(nm).width)), 'center', '#ffffff', 800); }
       text('LEVEL ' + (sceneIx + 1) + ' OF ' + project.scenes.length, VW / 2 - slide, VH * 0.26 + 130, 54, 'center', project.accent, 700);
       c.globalAlpha = 1;
     }

@@ -48,10 +48,12 @@ function normObject(o, assets) {
   if (o.lock) r.lock = true;
   if (o.hid) r.hid = true;
   if (o.depth != null && +o.depth !== 1) r.depth = num(o.depth, 1, 0.2, 1.6);
+  if (o.clear && r.depth) r.clear = true; if (typeof o.grp === 'string' && o.grp) r.grp = o.grp.slice(0, 24); if (typeof o.link === 'string' && o.link) r.link = o.link.slice(0, 24);
+  if (o.rep > 0) r.rep = num(o.rep, 240, 16, 8000); if (o.glow > 0) { r.glow = num(o.glow, 0.5, 0, 1); if (HEX.test(o.gc)) r.gc = o.gc; } if (o.snow > 0) r.snow = num(o.snow, 0.4, 0, 1);
   const p = plain(o.p); if (Object.keys(p).length) r.p = p;
   if (o.m && typeof o.m === 'object' && o.m.type && o.m.type !== 'none') {
-    r.m = { type: ['slide', 'circle', 'bob', 'spin', 'swing'].indexOf(o.m.type) >= 0 ? o.m.type : 'slide', dx: num(o.m.dx, 0, -40000, 40000), dy: num(o.m.dy, 0, -40000, 40000), period: num(o.m.period, 3, 0.2, 120), spin: num(o.m.spin, 90, -2000, 2000) };
-    if (o.m.ride) r.m.ride = true;
+    r.m = { type: ['slide', 'circle', 'bob', 'spin', 'swing', 'pass'].indexOf(o.m.type) >= 0 ? o.m.type : 'slide', dx: num(o.m.dx, 0, -40000, 40000), dy: num(o.m.dy, 0, -40000, 40000), period: num(o.m.period, 3, 0.2, 120), spin: num(o.m.spin, 90, -2000, 2000) };
+    if (o.m.ride) r.m.ride = true; if (o.m.wait > 0) r.m.wait = num(o.m.wait, 0, 0, 120); if (o.m.start > 0) r.m.start = num(o.m.start, 0, 0, 1);
   }
   return r;
 }
@@ -101,9 +103,9 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none',
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
-    });
+    }); joinUp(out.scenes[out.scenes.length - 1].objects);
   }
   if (p.d3 && typeof p.d3 === 'object') out.d3 = p.d3;      // what the 3D levels share: their settings, models, songs
   if (Array.isArray(p.stamps)) for (const st of p.stamps.slice(0, 60)) if (st && Array.isArray(st.objects) && st.objects.length) out.stamps.push({ id: typeof st.id === 'string' ? st.id.slice(0, 24) : uid(), name: String(st.name || 'Stamp').slice(0, 40), objects: st.objects.slice(0, 400).map(o => normObject(o, out.assets)) });

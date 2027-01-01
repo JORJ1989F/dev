@@ -282,6 +282,7 @@ body.nofilm #film,body.playing #film{display:none}
 #view3 .grips i::after{content:"";position:absolute;left:8px;top:8px;width:12px;height:12px;background:#fff;border:1.5px solid #101113;border-radius:2px}
 #view3 .grips i.sd{cursor:move}#view3 .grips i.sd::after{background:#ffd23f;border-radius:50%}
 #view3 .grips i:hover::after{transform:scale(1.35)}
+.lsw{display:inline-block;width:18px;height:18px;border-radius:3px;margin-right:7px;vertical-align:-4px;border:1px solid rgba(0,0,0,.5)}.grid2 .wide.on{outline:2px solid var(--acc,#f2b233);outline-offset:-2px}.sec2{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 </style>
 <link rel="stylesheet" href="engine3d/studio3d.css">
 </head>
@@ -1190,8 +1191,8 @@ function toyFrame(f, t, s) {
   if (Math.abs(s.vx || 0) > 40 || Math.abs(s.vy || 0) > 40) return at('walk', s.walk ? s.walk / TAU : t * 1.5);
   return at('idle', t * 0.7);
 }
-/* Draw one object. The context must already be in world units. */
-function drawObject(c, o, t, s, project) {
+/* Draw one object, bare. The context must already be in world units. */
+function drawObject0(c, o, t, s, project) {
   const x = s && s.dx != null ? s.dx : o.x, y = s && s.dy != null ? s.dy : o.y;
   c.save();
   c.translate(x, y);
@@ -1208,13 +1209,15 @@ function drawObject(c, o, t, s, project) {
     const im = getImage(project, o.a.slice(4));
     const toy = project && project.assets && (project.assets[o.a.slice(4)] || {}).fr;
     if (im && im.complete && im.naturalWidth && toy) {       // a picture sheet: the frame that fits what it is doing. b is the body inside a frame, and it fills the piece's box.
-      const n = toyFrame(toy, t, s), b = toy.b, kx = o.w / (b[2] - b[0]), ky = o.h / (b[3] - b[1]);
+      const n = s && s._f ? s._f - 1 : toyFrame(toy, t, s), b = toy.b, kx = o.w / (b[2] - b[0]), ky = o.h / (b[3] - b[1]);
       c.drawImage(im, (n % toy.c) * toy.w, Math.floor(n / toy.c) * toy.h, toy.w, toy.h, -o.w / 2 - b[0] * kx, -o.h / 2 - b[1] * ky, toy.w * kx, toy.h * ky);
+    } else if (im && im.complete && im.naturalWidth && o.rep > 0) {                  // the picture repeats, each time as tall as o.rep
+      const k = o.rep / im.naturalHeight, tw = im.naturalWidth * k, th = o.rep; c.beginPath(); c.rect(-o.w / 2, -o.h / 2, o.w, o.h); c.clip(); for (let yy = -o.h / 2; yy < o.h / 2; yy += th) for (let xx = -o.w / 2; xx < o.w / 2; xx += tw) c.drawImage(im, xx, yy, tw + 0.5, th + 0.5);
     } else if (im && im.complete && im.naturalWidth) c.drawImage(im, -o.w / 2, -o.h / 2, o.w, o.h);
     else { c.fillStyle = '#555a61'; c.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); }
   } else {
     const fn = ART[o.a] || ART['sh-rect'];
-    fn(c, o.w, o.h, o, t, s || null);
+    if (o.jn) drawJoined(c, fn, o, t, s); else fn(c, o.w, o.h, o, t, s || null);
   }
   c.restore();
 }
@@ -3812,6 +3815,58 @@ function normLayers(L, assets) { return (Array.isArray(L) ? L.slice(0, 16) : [])
 function drawLayers(c, scene, camX, camY, flat) {
   const y0 = Math.max(0, scene.h - VH); for (const q of scene.layers) { const im = getImage(LASTP.p, q.a); if (!im || !im.complete || !im.naturalWidth) continue; const w = im.naturalWidth * q.h / im.naturalHeight, y = q.y - (camY - y0) * (flat ? 1 : q.vk); if (y > VH || y + q.h < 0) continue; if (q.op < 1) { c.save(); c.globalAlpha *= q.op; } let x = q.x - camX * (flat ? 1 : q.k); if (q.one) c.drawImage(im, x, y, w, q.h); else for (x = ((x % w) + w) % w - w; x < VW; x += w) c.drawImage(im, x, y, w + 1, q.h); if (q.op < 1) c.restore(); }
 }
+/* =====================================================================
+   WHAT ANY PIECE CAN WEAR: ground that joins without a seam, a picture that
+   repeats, snow on top, a glow. And the light of a whole level.
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+/* Which parts of a ground piece touch more of the same ground: jn = [how far down the left side is free, the same on the right, 1 when more lies on top]. Kept on the piece, worked out again when it changes. */
+function joinUp(list) {
+  const G2 = []; for (const o of list) { if (o.jn) delete o.jn; const d = CAT_BY_ID[o.a]; if (d && d.tile && o.role === 'solid' && !o.rot && !o.m && !(o.p && (o.p.seam || o.p.on > 0 || o.p.hidden)) && (o.op == null || o.op === 1) && (o.depth == null || o.depth === 1)) G2.push(o); }
+  if (G2.length < 2 || G2.length > 4000) return; const L = new Map(), key = v => Math.round(v / 8), put = (k, o) => { const q = L.get(k); if (q) q.push(o); else L.set(k, [o]); }; for (const o of G2) { put('l' + key(o.x - o.w / 2), o); put('r' + key(o.x + o.w / 2), o); put('b' + key(o.y + o.h / 2), o); }
+  const near = (k, v) => { const c = key(v); return (L.get(k + (c - 1)) || []).concat(L.get(k + c) || [], L.get(k + (c + 1)) || []); }, same = (a, b) => a !== b && a.a === b.a && a.color === b.color && a.color2 === b.color2 && (a.p || {}).tx === (b.p || {}).tx, E = 5;
+  for (const o of G2) {
+    const t = o.y - o.h / 2, b = o.y + o.h / 2, l = o.x - o.w / 2, r = o.x + o.w / 2, side = (k, v, edge) => { let f = o.h; for (const q of near(k, v)) if (same(o, q) && Math.abs(edge(q) - v) < E && q.y + q.h / 2 >= b - E && q.y - q.h / 2 < b) f = Math.min(f, Math.max(0, q.y - q.h / 2 - t)); return f; };
+    const fl = side('r', l, q => q.x + q.w / 2), fr = side('l', r, q => q.x - q.w / 2), up = near('b', t).some(q => same(o, q) && Math.abs(q.y + q.h / 2 - t) < E && q.x - q.w / 2 <= l + E && q.x + q.w / 2 >= r - E) ? 1 : 0;
+    if (fl < o.h || fr < o.h || up) o.jn = [Math.round(fl), Math.round(fr), up];
+  }
+}
+function drawJoined(c, fn, o, t, s) {                // drawn once for each strip with the same free sides, a little wider where it joins
+  const X = 90, [fl, fr, up] = o.jn, w = o.w, hh = o.h, cuts = [0, fl, fr, hh].filter((v, i, a) => a.indexOf(v) === i && v >= 0 && v <= hh).sort((a, b) => a - b);
+  for (let i = 0; i < cuts.length - 1; i++) { const y0 = cuts[i], y1 = cuts[i + 1]; if (y1 - y0 < 1) continue; const L = y0 >= fl ? X : 0, R = y0 >= fr ? X : 0, U = up ? X : 0; c.save(); c.beginPath(); c.rect(-w / 2 - (L ? 0 : 40), -hh / 2 + y0 - (i || up ? 0 : 90), w + (L ? 0 : 40) + (R ? 0.6 : 40), y1 - y0 + (i || up ? 0 : 90) + (i === cuts.length - 2 ? 60 : 0.6)); c.clip(); c.translate((R - L) / 2, -U / 2); const q = L || R || U ? Object.assign({}, o, { w: w + L + R, h: hh + U, x: o.x + (R - L) / 2, y: o.y - U / 2 }) : o; fn(c, q.w, q.h, q, t, s || null); c.restore(); }
+}
+/* A picture of the bare piece, no bigger than it needs to be, for the snow on top of it. */
+const _snow = new Map();
+function snowCap(o, project, n, deep) {
+  const k = o.a + '|' + Math.round(o.w / 8) + '|' + Math.round(o.h / 8) + '|' + o.color + '|' + o.color2 + '|' + n + '|' + Math.round(deep * 20) + '|' + (o.jn || '') + '|' + (o.p && (o.p.hs || o.p.shape || '') || ''); let q = _snow.get(k); if (q) return q;
+  const im = o.a.indexOf('img:') === 0 ? getImage(project, o.a.slice(4)) : 1; if (!im || (im !== 1 && !(im.complete && im.naturalWidth))) return null;
+  const pad = 60, K = Math.min(1, 700 / Math.max(o.w, o.h)), W = Math.max(2, Math.ceil((o.w + pad * 2) * K)), H = Math.max(2, Math.ceil((o.h + pad * 2) * K)), mk = () => { const v = document.createElement('canvas'); v.width = W; v.height = H; return v; }, A = mk(), a = A.getContext('2d');
+  a.scale(K, K); a.translate(o.w / 2 + pad, o.h / 2 + pad); const bare = Object.assign({}, o, { x: 0, y: 0, snow: 0, glow: 0, op: 1, rot: 0, flip: false }); drawObject0(a, bare, 0, n ? { _f: n } : null, project);
+  const d = Math.max(6, Math.min(o.h * 0.5, (14 + 60 * deep) * Math.min(1, Math.max(0.35, Math.min(o.w, o.h) / 400)))) * K, B = mk(), b = B.getContext('2d'); b.drawImage(A, 0, 0); b.globalCompositeOperation = 'destination-out'; for (const u of [1, 0.8]) b.drawImage(A, 0, d * u); b.globalCompositeOperation = 'source-in'; const g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dcebfb'); b.fillStyle = g; b.fillRect(0, 0, W, H);
+  const C = mk(), e = C.getContext('2d'); e.globalAlpha = 0.5; e.filter = 'brightness(0.75)'; e.drawImage(B, 0, d * 0.16); e.filter = 'none'; e.globalAlpha = 1; for (const u of [0, -0.12, -0.24, -0.34]) e.drawImage(B, 0, d * u); q = { im: C, w: o.w + pad * 2, h: o.h + pad * 2 }; if (_snow.size > 400) _snow.clear(); _snow.set(k, q); return q;
+}
+const _halo = new Map();
+function haloPic(col) { let g = _halo.get(col); if (g) return g; g = document.createElement('canvas'); g.width = g.height = 128; const c = g.getContext('2d'), q = c.createRadialGradient(64, 64, 2, 64, 64, 64); q.addColorStop(0, col); q.addColorStop(0.4, col + '88'); q.addColorStop(1, col + '00'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); _halo.set(col, g); return g; }
+/* Draw one object with everything it wears. */
+function drawObject(c, o, t, s, project) {
+  const x = s && s.dx != null ? s.dx : o.x, y = s && s.dy != null ? s.dy : o.y;
+  if (o.glow > 0) { const R = (Math.max(o.w, o.h) * 0.5 + 130) * (0.8 + o.glow * 0.5), a = c.globalAlpha; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * (o.op == null ? 1 : o.op) * Math.min(1, 0.35 + o.glow * 0.5) * (0.92 + Math.sin(t * 3 + o.x) * 0.08); c.drawImage(haloPic(o.gc || '#ffd98a'), x - R, y - R, R * 2, R * 2); c.restore(); }
+  drawObject0(c, o, t, s, project);
+  if (o.snow > 0) {
+    let n = 0; if (o.a.indexOf('img:') === 0) { const f = project && project.assets && (project.assets[o.a.slice(4)] || {}).fr; if (f) n = toyFrame(f, t, s) + 1; } const q = snowCap(o, project, n, o.snow); if (!q) return;
+    c.save(); c.translate(x, y); const rot = (o.rot || 0) + (s && s.spin ? s.spin : 0); if (rot) c.rotate(rot * Math.PI / 180); if ((o.flip ? -1 : 1) * (s && s.facing ? s.facing : 1) < 0) c.scale(-1, 1); if (s && s.sy != null) { c.translate(0, o.h / 2); c.scale(1, s.sy); c.translate(0, -o.h / 2); } const op = (o.op == null ? 1 : o.op) * (s && s.blink ? 0.45 : 1); if (op < 1) c.globalAlpha *= op; c.drawImage(q.im, -q.w / 2, -q.h / 2, q.w, q.h); c.restore();
+  }
+}
+/* ---------- the light of a level: one switch ---------- */
+const LIGHTING = { none: { name: 'As drawn' }, dawn: { name: 'Dawn', top: '#c9b6e6', bottom: '#ffc9a3' }, morning: { name: 'Early morning', top: '#dbe9ff', bottom: '#fff0cc' }, golden: { name: 'Golden afternoon', top: '#ffdf9e', bottom: '#ffb765' }, dusk: { name: 'Dusk', top: '#8f7fc4', bottom: '#f5976f' }, night: { name: 'Night', top: '#5564a6', bottom: '#7280ba', lamps: 1 }, moon: { name: 'Moonlight', top: '#6f86cf', bottom: '#8da3de', lamps: 0.7 }, deepnight: { name: 'Deep night', top: '#2d3a74', bottom: '#3d4984', lamps: 1 }, storm: { name: 'Storm coming', top: '#6b7586', bottom: '#98a0a8', lamps: 0.3 }, fire: { name: 'Firelight', top: '#7a3b2a', bottom: '#ff8a4a', lamps: 0.8 }, under: { name: 'Under water', top: '#4fb0d8', bottom: '#1f5f9a' }, spooky: { name: 'Spooky green', top: '#3f6a56', bottom: '#5f8f5a', lamps: 0.7 } };
+function lightOver(c, kind, x, y, w, h) {
+  const L = LIGHTING[kind]; if (!L || !L.top) return; x = x || 0; y = y || 0; w = w || VW; h = h || VH; c.save(); c.globalCompositeOperation = 'multiply'; const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, L.top); g.addColorStop(1, L.bottom); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore();
+}
+/* lamps, fires and glowing pieces shine through the dark: for the editor and for stills. The game has its own. */
+function lampsOver(c, scene, t) {
+  const L = LIGHTING[scene.light]; if (!L || !L.lamps) return; c.save(); c.globalCompositeOperation = 'lighter';
+  for (const o of scene.objects) { const on = o.glow > 0 || LIGHTS[o.a]; if (!on || o.hid) continue; const R = o.glow > 0 ? Math.max(o.w, o.h) * 0.6 + 260 * (0.5 + o.glow) : LIGHTS[o.a] === 2 ? 520 : Math.max(o.w, o.h) * 0.9; c.globalAlpha = Math.min(0.8, 0.5 * L.lamps) * (0.9 + Math.sin(t * 3 + o.x) * 0.1); c.drawImage(haloPic(o.gc || (LIGHTS[o.a] ? '#ffcf7a' : o.color2)), o.x - R, o.y - R, R * 2, R * 2); } c.restore();
+}
 
 /* ---------- the third art set joins the library ---------- */
 for (const a of ADD) { CATALOG.push(a); CAT_BY_ID[a.id] = a; }
@@ -3865,10 +3920,12 @@ function normObject(o, assets) {
   if (o.lock) r.lock = true;
   if (o.hid) r.hid = true;
   if (o.depth != null && +o.depth !== 1) r.depth = num(o.depth, 1, 0.2, 1.6);
+  if (o.clear && r.depth) r.clear = true; if (typeof o.grp === 'string' && o.grp) r.grp = o.grp.slice(0, 24); if (typeof o.link === 'string' && o.link) r.link = o.link.slice(0, 24);
+  if (o.rep > 0) r.rep = num(o.rep, 240, 16, 8000); if (o.glow > 0) { r.glow = num(o.glow, 0.5, 0, 1); if (HEX.test(o.gc)) r.gc = o.gc; } if (o.snow > 0) r.snow = num(o.snow, 0.4, 0, 1);
   const p = plain(o.p); if (Object.keys(p).length) r.p = p;
   if (o.m && typeof o.m === 'object' && o.m.type && o.m.type !== 'none') {
-    r.m = { type: ['slide', 'circle', 'bob', 'spin', 'swing'].indexOf(o.m.type) >= 0 ? o.m.type : 'slide', dx: num(o.m.dx, 0, -40000, 40000), dy: num(o.m.dy, 0, -40000, 40000), period: num(o.m.period, 3, 0.2, 120), spin: num(o.m.spin, 90, -2000, 2000) };
-    if (o.m.ride) r.m.ride = true;
+    r.m = { type: ['slide', 'circle', 'bob', 'spin', 'swing', 'pass'].indexOf(o.m.type) >= 0 ? o.m.type : 'slide', dx: num(o.m.dx, 0, -40000, 40000), dy: num(o.m.dy, 0, -40000, 40000), period: num(o.m.period, 3, 0.2, 120), spin: num(o.m.spin, 90, -2000, 2000) };
+    if (o.m.ride) r.m.ride = true; if (o.m.wait > 0) r.m.wait = num(o.m.wait, 0, 0, 120); if (o.m.start > 0) r.m.start = num(o.m.start, 0, 0, 1);
   }
   return r;
 }
@@ -3918,9 +3975,9 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none',
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
-    });
+    }); joinUp(out.scenes[out.scenes.length - 1].objects);
   }
   if (p.d3 && typeof p.d3 === 'object') out.d3 = p.d3;      // what the 3D levels share: their settings, models, songs
   if (Array.isArray(p.stamps)) for (const st of p.stamps.slice(0, 60)) if (st && Array.isArray(st.objects) && st.objects.length) out.stamps.push({ id: typeof st.id === 'string' ? st.id.slice(0, 24) : uid(), name: String(st.name || 'Stamp').slice(0, 40), objects: st.objects.slice(0, 400).map(o => normObject(o, out.assets)) });
@@ -5134,6 +5191,10 @@ function createGame(host, projectIn, opts) {
         nx += (+m.dx || 0) * k; ny += (+m.dy || 0) * k;
       } else if (m.type === 'circle') { const r = +m.dx || 240; nx += Math.cos(ph) * r; ny += Math.sin(ph) * (+m.dy || r); }
       else if (m.type === 'bob') ny += Math.sin(ph) * (+m.dy || 24);
+      else if (m.type === 'pass') {                  // goes one way, again and again, like a train that passes
+        const rest = Math.max(0, +m.wait || 0), at = ((tLevel + (+m.start || 0) * (T + rest)) % (T + rest)) / T; nx += (+m.dx || 0) * Math.min(at, 1); ny += (+m.dy || 0) * Math.min(at, 1); e.hid2 = at >= 1;
+        if (Math.abs(nx - e.x) > Math.abs(+m.dx || 0) * 0.5 + 200) { e.x = nx; e.y = ny; }
+      }
       else if (m.type === 'spin') e.s.spin = (tLevel * (+m.spin || 90)) % 360;
       else if (m.type === 'swing') { const L = Math.max(60, Math.abs(+m.dy || 360)), a = Math.sin(ph) * Math.asin(clamp(Math.abs(+m.dx || 240) / L, 0, 1)); nx += Math.sin(a) * L; ny += Math.cos(a) * L - L; e.s.pivot = [e.bx, e.by - L]; }
       e.px = e.x; e.py = e.y; e.mdx = nx - e.x; e.mdy = ny - e.y; e.x = nx; e.y = ny;
@@ -6068,6 +6129,7 @@ function createGame(host, projectIn, opts) {
   function lightOf(e) {                              // [radius, colour, strength] for glow and for lighting dark levels
     const o = e.o, a = o.a, big = Math.max(e.w, e.h);
     if (e === player) return e.gone ? null : [520, e.starT > 0 ? '#ffe08a' : '#ffffff', 0.0];
+    if (o.glow > 0) return [big * 0.7 + 260 * (0.5 + o.glow), o.gc || '#ffd98a', 0.3 + o.glow * 0.4];
     if (e.role === 'coin' || e.role === 'key' || e.role === 'life') return [big * 1.3, o.color, 0.3];
     if (e.role === 'powerup') return [big * 1.8, o.color, 0.5];
     if (e.role === 'goal' || (e.role === 'checkpoint' && e.s.on)) return [big * 1.1, e.role === 'goal' ? o.color : o.color2, 0.3];
@@ -6129,7 +6191,7 @@ function createGame(host, projectIn, opts) {
     const onScreen = e => { const m = Math.max(e.w, e.h) / 2 + m0; return !(e.x + m < camX || e.x - m > camX + vw || e.y + m < camY || e.y - m > camY + vh); };
     c.save(); c.scale(zoom, zoom); c.translate(-camX + sx, -camY + sy);
     /* far and near background pieces drift slower than the level */
-    for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d >= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), (cy - e.y) * (1 - d) * 0.4); c.globalAlpha = 0.6 + d * 0.4; drawEnt(e, a); c.restore(); }
+    for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d >= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), (cy - e.y) * (1 - d) * 0.4); c.globalAlpha = e.o.clear ? 1 : 0.6 + d * 0.4; drawEnt(e, a); c.restore(); }
     if (fx) {                                        // soft contact shadows
       c.fillStyle = 'rgba(8,10,16,.3)';
       for (const e of ents) {
@@ -6167,9 +6229,10 @@ function createGame(host, projectIn, opts) {
     for (const q of parts) { c.globalAlpha = clamp(q.life / q.max * 1.4, 0, 1); c.fillStyle = q.col; c.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     c.globalAlpha = 1;
     for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d <= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), 0); drawEnt(e, a); c.restore(); }
+    const lamp = scene.light && scene.light !== 'none' ? 1 + (LIGHTING[scene.light].lamps || 0) * 1.2 : 1; if (scene.light && scene.light !== 'none') lightOver(c, scene.light, camX - 60, camY - 60, vw + 120, vh + 120);
     if (fx) {                                        // glow pass
       c.globalCompositeOperation = 'lighter';
-      for (const e of ents) { if (!e.alive || !onScreen(e)) continue; const L = lightOf(e); if (!L || !L[2]) continue; c.globalAlpha = L[2] * (0.85 + Math.sin(tGame * 6 + e.bx) * 0.15); if (e.o.a === 'lv-lava' || e.o.a === 'mc-laser') c.drawImage(glowTex(L[1]), e.x - e.w / 2 - 120, e.y - e.h / 2 - 160, e.w + 240, e.h + 320); else c.drawImage(glowTex(L[1]), e.x - L[0], e.y - L[0], L[0] * 2, L[0] * 2); }
+      for (const e of ents) { if (!e.alive || !onScreen(e)) continue; const L = lightOf(e); if (!L || !L[2]) continue; c.globalAlpha = Math.min(1, L[2] * lamp) * (0.85 + Math.sin(tGame * 6 + e.bx) * 0.15); if (e.o.a === 'lv-lava' || e.o.a === 'mc-laser') c.drawImage(glowTex(L[1]), e.x - e.w / 2 - 120, e.y - e.h / 2 - 160, e.w + 240, e.h + 320); else c.drawImage(glowTex(L[1]), e.x - L[0], e.y - L[0], L[0] * 2, L[0] * 2); }
       c.globalAlpha = 0.6; for (const s of ebul) c.drawImage(glowTex('#ff4d4d'), s.x - 70, s.y - 70, 140, 140); for (const s of shots) c.drawImage(glowTex('#ffd27a'), s.x - 70, s.y - 70, 140, 140);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
@@ -6236,7 +6299,7 @@ function createGame(host, projectIn, opts) {
       c.globalAlpha = clamp(banner / 0.5, 0, 1) * clamp((2.6 - banner) / 0.25, 0, 1);
       const slide = Math.max(0, banner - 2.3) * 900;
       c.fillStyle = project.accent; c.fillRect(VW / 2 - 260 - slide, VH * 0.26 - 122, 520, 12);
-      text(scene.name.toUpperCase(), VW / 2 + slide, VH * 0.26, 150, 'center', '#ffffff', 800);
+      { const nm = scene.name.toUpperCase(); c.font = '800 150px ' + FONT; text(nm, VW / 2 + slide, VH * 0.26, Math.min(150, 150 * VW * 0.9 / Math.max(1, c.measureText(nm).width)), 'center', '#ffffff', 800); }
       text('LEVEL ' + (sceneIx + 1) + ' OF ' + project.scenes.length, VW / 2 - slide, VH * 0.26 + 130, 54, 'center', project.accent, 700);
       c.globalAlpha = 1;
     }
@@ -6546,7 +6609,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
   drawBackdrop(c, scene, camX, camY, t || 0); const wx = scene.weather && scene.weather !== 'none' && !canvas._plain; if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'back');
   c.save(); c.translate(-camX, -camY);
   for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
-  c.restore(); if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'front');
+  c.restore(); if (scene.light && scene.light !== 'none') { lightOver(c, scene.light); c.save(); c.translate(-camX, -camY); lampsOver(c, scene, t || 0); c.restore(); } if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'front');
   c.setTransform(1, 0, 0, 1, 0, 0); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
 }
 
@@ -6574,6 +6637,7 @@ return {
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
   LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
   FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
+  joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
   has3: has3, level3: level3, stage3: stage3, norm3: norm3,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
@@ -7469,6 +7533,13 @@ extends Node2D
 @export var layer_art: Array[Texture2D] = []             ## Backdrop layers that drift, far to near.
 @export var layer_info := []                             ## For each layer: drift speed, x, y, follows up and down.
 @export var options := {}
+
+
+func _ready() -> void:
+	if str(options.get("light", "")) != "":             # dawn, dusk, night: one color over everything in the level
+		var tint := CanvasModulate.new()
+		tint.color = Color(str(options.light))
+		add_child(tint)
 </script>
 <script type="text/plain" id="godot-piece">
 @tool
@@ -7953,6 +8024,15 @@ func updateMovers(dt):
 			ny += sin(ph) * num(m.get("dy"), r)
 		elif m.get("type") == "bob":
 			ny += sin(ph) * num(m.get("dy"), 24.0)
+		elif m.get("type") == "pass":
+			var rest2 = maxf(0.0, N(m.get("wait")))
+			var at = fmod(tLevel + N(m.get("start")) * (T + rest2), T + rest2) / T
+			nx += N(m.get("dx")) * minf(at, 1.0)
+			ny += N(m.get("dy")) * minf(at, 1.0)
+			e.hid2 = at >= 1.0
+			if absf(nx - e.x) > (absf(N(m.get("dx"))) * 0.5 + 200.0):
+				e.x = nx
+				e.y = ny
 		elif m.get("type") == "spin":
 			e.s["spin"] = fmod(tLevel * num(m.get("spin"), 90.0), 360.0)
 		elif m.get("type") == "swing":
@@ -11342,6 +11422,8 @@ func lightOf(e):
 	var big = maxf(e.w, e.h)
 	if e == player:
 		return null if e.gone else [520.0, "#ffe08a" if e.starT > 0.0 else "#ffffff", 0.0]
+	if N(o.get("glow")) > 0.0:
+		return [big * 0.7 + 260.0 * (0.5 + N(o.get("glow"))), o.get("gc") if o.get("gc") else "#ffd98a", 0.3 + N(o.get("glow")) * 0.4]
 	if e.role == "coin" or e.role == "key" or e.role == "life":
 		return [big * 1.3, o.get("color"), 0.3]
 	if e.role == "powerup":
@@ -11389,7 +11471,6 @@ signal rumbled(ms: float, power: float)
 signal hushed(all: bool)                               ## the music stops, or everything does
 
 const Thing = preload("res://scripts/thing.gd")
-const Piece = preload("res://scripts/piece.gd")
 const TILE := 120.0
 const VW := 3840.0
 const VH := 2160.0
@@ -11524,8 +11605,33 @@ func makeObject(a, x, y, extra = null) -> Dictionary:
 
 
 ## The line of sloped ground: heights below the top of the box, from left to right.
-func hillLine(p: Dictionary, w, h) -> Array:
-	return Piece.hill_line(p, N(w), N(h))
+func hillLine(p: Dictionary, w0, h0) -> Array:
+	var w := N(w0)
+	var h := N(h0)
+	var out := []
+	if str(p.get("hs", "")) != "":
+		for v in str(p.hs).split(","):
+			out.append(float(v))
+		if out.size() == 1:
+			out.append(out[0])
+		return out
+	var n := clampi(roundi(w / 40.0), 2, 240)
+	var r := minf(float(p.get("rise", 0)) if float(p.get("rise", 0)) > 0.0 else h * 0.5, h - 20.0)
+	for i in n + 1:
+		var u := i / float(n)
+		var ease_u := u * u * (3.0 - 2.0 * u)
+		var k := 0.0
+		match str(p.get("shape", "hill")):
+			"up": k = 1.0 - ease_u
+			"down": k = ease_u
+			"ramp": k = 1.0 - u
+			"ramp2": k = u
+			"dip": k = pow(sin(u * PI), 2.0)
+			"waves": k = 0.5 - 0.5 * cos(u * TAU * maxf(1.0, roundf(w / 1400.0)))
+			"flat": k = 0.0
+			_: k = 1.0 - pow(sin(u * PI), 2.0)
+		out.append(roundf(r * k))
+	return out
 
 
 ## The upright box a piece uses for touching. The hero and dangers are a little smaller than they look, pick-ups a little bigger.
@@ -12036,6 +12142,7 @@ func _draw() -> void:
 	if game == null or game.level == null:
 		return
 	var level = game.level
+	self_modulate = Color(str(level.options.light)) if str(level.options.get("light", "")) != "" else Color.WHITE
 	if level.backdrop:
 		draw_texture_rect(level.backdrop, Rect2(Vector2.ZERO, size), false)
 	var view: Rect2 = game.view_box()
@@ -13394,12 +13501,14 @@ function draw() {
     for (let y = Math.max(0, Math.floor(vy0 / grid) * grid); y <= Math.min(s.h, vy1); y += grid) { c.moveTo(Math.max(0, vx0), y); c.lineTo(Math.min(s.w, vx1), y); }
     c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 1 / z; c.stroke();
   }
+  if (ptr.mode && ptr.mode !== 'pan') G.joinUp(s.objects);
   for (const pass of [0, 1, 2]) for (const o of s.objects) {
     const dp = o.depth == null ? 1 : o.depth; if ((dp < 1 ? 0 : dp > 1 ? 2 : 1) !== pass || o.hid) continue;
     const m = Math.max(o.w, o.h) * 0.75 + 300;
     if (o.x + m < vx0 || o.x - m > vx1 || o.y + m < vy0 || o.y - m > vy1) continue;
     G.drawObject(c, o, et, live ? livePose(o, et) : null, project);
   }
+  if (s.light && s.light !== 'none') { G.lightOver(c, s.light, 0, 0, s.w, s.h); G.lampsOver(c, s, et); }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
   if (s.filter && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.filterCanvas(stage, s.filter, x0, y0, x1 - x0, y1 - y0, z * dpr, true); }
   if (showBoxes) {
@@ -13414,7 +13523,7 @@ function draw() {
   for (const o of selected()) {                    // where a moving piece travels
     const m = o.m; if (!m || m.type === 'none') continue;
     c.strokeStyle = '#f2b233'; c.lineWidth = 2 / z; c.setLineDash([10 / z, 8 / z]);
-    if (m.type === 'slide') { c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + (m.dx || 0), o.y + (m.dy || 0)); c.stroke(); c.strokeRect(o.x + (m.dx || 0) - o.w / 2, o.y + (m.dy || 0) - o.h / 2, o.w, o.h); }
+    if (m.type === 'slide' || m.type === 'pass') { c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + (m.dx || 0), o.y + (m.dy || 0)); c.stroke(); c.strokeRect(o.x + (m.dx || 0) - o.w / 2, o.y + (m.dy || 0) - o.h / 2, o.w, o.h); }
     else if (m.type === 'circle') { c.beginPath(); c.ellipse(o.x, o.y, Math.abs(m.dx || 240), Math.abs(m.dy || m.dx || 240), 0, 0, 7); c.stroke(); }
     else if (m.type === 'bob') { c.beginPath(); c.moveTo(o.x, o.y - (m.dy || 24)); c.lineTo(o.x, o.y + (m.dy || 24)); c.stroke(); }
     c.setLineDash([]);
@@ -13542,7 +13651,7 @@ stage.addEventListener('pointerdown', function (e) {
   const o = hitTest(w.x, w.y);
   if (o) {
     if (e.shiftKey) { if (sel.has(o.id)) sel.delete(o.id); else sel.add(o.id); }
-    else if (!sel.has(o.id)) { sel.clear(); sel.add(o.id); }
+    else if (!sel.has(o.id)) { sel.clear(); for (const q of mates(o)) sel.add(q.id); }
     if (e.altKey) duplicate(true);
     ptr.mode = 'move'; ptr.items = selected().filter(q => !q.lock).map(q => ({ o: q, x: q.x, y: q.y }));
     ptr.lead = ptr.items.find(it => it.o.id === o.id) || ptr.items[0];
@@ -13629,7 +13738,7 @@ function endPointer(e) {
   if (mode === 'marquee') {
     const m = ptr.marquee; ptr.marquee = null;
     const x0 = Math.min(m.x0, m.x1), x1 = Math.max(m.x0, m.x1), y0 = Math.min(m.y0, m.y1), y1 = Math.max(m.y0, m.y1);
-    if ((x1 - x0) * view.z > 4 || (y1 - y0) * view.z > 4) for (const o of S().objects) if (!o.lock && o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 && o.y + o.h / 2 > y0 && o.y - o.h / 2 < y1) sel.add(o.id);
+    if ((x1 - x0) * view.z > 4 || (y1 - y0) * view.z > 4) for (const o of S().objects) if (!o.lock && o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 && o.y + o.h / 2 > y0 && o.y - o.h / 2 < y1) for (const q of mates(o)) sel.add(q.id);
     selChanged(); return;
   }
   if (mode === 'draw' && ptr.made && ptr.made.length === 1) { sel.clear(); sel.add(ptr.made[0].id); fresh = ptr.made[0].id; selChanged(); }
@@ -13816,7 +13925,7 @@ document.querySelectorAll('.tab[data-tab]').forEach(function (t) {
     if (t.dataset.tab === 'levels') refreshLevels(); if (t.dataset.tab === 'layers') refreshLayers(); if (t.dataset.tab === 'sound') refreshSound();
   });
 });
-$('libSearch').addEventListener('input', renderLibrary);
+$('libSearch').addEventListener('input', function () { renderLibrary(); });
 
 /* =====================================================================
    RIGHT PANEL: inspector
@@ -13860,13 +13969,14 @@ function renderInspector() {
 
   const m = o.m || { type: 'none' }, mt = m.type || 'none';
   const setM = function (k, v, rer) { apply(function (q) { q.m = Object.assign({ type: 'slide', dx: 0, dy: 0, period: 3, spin: 90 }, q.m); q.m[k] = v; if (k === 'ride' && !v) delete q.m.ride; if (q.m.type === 'none') delete q.m; }, rer); };
-  const mrows = [field('m-type', 'Path', selIn('m-type', mt, [['none', 'Stays where it is'], ['slide', 'Slides there and back'], ['circle', 'Goes round in a loop'], ['swing', 'Swings like a pendulum'], ['bob', 'Bobs up and down'], ['spin', 'Spins on the spot']], function (v) {
-    apply(function (q) { if (v === 'none') delete q.m; else q.m = Object.assign({ dx: v === 'circle' ? 240 : v === 'slide' ? 480 : v === 'swing' ? 360 : 0, dy: v === 'bob' ? 24 : v === 'swing' ? 480 : 0, period: 3, spin: 90 }, null, { type: v }); }, true); }))];
-  if (mt === 'slide' || mt === 'circle' || mt === 'swing') mrows.push(
-    field('m-dx', mt === 'slide' ? 'Across' : mt === 'swing' ? 'Swing' : 'Wide', h('span', { class: 'two' }, numIn('m-dx', +((m.dx || 0) / T).toFixed(2), function (v) { setM('dx', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))),
-    field('m-dy', mt === 'slide' ? 'Down' : mt === 'swing' ? 'Chain' : 'Tall', h('span', { class: 'two' }, numIn('m-dy', +((m.dy || 0) / T).toFixed(2), function (v) { setM('dy', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))));
+  const mrows = [field('m-type', 'Path', selIn('m-type', mt, [['none', 'Stays where it is'], ['slide', 'Slides there and back'], ['circle', 'Goes round in a loop'], ['swing', 'Swings like a pendulum'], ['bob', 'Bobs up and down'], ['spin', 'Spins on the spot'], ['pass', 'Passes by, again and again']], function (v) {
+    apply(function (q) { if (v === 'none') delete q.m; else q.m = Object.assign({ dx: v === 'circle' ? 240 : v === 'pass' ? 3840 : v === 'slide' ? 480 : v === 'swing' ? 360 : 0, dy: v === 'bob' ? 24 : v === 'swing' ? 480 : 0, period: 3, spin: 90 }, null, { type: v }); }, true); }))];
+  if (mt === 'slide' || mt === 'circle' || mt === 'swing' || mt === 'pass') mrows.push(
+    field('m-dx', mt === 'slide' || mt === 'pass' ? 'Across' : mt === 'swing' ? 'Swing' : 'Wide', h('span', { class: 'two' }, numIn('m-dx', +((m.dx || 0) / T).toFixed(2), function (v) { setM('dx', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))),
+    field('m-dy', mt === 'slide' || mt === 'pass' ? 'Down' : mt === 'swing' ? 'Chain' : 'Tall', h('span', { class: 'two' }, numIn('m-dy', +((m.dy || 0) / T).toFixed(2), function (v) { setM('dy', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))));
   if (mt === 'bob') mrows.push(field('m-dy', 'Height', numIn('m-dy', m.dy || 24, function (v) { setM('dy', v); }, { min: 1, max: 4000 })));
-  if (mt === 'slide' || mt === 'circle' || mt === 'bob' || mt === 'swing') mrows.push(field('m-period', 'Seconds', numIn('m-period', m.period || 3, function (v) { setM('period', v); }, { min: 0.2, max: 120, step: 0.1 })));
+  if (mt === 'pass') mrows.push(field('m-wait', 'Waits before the next', numIn('m-wait', m.wait || 0, function (v) { setM('wait', v); }, { min: 0, max: 120, step: 0.5 })));
+  if (mt === 'slide' || mt === 'circle' || mt === 'bob' || mt === 'swing' || mt === 'pass') mrows.push(field('m-period', 'Seconds', numIn('m-period', m.period || 3, function (v) { setM('period', v); }, { min: 0.2, max: 120, step: 0.1 })));
   if (mt === 'spin') mrows.push(field('m-spin', 'Degrees / s', numIn('m-spin', m.spin || 90, function (v) { setM('spin', v); }, { min: -2000, max: 2000, step: 10 })));
   if (mt === 'slide') mrows.push([h('span'), checkIn('m-ride', 'Moves only while the player rides it', !!m.ride, function (v) { setM('ride', v); })]);
   box.appendChild(sec('Movement', kv.apply(null, mrows), mt === 'slide' && (role === 'solid' || role === 'platform') ? h('p', { class: 'note', text: 'The player rides this. The dashed line on the stage shows where it goes.' }) : null));
@@ -14357,6 +14467,7 @@ function livePose(o, et) {
   if (m.type === 'slide') { const k = 0.5 - 0.5 * Math.cos(ph); s.dx += (m.dx || 0) * k; s.dy += (m.dy || 0) * k; }
   else if (m.type === 'circle') { const r = m.dx || 240; s.dx += Math.cos(ph) * r; s.dy += Math.sin(ph) * (m.dy || r); }
   else if (m.type === 'bob') s.dy += Math.sin(ph) * (m.dy || 24);
+  else if (m.type === 'pass') { const P = Math.max(0.2, +m.period || 3), W = Math.max(0, +m.wait || 0), u = ((et + (+m.start || 0) * (P + W)) % (P + W)) / P; s.dx += (m.dx || 0) * Math.min(1, u); s.dy += (m.dy || 0) * Math.min(1, u); }
   else if (m.type === 'spin') s.spin = (et * (m.spin || 90)) % 360;
   else if (m.type === 'swing') { const L = Math.max(60, Math.abs(m.dy || 360)), a = Math.sin(ph) * Math.asin(clamp(Math.abs(m.dx || 240) / L, 0, 1)); s.dx += Math.sin(a) * L; s.dy += Math.cos(a) * L - L; }
   return s;
@@ -16362,7 +16473,7 @@ async function godotEntries(src, step, three) {
     say('Level ' + (si + 1) + ' of ' + p.scenes.length); const s = p.scenes[si]; if (s.kind === '3d') { const c = three && await three.cover(si, add), f = 'levels/level_' + String(si + 1).padStart(2, '0') + '.tscn'; levels.push('res://' + f); add(f, '[gd_scene load_steps=3 format=3]\n\n[ext_resource type="Script" path="res://scripts/level.gd" id="1"]\n' + (c ? '[ext_resource type="Texture2D" path="res://' + c + '" id="2"]\n' : '') + '\n[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\n' + (c ? 'backdrop = ExtResource("2")\n' : '') + 'options = {"music": "none", "cover": true}\n'); continue; } const cam = [clamp(0, 0, s.w), Math.max(0, s.h - VH)], bk = JSON.stringify([s.bg, s.bgTop, s.bgBottom, s.w, cam, s.layers]); let sky = skies.get(bk);
 if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 1 : 1), cam[1], n); sky = { file: 'art/backdrop-' + n + '.jpg', layers: [] }; add(sky.file, await canvasBytes(q.sky, 'image/jpeg', 0.92)); for (const l of q.layers) { const f = 'art/backdrop-' + n + '-layer-' + (sky.layers.length + 1) + '.png'; add(f, await canvasBytes(l.cv)); sky.layers.push({ file: f, k: l.k, x: l.x, y: l.y }); } if (s.layers && s.layers.length) sky.layers = await pictureLayers(s); skies.set(bk, sky); }
     const ext = [['Script', 'res://scripts/level.gd'], ['Script', 'res://scripts/piece.gd'], ['Texture2D', 'res://' + sky.file]], ref = (t, f) => { let i = ext.findIndex(q => q[1] === f); if (i < 0) { ext.push([t, f]); i = ext.length - 1; } return 'ExtResource("' + (i + 1) + '")'; };
-    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', wx: s.wx || {}, start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol, cam: s.cam || {} };
+    const rules = {}; for (const k in s.rules || {}) if (s.rules[k]) rules[k] = s.rules[k]; const opt = { gravity: s.gravity !== false, zoom: s.zoom || 1, gravityMul: s.gravityMul || 1, timeLimit: s.timeLimit || 0, scroll: s.scroll || 0, dark: !!s.dark, weather: s.weather || 'none', wx: s.wx || {}, start_y: cam[1], rules: rules, music: s.music || 'none', mus: s.mus || {}, amb: s.amb || 'none', ambVol: s.ambVol == null ? 0.5 : s.ambVol, cam: s.cam || {} }; if (s.light && s.light !== 'none') { const q = G.LIGHTING[s.light], n = (i) => Math.round((parseInt(q.top.slice(i, i + 2), 16) + parseInt(q.bottom.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0'); opt.light = '#' + n(1) + n(3) + n(5); }
     let body = '[node name="Level" type="Node2D"]\nscript = ExtResource("1")\ntitle = ' + gdText(s.name) + '\nsize = ' + gdVec(s.w, s.h) + '\nbackdrop = ExtResource("3")\n' + (sky.layers.length ? 'layer_art = Array[Texture2D]([' + sky.layers.map(l => ref('Texture2D', 'res://' + l.file)).join(', ') + '])\nlayer_info = ' + gdVal(sky.layers.map(l => l.more ? [l.k, l.x, l.y].concat(l.more) : [l.k, l.x, l.y, 1])) + '\n' : '') + 'options = ' + gdVal(opt) + '\n', n = 0;
     for (const o of s.objects) {
       const seen = o.role !== 'camera' && !((o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)), L = seen ? await look(o) : null, P = Object.assign({}, o.p);
@@ -16425,7 +16536,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '7.5';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '7.6';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   let once = ''; try { once = sessionStorage.getItem('gds.fresh') || ''; if (once !== BUILD9) sessionStorage.setItem('gds.fresh', BUILD9); } catch (e) { once = BUILD9; }
@@ -17586,6 +17697,107 @@ function gameSteps3(X) {
   if (can) L.push({ t: 'Make one of them the hero', say: 'With "Hero" picked, press any rider. In a kart game the rider takes the wheel.', enter: function () { libAs = 'player'; ed3.setTab('add'); }, at: () => el9('#lbody3 .toys button[data-p="toy:seam/biscuit"]') || el9('#lbody3 .toys'), done: is, auto: () => { loadPack('seam').then(() => { ed3.drawLeft(); const b = document.querySelector('#lbody3 .toys button[data-p="toy:seam/biscuit"]'); if (b) b.click(); }); }, after: () => setGame('') });
   return L;
 }
+/* =====================================================================
+   BUILDING HELPERS: groups, linked copies, what a piece wears, picture
+   backdrops, the light of a level, rows and arcs, the search over every
+   library, and a small screen to test on. Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+/* ---------- groups: a click takes the whole group, a double click one piece of it ---------- */
+const mates = o => o && o.grp ? S().objects.filter(q => q.grp === o.grp && !q.lock) : [o];
+function regroup(list) { const M = {}; for (const o of list) if (o.grp) o.grp = M[o.grp] || (M[o.grp] = G.uid()); return list; }   // copies make a group of their own
+function groupSel() { const L = selected().filter(o => !o.lock); if (L.length < 2) return toast('Select two or more pieces first'); const id = G.uid(); for (const o of L) o.grp = id; commit(); renderInspector(); toast(L.length + ' pieces are one group now. Double-click picks one piece of it.'); }
+function ungroupSel() { const L = selected().filter(o => o.grp); if (!L.length) return toast('Nothing here is in a group'); for (const o of L) delete o.grp; commit(); renderInspector(); toast('The group is taken apart'); }
+stage.addEventListener('dblclick', function (e) { if (game || tool !== 'select') return; const w = toWorld(e), o = hitTest(w.x, w.y); if (o && o.grp) { sel = new Set([o.id]); selChanged(); } });
+
+/* ---------- linked copies: change one and every one of them changes, in all levels ---------- */
+const LINKED = ['a', 'w', 'h', 'op', 'color', 'color2', 'role', 'p', 'm', 'text', 'rep', 'glow', 'gc', 'snow', 'depth', 'clear'];
+function linkSel() {
+  const L = selected().filter(o => !o.lock); if (!L.length) return; const made = []; for (const o of L) { if (!o.link) o.link = G.uid(); const c = copyOf(o); c.id = G.uid(); c.x += Math.max(grid, Math.round(o.w / grid) * grid); made.push(c); }
+  regroup(made); S().objects.push(...made); sel = new Set(made.map(o => o.id)); commit(); refreshAll(); toast(made.length === 1 ? 'A linked copy. Change one and both change.' : made.length + ' linked copies');
+}
+function unlinkSel() { for (const o of selected()) delete o.link; commit(); renderInspector(); toast('This piece stands on its own now'); }
+function syncLinks() { const done = new Set(); for (const o of selected()) { if (!o.link || done.has(o.link)) continue; done.add(o.link); for (const s of project.scenes) if (s.objects) for (const q of s.objects) if (q !== o && q.link === o.link) for (const k of LINKED) { if (o[k] === undefined) delete q[k]; else if (k === 'p' || k === 'm') q[k] = copyOf(o[k]); else q[k] = o[k]; } } }
+{ const c0 = commit; commit = function () { syncLinks(); const s = S(); if (s && s.objects && !is3d(s)) G.joinUp(s.objects); c0(); }; }
+{ const d0 = duplicate, p0 = paste; duplicate = function (q) { d0(q); regroup(selected()); }; paste = function () { p0(); regroup(selected()); }; }
+window.addEventListener('keydown', function (e) { if (game || in3d() || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'g' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$('veil').hidden) return; e.preventDefault(); if (e.shiftKey) ungroupSel(); else groupSel(); });
+
+/* ---------- what a piece wears ---------- */
+function slide9(label, v, a, b, st, on, unit) { const out = h('b', { text: v + (unit || '') }), i = h('input', { type: 'range', min: a, max: b, step: st, value: v, 'aria-label': label, oninput: function () { out.textContent = this.value + (unit || ''); on(+this.value, false); }, onchange: function () { on(+this.value, true); } }); return h('label', { class: 'fsl' }, h('span', { text: label }), i, out); }
+{ const r0 = renderInspector; renderInspector = function () {
+  r0(); const L = selected(); if (!L.length || in3d()) return; const box = $('insp'), o = L[0], img = String(o.a).indexOf('img:') === 0, d = defOf(o.a) || {}, im = img && project.assets[o.a.slice(4)];
+  const set = (fn, done) => { for (const q of selected()) fn(q); if (done) commit(); else redraw(); }, parts = [
+    slide9('Glow', Math.round((o.glow || 0) * 100), 0, 100, 5, (v, f) => { set(q => { if (v) { q.glow = v / 100; q.gc = q.gc || '#ffd98a'; } else { delete q.glow; delete q.gc; } }, f); if (f) renderInspector(); }, '%')];
+  if (o.glow) parts.push(h('label', { class: 'fsl' }, h('span', { text: 'Glow color' }), h('input', { type: 'color', value: o.gc || '#ffd98a', 'aria-label': 'Glow color', onchange: function () { set(q => { q.gc = this.value; }, true); } })));
+  parts.push(slide9('Snow on top', Math.round((o.snow || 0) * 100), 0, 100, 5, (v, f) => set(q => { if (v) q.snow = v / 100; else delete q.snow; }, f), '%'));
+  if (img && im && !im.fr) parts.push(h('div', { class: 'kv' }, ...field('f-rep', 'When stretched', selIn('f-rep', o.rep ? '1' : '0', [['0', 'The picture stretches'], ['1', 'The picture repeats']], v => { set(q => { if (v === '1') q.rep = Math.round(Math.min(q.h, (project.assets[q.a.slice(4)] || {}).h || 240)); else delete q.rep; }, true); renderInspector(); })), ...o.rep ? field('f-reph', 'Each one is', h('span', { class: 'two' }, numIn('f-reph', Math.round(o.rep), v => set(q => { q.rep = v; }, true), { min: 16, max: 8000, step: 10 }), h('span', { class: 'note', text: 'px tall' }))) : []));
+  if (d.tile && o.role === 'solid') parts.push(checkIn('f-seam', 'Joins the same ground next to it', !(o.p && o.p.seam), v => set(q => { q.p = Object.assign({}, q.p); if (v) delete q.p.seam; else q.p.seam = true; if (!Object.keys(q.p).length) delete q.p; }, true)));
+  if (o.depth != null && o.depth < 1) parts.push(checkIn('f-clear', 'Solid, not faded with distance', !!o.clear, v => set(q => { if (v) q.clear = true; else delete q.clear; }, true)));
+  const wear = sec('Extras', ...parts), n = L.length, tie = sec('Together', h('div', { class: 'row' }, n > 1 ? h('button', { class: 'wide', type: 'button', text: 'Group', title: 'Ctrl+G', onclick: groupSel }) : null, L.some(q => q.grp) ? h('button', { class: 'wide', type: 'button', text: 'Ungroup', title: 'Ctrl+Shift+G', onclick: ungroupSel }) : null, h('button', { class: 'wide', type: 'button', text: 'Linked copy', title: 'A copy that stays the same as this one', onclick: linkSel }), L.some(q => q.link) ? h('button', { class: 'wide', type: 'button', text: 'Unlink', onclick: unlinkSel }) : null),
+    o.link ? h('p', { class: 'note', text: 'Linked with ' + (project.scenes.reduce((a, s) => a + (s.objects || []).filter(q => q.link === o.link).length, 0) - 1) + ' more. Change one and all change.' }) : null);
+  const look = [...box.querySelectorAll('.sec h3')].find(q => q.textContent === 'Look'), at = look ? look.closest('.sec').nextSibling : null; box.insertBefore(wear, at); box.insertBefore(tie, at);
+}; }
+
+/* ---------- pictures behind a level, and its light ---------- */
+const ownPics = () => Object.values(project.assets).filter(a => !a.toy && !a.gr);
+function backPics() {
+  const s = S(), L = s.layers || [], body = [h('p', { class: 'note', text: 'Your own pictures behind the level, instead of the drawn background. Far pictures move slowly, near ones faster.' })], put = f => { f(); if (!s.layers.length) s.layers = []; commit(); refreshLevels(); redraw(); };
+  L.forEach((q, i) => body.push(h('div', { class: 'sec2' }, h('div', { class: 'kv' },
+    ...field('bp-a' + i, 'Picture ' + (i + 1), selIn('bp-a' + i, q.a, ownPics().map(a => [a.id, a.name]), v => put(() => { q.a = v; }))),
+    ...field('bp-k' + i, 'How far away', selIn('bp-k' + i, String([0, 0.08, 0.2, 0.45, 0.8].reduce((a, b) => Math.abs(b - q.k) < Math.abs(a - q.k) ? b : a)), [['0', 'Never moves'], ['0.08', 'Very far'], ['0.2', 'Far'], ['0.45', 'Middle'], ['0.8', 'Near']], v => put(() => { q.k = +v; q.vk = +v * 0.4; })))),
+    slide9('Size', Math.round(q.h / VH * 100), 10, 300, 5, (v, f) => { q.h = VH * v / 100; if (f) commit(); redraw(); }, '%'), slide9('Up or down', Math.round(q.y / VH * 100), -100, 100, 2, (v, f) => { q.y = VH * v / 100; if (f) commit(); redraw(); }, '%'), slide9('See-through', Math.round(100 - (q.op == null ? 1 : q.op) * 100), 0, 90, 5, (v, f) => { q.op = 1 - v / 100; if (f) commit(); redraw(); }, '%'),
+    checkIn('bp-r' + i, 'Repeats across the level', !q.one, v => put(() => { if (v) delete q.one; else q.one = true; })),
+    h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Behind', disabled: !i, onclick: () => put(() => { L.splice(i - 1, 0, L.splice(i, 1)[0]); }) }), h('button', { class: 'wide', type: 'button', text: 'In front', disabled: i === L.length - 1, onclick: () => put(() => { L.splice(i + 1, 0, L.splice(i, 1)[0]); }) }), h('button', { class: 'wide', type: 'button', text: 'Remove', onclick: () => put(() => L.splice(i, 1)) })))));
+  const add = a => put(() => { s.layers = (s.layers || []).concat([{ a: a, k: L.length ? 0.2 : 0.08, vk: 0.06, x: 0, y: 0, h: VH, op: 1 }]); });
+  body.push(h('div', { class: 'row' }, h('button', { class: 'wide', type: 'button', text: 'Picture from a file', onclick: function () { const have = new Set(Object.keys(project.assets)); $('fileImg').click(); let n = 0; const t = setInterval(function () { const k = Object.keys(project.assets).find(q => !have.has(q)); if (k) { clearInterval(t); setTool('select'); add(k); toast('It is behind the level now'); } else if (++n > 600) clearInterval(t); }, 200); } }), ownPics().length ? h('button', { class: 'wide', type: 'button', text: 'One of my pictures', onclick: () => add(ownPics()[0].id) }) : null));
+  return sec('Backdrop pictures', ...body);
+}
+function lightSection() {
+  const s = S(), wrap9 = h('div', { class: 'grid2' }); for (const k in G.LIGHTING) { const L = G.LIGHTING[k], b = h('button', { class: 'wide' + ((s.light || 'none') === k ? ' on' : ''), type: 'button', 'aria-pressed': String((s.light || 'none') === k), onclick: function () { s.light = k; commit(); refreshLevels(); redraw(); } }, h('i', { class: 'lsw', style: 'background:' + (L.top ? 'linear-gradient(' + L.top + ',' + L.bottom + ')' : '#fff') }), h('span', { text: L.name })); wrap9.appendChild(b); }
+  return sec('Light', h('p', { class: 'note', text: 'One switch for the whole level. Lamps, fires and anything with a glow shine brighter when it is dark.' }), wrap9, h('button', { class: 'wide', type: 'button', text: 'Use on every level', onclick: function () { for (const q of project.scenes) if (!is3d(q)) q.light = s.light; commit(); toast('Every 2D level has this light now'); } }));
+}
+{ const lv0 = refreshLevels; refreshLevels = function () { lv0(); if (is3d(S())) return; const p = $('pane-levels'), f = [...p.querySelectorAll('.sec h3')].find(q => q.textContent === 'Filter'), at = f ? f.closest('.sec') : p.lastElementChild; p.insertBefore(lightSection(), at); p.insertBefore(backPics(), at); }; }
+
+/* ---------- rows, arcs and scenery in one go ---------- */
+function rowDialog() {
+  const d = defOf(armed) || {}, usable = d.w && !d.stamp && d.role !== 'player', a = usable ? armed : 'it-coin', q = { a: a, n: 7, shape: 'arc', wide: 5, high: 2 }, tops = ['it-coin', 'it-gem', 'it-star', 'lv-spikes'].filter(k => G.CAT_BY_ID[k]);
+  dialog('Row or arc of pieces', [h('p', { text: 'They go in the middle of what you see now. Jump arcs fit one jump.' }), kv(field('rw-a', 'Piece', selIn('rw-a', a, [[a, (defOf(a) || {}).name]].concat(tops.filter(k => k !== a).map(k => [k, defOf(k).name])), v => { q.a = v; })), field('rw-s', 'Shape', selIn('rw-s', 'arc', [['arc', 'Jump arc'], ['row', 'Straight row'], ['up', 'Stairs up'], ['down', 'Stairs down'], ['ring', 'Ring'], ['wave', 'Wave'], ['block', 'Block']], v => { q.shape = v; })), field('rw-n', 'How many', numIn('rw-n', 7, v => { q.n = v; }, { min: 2, max: 200 })), field('rw-w', 'Tiles wide', numIn('rw-w', 5, v => { q.wide = v; }, { min: 1, max: 60 })), field('rw-h', 'Tiles high', numIn('rw-h', 2, v => { q.high = v; }, { min: 0, max: 20 })))], [['Cancel'], ['Place them', function () {
+    const v = viewBox(), made = [], W = q.wide * T, H = q.high * T, dd = defOf(q.a); let n = q.n; const cols = q.shape === 'block' ? Math.max(1, Math.round(q.wide)) : 1;
+    for (let i = 0; i < n; i++) { const u = n < 2 ? 0.5 : i / (n - 1); let x = (u - 0.5) * W, y = 0; if (q.shape === 'arc') y = -4 * u * (1 - u) * H; else if (q.shape === 'up') y = -u * H; else if (q.shape === 'down') y = u * H; else if (q.shape === 'wave') y = -Math.sin(u * Math.PI * 4) * H / 2; else if (q.shape === 'ring') { x = Math.cos(i / n * 2 * Math.PI) * W / 2; y = Math.sin(i / n * 2 * Math.PI) * (H || W) / 2; } else if (q.shape === 'block') { x = (i % cols - (cols - 1) / 2) * Math.max(dd.w, T * 0.9); y = Math.floor(i / cols) * Math.max(dd.h, T * 0.9); } made.push(newObject(q.a, Math.round(v.cx + x), Math.round(v.cy + y))); }
+    S().objects.push(...made); sel = new Set(made.map(o => o.id)); setTool('select'); commit(); refreshAll(); toast(made.length + ' pieces placed. Drag them where you want them.'); }, 'primary']]);
+}
+/* what belongs on a piece of ground, by what it is made of */
+const GROWS = [[/snow|ice|glacier|permafrost/, ['sc-pine', 'sc-snowman', 'sc-bluespruce', 'sc-rock', 'sc-igloo', 'sc-frostwillow']], [/sand|desert|savanna|canefloor/, ['sc-palm', 'sc-cactus', 'sc-rock', 'sc-aloe', 'sc-drygrass', 'sc-barrelcactus']], [/cobble|brick|tile|roof|concrete|asphalt|flagstone|plank|deck|herring/, ['sc-lamp', 'sc-bench', 'sc-barrel', 'sc-crate', 'sc-bush', 'sc-busstop', 'sc-cone']], [/rock|stone|cave|basalt|slate|lava|magma|obsidian/, ['sc-rock', 'sc-crystal', 'sc-torch', 'sc-blueshroom', 'sc-campfire']], [/candy|cake|choc|cookie|wafer|toffee|icecream/, ['sc-lollipop', 'sc-candycane', 'sc-candytree', 'sc-gumdrops', 'sc-cupcake']], [/tech|metal|steel|circuit|gear|neon|hull/, ['sc-terminal', 'sc-gear', 'sc-barrel', 'sc-antenna', 'sc-hologram']], [/dark|bone|spook|grave/, ['sc-deadtree', 'sc-grave', 'sc-pumpkin', 'sc-candle', 'sc-ghosttree']], [/./, ['sc-tree', 'sc-bush', 'sc-flower', 'sc-tuft', 'sc-mushroom', 'sc-fern', 'sc-rock', 'sc-birch']]];
+const growsOn = a => (GROWS.find(q => q[0].test(String(a))) || GROWS[GROWS.length - 1])[1].filter(k => G.CAT_BY_ID[k]);
+function scatterDialog(far) {
+  const q = { near: 2.5, size: 120, vary: 30, mine: false }, d = defOf(armed) || {}, mineOk = d.cat === 'Scenery' || /^img:/.test(armed || ''), L0 = selected().filter(o => ['solid', 'platform', 'hill'].includes(o.role));
+  dialog(far ? 'Row of far scenery' : 'Scenery over the ground', [h('p', { text: far ? 'Big pieces far behind the level. They drift slower than the level when the hero moves.' : (L0.length ? 'It grows on the ' + L0.length + ' pieces of ground you selected.' : 'It grows on all ground in this level.') + ' Each ground gets what suits it: snow gets pines, sand gets palms.' }), slide9('Space between', q.near, 0.5, 10, 0.5, v => { q.near = v; }, ' tiles'), slide9('Size', far ? (q.size = 220) : q.size, 30, 400, 10, v => { q.size = v; }, '%'), slide9('Different sizes', q.vary, 0, 80, 5, v => { q.vary = v; }, '%'), mineOk ? checkIn('sc-mine', 'Only ' + d.name + ', the piece you picked', false, v => { q.mine = v; }) : null], [['Cancel'], ['Plant it', function () {
+    const s = S(), made = [], flat9 = s.objects.filter(o => ['solid', 'platform', 'hill'].includes(o.role) && o.w >= 240 && !o.rot && !o.m), use = far ? null : L0.length ? L0 : flat9, k = () => q.size / 100 * (1 + (Math.random() * 2 - 1) * q.vary / 100), list = a => q.mine ? [armed] : growsOn(a);
+    const put = (a, x, foot, mul, ex) => { const dd = defOf(a), w = dd.w * mul, hh = dd.h * mul; made.push(Object.assign(newObject(a, Math.round(x), Math.round(foot - hh / 2)), { w: Math.round(w), h: Math.round(hh), role: 'none' }, ex)); delete made[made.length - 1].p; };
+    if (far) { const low = flat9.length ? Math.max(...flat9.map(o => o.y - o.h / 2)) : s.h - 300, a0 = (flat9[0] || { a: 't-grass' }).a; for (let x = 100; x < s.w; x += T * (q.near + 1.5) * (0.7 + Math.random() * 0.6)) { const L = list(a0); put(L[Math.floor(Math.random() * L.length)], x, low + 60, k(), { depth: 0.55, clear: true }); } }
+    else for (const g of use) { const top9 = g.y - g.h / 2; for (let x = g.x - g.w / 2 + 60; x < g.x + g.w / 2 - 60; x += T * q.near * (0.6 + Math.random() * 0.8)) { const L = list(g.a), a = L[Math.floor(Math.random() * L.length)], m = k(), w = defOf(a).w * m; if (x + w > g.x + g.w / 2) break; if (s.objects.some(o => !['none', 'solid', 'platform', 'hill', 'coin'].includes(o.role) && Math.abs(o.x - x - w / 2) < (o.w + w) / 2 * 0.8 && Math.abs(o.y + o.h / 2 - top9) < 30)) continue; put(a, x + w / 2, top9 + 2, m); } }
+    if (!made.length) return toast('No room for it. Add some wide ground first.'); const at = far ? 0 : Math.max(0, s.objects.findIndex(o => !['solid', 'platform', 'hill', 'none'].includes(o.role))); s.objects.splice(at < 0 ? s.objects.length : at, 0, ...made); sel = new Set(); commit(); refreshAll(); toast(made.length + ' pieces planted. Undo takes them all away.'); }, 'primary']]);
+}
+MENUS.Add = (old => () => { const L = old(); if (in3d()) return L; const i = L.findIndex(q => q && q[0] === 'Picture from a file…'); L.splice(i + 1, 0, null, ['Row or arc of pieces…', rowDialog], ['Scenery over the ground…', () => scatterDialog(false)], ['Row of far scenery…', () => scatterDialog(true)]); return L; })(MENUS.Add);
+MENUS.Edit = (old => () => { const L = old(); if (in3d()) return L; const n = sel.size, i = L.findIndex(q => q && q[0] === 'Swap for the picked piece'); L.splice(i, 0, ['Group', groupSel, 'Ctrl+G', { off: n < 2 }], ['Ungroup', ungroupSel, 'Ctrl+Shift+G', { off: !selected().some(o => o.grp) }], ['Linked copy', linkSel, '', { off: !n }]); return L; })(MENUS.Edit);
+
+/* ---------- one search over the main library and every game library ---------- */
+let all9 = 0;
+{ const lib0 = renderLibrary; renderLibrary = function () {
+  lib0(); const q = $('libSearch').value.trim().toLowerCase(), box = $('libGrid'); if (libGame || q.length < 2 || libCat === '3D models') return; const mine = ++all9, w = q.split(/\s+/).filter(Boolean), head = h('div', { class: 'cathead', text: 'From your games: looking…' }); const none = [...box.children].find(n => /Nothing matches/.test(n.textContent)); box.appendChild(head);
+  (async function () { let n = 0; for (const g of GLIBS) { let j; try { j = await loadPack(g[0]); } catch (e) { continue; } if (mine !== all9 || !head.isConnected) return; const L = j.list.filter(d => toyHit(d, w)); if (!L.length) continue; if (!n && none) none.remove(); n += L.length; box.appendChild(h('div', { class: 'cathead', text: g[1] + ' (' + L.length + ')' })); for (const d of L.slice(0, 60)) { const cv = h('canvas'), b = h('button', { class: 'tile', type: 'button', 'data-a': d.id, title: d.name + ', from ' + g[1], onclick: () => armToy(d.id) }, cv, h('span', { text: d.name })); box.appendChild(b); toyTile(cv, d, 64, 48); } if (L.length > 60) box.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: 'All ' + L.length + ' in ' + g[1], onclick: () => setGame(g[0]) })); } head.textContent = n ? 'From your games: ' + n + ' found' : 'Nothing like that in your games'; })();
+}; }
+$('libSearch').placeholder = 'Search every library';
+
+/* ---------- a small screen to test on ---------- */
+const SCREENS = { '': ['The whole window'], phone: ['Phone, upright', 390, 844], phoneside: ['Phone, on its side', 844, 390], small: ['Small window', 800, 600], tablet: ['Tablet', 1024, 768], tv: ['TV, 16 to 9', 1280, 720] }; let screen9 = '';
+function fitScreen() { const p = $('playHost'), q = SCREENS[screen9]; if (!screen9) { p.style.cssText = ''; return; } const r = $('stageWrap').getBoundingClientRect(), k = Math.min(1, (r.width - 24) / q[1], (r.height - 24) / q[2]); p.style.cssText = 'inset:auto;left:50%;top:50%;width:' + Math.round(q[1] * k) + 'px;height:' + Math.round(q[2] * k) + 'px;transform:translate(-50%,-50%);border:2px solid #4b4f57;border-radius:' + (/phone/.test(screen9) ? 18 : 4) + 'px;overflow:hidden'; }
+{ const p0 = startPlay; startPlay = function () { fitScreen(); p0(); fitScreen(); }; }
+MENUS.Play = (old => () => old().concat([['Try it on', () => {}, '', { sub: () => Object.keys(SCREENS).map(k => [SCREENS[k][0], () => { screen9 = k; if (game) { stopPlay(); startPlay(); } else toast(k ? 'Play shows the game on a ' + SCREENS[k][0].toLowerCase() : 'Play fills the window again'); }, SCREENS[k][1] ? SCREENS[k][1] + ' × ' + SCREENS[k][2] : '', { on: screen9 === k }]) }]]))(MENUS.Play);
+
+/* ---------- a closer look: side-view levels start near the hero, so nobody has to squint ---------- */
+function closer(s, z) { if (!s || is3d(s) || s.gravity === false || (s.zoom || 1) !== 1 || (s.w <= VW && s.h <= VH)) return s; if ((s.objects || []).some(o => o.role === 'camera')) return s; s.zoom = s.scroll > 0 ? 1.2 : z || 1.45; return s; }
+{ const b0 = buildLevel, d0 = demoProject, a0 = addLevel; buildLevel = function (sp) { const L = b0(sp); if (L && L.scene) closer(L.scene, sp.g === 'tower' ? 1.3 : sp.g === 'swim' ? 1.3 : 1.45); return L; };
+  demoProject = function (id) { const p = d0(id); for (const s of p.scenes) closer(s); return p; }; addLevel = function () { a0(); closer(S()); redraw(); }; }
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */

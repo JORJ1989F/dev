@@ -162,6 +162,7 @@ function livePose(o, et) {
   if (m.type === 'slide') { const k = 0.5 - 0.5 * Math.cos(ph); s.dx += (m.dx || 0) * k; s.dy += (m.dy || 0) * k; }
   else if (m.type === 'circle') { const r = m.dx || 240; s.dx += Math.cos(ph) * r; s.dy += Math.sin(ph) * (m.dy || r); }
   else if (m.type === 'bob') s.dy += Math.sin(ph) * (m.dy || 24);
+  else if (m.type === 'pass') { const P = Math.max(0.2, +m.period || 3), W = Math.max(0, +m.wait || 0), u = ((et + (+m.start || 0) * (P + W)) % (P + W)) / P; s.dx += (m.dx || 0) * Math.min(1, u); s.dy += (m.dy || 0) * Math.min(1, u); }
   else if (m.type === 'spin') s.spin = (et * (m.spin || 90)) % 360;
   else if (m.type === 'swing') { const L = Math.max(60, Math.abs(m.dy || 360)), a = Math.sin(ph) * Math.asin(clamp(Math.abs(m.dx || 240) / L, 0, 1)); s.dx += Math.sin(a) * L; s.dy += Math.cos(a) * L - L; }
   return s;

@@ -269,12 +269,14 @@ function draw() {
     for (let y = Math.max(0, Math.floor(vy0 / grid) * grid); y <= Math.min(s.h, vy1); y += grid) { c.moveTo(Math.max(0, vx0), y); c.lineTo(Math.min(s.w, vx1), y); }
     c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 1 / z; c.stroke();
   }
+  if (ptr.mode && ptr.mode !== 'pan') G.joinUp(s.objects);
   for (const pass of [0, 1, 2]) for (const o of s.objects) {
     const dp = o.depth == null ? 1 : o.depth; if ((dp < 1 ? 0 : dp > 1 ? 2 : 1) !== pass || o.hid) continue;
     const m = Math.max(o.w, o.h) * 0.75 + 300;
     if (o.x + m < vx0 || o.x - m > vx1 || o.y + m < vy0 || o.y - m > vy1) continue;
     G.drawObject(c, o, et, live ? livePose(o, et) : null, project);
   }
+  if (s.light && s.light !== 'none') { G.lightOver(c, s.light, 0, 0, s.w, s.h); G.lampsOver(c, s, et); }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
   if (s.filter && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.filterCanvas(stage, s.filter, x0, y0, x1 - x0, y1 - y0, z * dpr, true); }
   if (showBoxes) {
@@ -289,7 +291,7 @@ function draw() {
   for (const o of selected()) {                    // where a moving piece travels
     const m = o.m; if (!m || m.type === 'none') continue;
     c.strokeStyle = '#f2b233'; c.lineWidth = 2 / z; c.setLineDash([10 / z, 8 / z]);
-    if (m.type === 'slide') { c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + (m.dx || 0), o.y + (m.dy || 0)); c.stroke(); c.strokeRect(o.x + (m.dx || 0) - o.w / 2, o.y + (m.dy || 0) - o.h / 2, o.w, o.h); }
+    if (m.type === 'slide' || m.type === 'pass') { c.beginPath(); c.moveTo(o.x, o.y); c.lineTo(o.x + (m.dx || 0), o.y + (m.dy || 0)); c.stroke(); c.strokeRect(o.x + (m.dx || 0) - o.w / 2, o.y + (m.dy || 0) - o.h / 2, o.w, o.h); }
     else if (m.type === 'circle') { c.beginPath(); c.ellipse(o.x, o.y, Math.abs(m.dx || 240), Math.abs(m.dy || m.dx || 240), 0, 0, 7); c.stroke(); }
     else if (m.type === 'bob') { c.beginPath(); c.moveTo(o.x, o.y - (m.dy || 24)); c.lineTo(o.x, o.y + (m.dy || 24)); c.stroke(); }
     c.setLineDash([]);
@@ -417,7 +419,7 @@ stage.addEventListener('pointerdown', function (e) {
   const o = hitTest(w.x, w.y);
   if (o) {
     if (e.shiftKey) { if (sel.has(o.id)) sel.delete(o.id); else sel.add(o.id); }
-    else if (!sel.has(o.id)) { sel.clear(); sel.add(o.id); }
+    else if (!sel.has(o.id)) { sel.clear(); for (const q of mates(o)) sel.add(q.id); }
     if (e.altKey) duplicate(true);
     ptr.mode = 'move'; ptr.items = selected().filter(q => !q.lock).map(q => ({ o: q, x: q.x, y: q.y }));
     ptr.lead = ptr.items.find(it => it.o.id === o.id) || ptr.items[0];
@@ -504,7 +506,7 @@ function endPointer(e) {
   if (mode === 'marquee') {
     const m = ptr.marquee; ptr.marquee = null;
     const x0 = Math.min(m.x0, m.x1), x1 = Math.max(m.x0, m.x1), y0 = Math.min(m.y0, m.y1), y1 = Math.max(m.y0, m.y1);
-    if ((x1 - x0) * view.z > 4 || (y1 - y0) * view.z > 4) for (const o of S().objects) if (!o.lock && o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 && o.y + o.h / 2 > y0 && o.y - o.h / 2 < y1) sel.add(o.id);
+    if ((x1 - x0) * view.z > 4 || (y1 - y0) * view.z > 4) for (const o of S().objects) if (!o.lock && o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 && o.y + o.h / 2 > y0 && o.y - o.h / 2 < y1) for (const q of mates(o)) sel.add(q.id);
     selChanged(); return;
   }
   if (mode === 'draw' && ptr.made && ptr.made.length === 1) { sel.clear(); sel.add(ptr.made[0].id); fresh = ptr.made[0].id; selChanged(); }
@@ -691,7 +693,7 @@ document.querySelectorAll('.tab[data-tab]').forEach(function (t) {
     if (t.dataset.tab === 'levels') refreshLevels(); if (t.dataset.tab === 'layers') refreshLayers(); if (t.dataset.tab === 'sound') refreshSound();
   });
 });
-$('libSearch').addEventListener('input', renderLibrary);
+$('libSearch').addEventListener('input', function () { renderLibrary(); });
 
 /* =====================================================================
    RIGHT PANEL: inspector
@@ -735,13 +737,14 @@ function renderInspector() {
 
   const m = o.m || { type: 'none' }, mt = m.type || 'none';
   const setM = function (k, v, rer) { apply(function (q) { q.m = Object.assign({ type: 'slide', dx: 0, dy: 0, period: 3, spin: 90 }, q.m); q.m[k] = v; if (k === 'ride' && !v) delete q.m.ride; if (q.m.type === 'none') delete q.m; }, rer); };
-  const mrows = [field('m-type', 'Path', selIn('m-type', mt, [['none', 'Stays where it is'], ['slide', 'Slides there and back'], ['circle', 'Goes round in a loop'], ['swing', 'Swings like a pendulum'], ['bob', 'Bobs up and down'], ['spin', 'Spins on the spot']], function (v) {
-    apply(function (q) { if (v === 'none') delete q.m; else q.m = Object.assign({ dx: v === 'circle' ? 240 : v === 'slide' ? 480 : v === 'swing' ? 360 : 0, dy: v === 'bob' ? 24 : v === 'swing' ? 480 : 0, period: 3, spin: 90 }, null, { type: v }); }, true); }))];
-  if (mt === 'slide' || mt === 'circle' || mt === 'swing') mrows.push(
-    field('m-dx', mt === 'slide' ? 'Across' : mt === 'swing' ? 'Swing' : 'Wide', h('span', { class: 'two' }, numIn('m-dx', +((m.dx || 0) / T).toFixed(2), function (v) { setM('dx', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))),
-    field('m-dy', mt === 'slide' ? 'Down' : mt === 'swing' ? 'Chain' : 'Tall', h('span', { class: 'two' }, numIn('m-dy', +((m.dy || 0) / T).toFixed(2), function (v) { setM('dy', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))));
+  const mrows = [field('m-type', 'Path', selIn('m-type', mt, [['none', 'Stays where it is'], ['slide', 'Slides there and back'], ['circle', 'Goes round in a loop'], ['swing', 'Swings like a pendulum'], ['bob', 'Bobs up and down'], ['spin', 'Spins on the spot'], ['pass', 'Passes by, again and again']], function (v) {
+    apply(function (q) { if (v === 'none') delete q.m; else q.m = Object.assign({ dx: v === 'circle' ? 240 : v === 'pass' ? 3840 : v === 'slide' ? 480 : v === 'swing' ? 360 : 0, dy: v === 'bob' ? 24 : v === 'swing' ? 480 : 0, period: 3, spin: 90 }, null, { type: v }); }, true); }))];
+  if (mt === 'slide' || mt === 'circle' || mt === 'swing' || mt === 'pass') mrows.push(
+    field('m-dx', mt === 'slide' || mt === 'pass' ? 'Across' : mt === 'swing' ? 'Swing' : 'Wide', h('span', { class: 'two' }, numIn('m-dx', +((m.dx || 0) / T).toFixed(2), function (v) { setM('dx', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))),
+    field('m-dy', mt === 'slide' || mt === 'pass' ? 'Down' : mt === 'swing' ? 'Chain' : 'Tall', h('span', { class: 'two' }, numIn('m-dy', +((m.dy || 0) / T).toFixed(2), function (v) { setM('dy', Math.round(v * T)); }, { step: 0.5, min: -300, max: 300 }), h('span', { class: 'note', text: 'tiles' }))));
   if (mt === 'bob') mrows.push(field('m-dy', 'Height', numIn('m-dy', m.dy || 24, function (v) { setM('dy', v); }, { min: 1, max: 4000 })));
-  if (mt === 'slide' || mt === 'circle' || mt === 'bob' || mt === 'swing') mrows.push(field('m-period', 'Seconds', numIn('m-period', m.period || 3, function (v) { setM('period', v); }, { min: 0.2, max: 120, step: 0.1 })));
+  if (mt === 'pass') mrows.push(field('m-wait', 'Waits before the next', numIn('m-wait', m.wait || 0, function (v) { setM('wait', v); }, { min: 0, max: 120, step: 0.5 })));
+  if (mt === 'slide' || mt === 'circle' || mt === 'bob' || mt === 'swing' || mt === 'pass') mrows.push(field('m-period', 'Seconds', numIn('m-period', m.period || 3, function (v) { setM('period', v); }, { min: 0.2, max: 120, step: 0.1 })));
   if (mt === 'spin') mrows.push(field('m-spin', 'Degrees / s', numIn('m-spin', m.spin || 90, function (v) { setM('spin', v); }, { min: -2000, max: 2000, step: 10 })));
   if (mt === 'slide') mrows.push([h('span'), checkIn('m-ride', 'Moves only while the player rides it', !!m.ride, function (v) { setM('ride', v); })]);
   box.appendChild(sec('Movement', kv.apply(null, mrows), mt === 'slide' && (role === 'solid' || role === 'platform') ? h('p', { class: 'note', text: 'The player rides this. The dashed line on the stage shows where it goes.' }) : null));

@@ -311,6 +311,15 @@ func updateMovers(dt):
 			ny += sin(ph) * num(m.get("dy"), r)
 		elif m.get("type") == "bob":
 			ny += sin(ph) * num(m.get("dy"), 24.0)
+		elif m.get("type") == "pass":
+			var rest2 = maxf(0.0, N(m.get("wait")))
+			var at = fmod(tLevel + N(m.get("start")) * (T + rest2), T + rest2) / T
+			nx += N(m.get("dx")) * minf(at, 1.0)
+			ny += N(m.get("dy")) * minf(at, 1.0)
+			e.hid2 = at >= 1.0
+			if absf(nx - e.x) > (absf(N(m.get("dx"))) * 0.5 + 200.0):
+				e.x = nx
+				e.y = ny
 		elif m.get("type") == "spin":
 			e.s["spin"] = fmod(tLevel * num(m.get("spin"), 90.0), 360.0)
 		elif m.get("type") == "swing":
@@ -3700,6 +3709,8 @@ func lightOf(e):
 	var big = maxf(e.w, e.h)
 	if e == player:
 		return null if e.gone else [520.0, "#ffe08a" if e.starT > 0.0 else "#ffffff", 0.0]
+	if N(o.get("glow")) > 0.0:
+		return [big * 0.7 + 260.0 * (0.5 + N(o.get("glow"))), o.get("gc") if o.get("gc") else "#ffd98a", 0.3 + N(o.get("glow")) * 0.4]
 	if e.role == "coin" or e.role == "key" or e.role == "life":
 		return [big * 1.3, o.get("color"), 0.3]
 	if e.role == "powerup":

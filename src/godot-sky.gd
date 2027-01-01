@@ -13,6 +13,7 @@ func _draw() -> void:
 	if game == null or game.level == null:
 		return
 	var level = game.level
+	self_modulate = Color(str(level.options.light)) if str(level.options.get("light", "")) != "" else Color.WHITE
 	if level.backdrop:
 		draw_texture_rect(level.backdrop, Rect2(Vector2.ZERO, size), false)
 	var view: Rect2 = game.view_box()

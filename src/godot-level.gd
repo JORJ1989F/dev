@@ -8,3 +8,10 @@ extends Node2D
 @export var layer_art: Array[Texture2D] = []             ## Backdrop layers that drift, far to near.
 @export var layer_info := []                             ## For each layer: drift speed, x, y, follows up and down.
 @export var options := {}
+
+
+func _ready() -> void:
+	if str(options.get("light", "")) != "":             # dawn, dusk, night: one color over everything in the level
+		var tint := CanvasModulate.new()
+		tint.color = Color(str(options.light))
+		add_child(tint)
