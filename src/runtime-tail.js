@@ -17,14 +17,14 @@ function exportHTML(project, runtimeSource, engine) {        // engine: the 3D e
   const json = JSON.stringify(p).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   return lt + '!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
     '<title>' + esc(p.name) + '</title>\n' + lt + '!-- Made with 4K Game Dev Studio. ' + esc(p.credits).replace(/--/g, '- -') + ' --' + '>\n' +
-    '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">\n' +
     '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{position:fixed;inset:0}</style>\n</head>\n<body>\n<div id="game"></div>\n' +
     (engine || []).map(t => open + '>' + t.replace(/<\/script/gi, '<\\/script') + close + '\n').join('') +
+    open + '>\n' + fontScript(p) + close + '\n' +
     open + ' id="gds-runtime">\n' + runtimeSource + '\n' + close + '\n' +
     open + ' id="gds-project" type="application/json">' + json + close + '\n' +
     open + '>GDS.boot(document.getElementById("game"), JSON.parse(document.getElementById("gds-project").textContent));' + close + '\n</body>\n</html>\n';
 }
-function boot(host, project) { return createGame(host, project, { standalone: true }).start(); }
+function boot(host, project) { gameFont(project && project.hud && project.hud.font); return createGame(host, project, { standalone: true }).start(); }
 
 return {
   VW: VW, VH: VH, MAXW: MAXW, TILE: TILE, CREDIT: CREDIT, FONT: FONT,
@@ -36,6 +36,7 @@ return {
   FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
   getImage: getImage, SHOTS: SHOTS, shotPic: shotPic, talkOf: talkOf, normStory: normStory, joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
   has3: has3, level3: level3, stage3: stage3, norm3: norm3,
+  FONTS: FONTS, loadFont: loadFont, wantFont: wantFont, gameFont: gameFont, fontName: fontName, fontsOf: fontsOf, fontScript: fontScript, fontBytes: fontBytes,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
 })();

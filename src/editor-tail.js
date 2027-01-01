@@ -16,7 +16,7 @@ function start(data) {
   let ask = null; try { ask = localStorage.getItem('gds.ask'); } catch (e) {}
   if (!window.__quiet && (ask === '1' || (fresh && ask === null))) setTimeout(function () { if (!game && $('veil').hidden) kindDialog(true); }, 60);
   if (fresh) showCoach('Sample game loaded: Flag Run, three levels. Press Play to try it, then change anything. File, New game starts something else.');
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderLibrary(); redraw(); });
+  G.wantFont('code'); G.loadFont('JetBrains Mono', 'code'); G.gameFont((project.hud || {}).font).then(function () { renderLibrary(); redraw(); });
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(function () {

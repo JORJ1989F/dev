@@ -4,6 +4,8 @@ set -e
 cd "$(dirname "$0")"
 {
   cat src/head.html
+  for f in src/fonts/*.woff2; do printf '<script type="text/plain" id="font-%s">' "$(basename "$f" .woff2)"; base64 -w0 "$f"; printf '</script>\n'; done
+  printf '<script type="text/plain" id="font-licenses">\n'; cat src/fonts/LICENSES.txt; printf '</script>\n'
   printf '<script id="gds-runtime">\n'
   cat src/runtime-art.js src/runtime-art2.js
   for f in src/runtime-art[3-9]*.js; do [ -f "$f" ] && cat "$f"; done

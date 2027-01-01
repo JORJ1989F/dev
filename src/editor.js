@@ -183,7 +183,7 @@ function loadSaved() {
 }
 function setProject(p, keepView) {
   D3.clear(); PIC3.clear(); cur3 = ''; take3(p); project = p; soundStop(); if (prev) prev.setProject(project); sceneIx = 0; sel.clear(); resetHistory(); keepClips(); queueSave();
-  $('projName').value = project.name;
+  $('projName').value = project.name; G.gameFont((project.hud || {}).font).then(redraw);
   refreshAll();
   if (!keepView) frameStart();
 }
@@ -860,9 +860,8 @@ function webAppIndex(p, src) {
     '<title>' + e(p.name) + '</title>\n' + lt + '!-- Made with 4K Game Dev Studio. ' + e(p.credits).replace(/--/g, '- -') + ' --' + '>\n' +
     '<meta name="theme-color" content="' + e(p.accent) + '">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n' +
     '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n' +
-    '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">\n' +
     '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#game{position:fixed;inset:0}#load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:600 20px "Barlow Semi Condensed",Arial,sans-serif}</style>\n</head>\n<body>\n<div id="game"></div>\n' + (src && src.length ? '<div id="load">Loading</div>\n' : '') +
-    (src || []).map(f => open + ' src="' + f + '">' + close + '\n').join('') + open + ' src="game.js">' + close + '\n' + open + ' src="project.js">' + close + '\n' +
+    (src || []).map(f => open + ' src="' + f + '">' + close + '\n').join('') + open + ' src="fonts.js">' + close + '\n' + open + ' src="game.js">' + close + '\n' + open + ' src="project.js">' + close + '\n' +
     open + '>\n' + (src && src.length ? '/* The models and textures of the 3D levels come from assets3d, so they can be swapped. Opened from a folder, the built-in ones are used. */\nGDS3.bootWith = function () { document.getElementById("load").remove(); GDS.boot(document.getElementById("game"), window.GDS_PROJECT); };\nGDS3.bootApp("assets3d/", "", window.GDS_PROJECT);\n' : 'GDS.boot(document.getElementById("game"), window.GDS_PROJECT);\n') +
     'if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function () {});\n' + close + '\n</body>\n</html>\n';
 }
@@ -912,8 +911,9 @@ async function exportWebApp() {
       const path = 'assets/' + (c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'sound') + '-' + k + '.' + (EXT[m[1].toLowerCase()] || 'mp3'); pics.push({ name: path, data: G.dataBytes(c.src) }); c.src = path; nA++;
     }
     const stamp = Date.now().toString(36), id = slug(), n = pics.length - nA, more = f3.has ? await files3(f3.all, p, m => toast(m, 20000)) : [], SRC = more.filter(f => /^engine3d\//.test(f.name)).map(f => f.name);
-    const files = ['index.html', 'game.js', 'project.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].concat(pics.map(f => f.name), more.filter(f => !/_orm\.jpg$/.test(f.name)).map(f => f.name));
+    const files = ['index.html', 'fonts.js', 'game.js', 'project.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'].concat(pics.map(f => f.name), more.filter(f => !/_orm\.jpg$/.test(f.name)).map(f => f.name));
     add('index.html', webAppIndex(p, SRC));
+    add('fonts.js', G.fontScript(p)); add('fonts-licenses.txt', $('font-licenses').textContent.trim());
     add('game.js', $('gds-runtime').textContent.replace(/^\n/, ''));
     add('project.js', '/* ' + p.name.replace(/\*\//g, '') + '. Levels and settings, made with 4K Game Dev Studio. ' + p.credits.replace(/\*\//g, '') + ' */\nwindow.GDS_PROJECT = ' + JSON.stringify(p).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ';\n');
     for (const f of pics) entries.push(f); for (const f of more) entries.push(f);
@@ -929,7 +929,7 @@ async function exportWebApp() {
       'PLAY IT NOW\r\nOpen index.html in a browser.\r\n\r\n' +
       'PUT IT ONLINE\r\nUpload every file in this folder to any web host and keep the folder layout. On GitHub Pages, put the files at the top of the repository (or in a docs folder) and switch Pages on.\r\n\r\n' +
       'INSTALL IT\r\nOnce it is online over https, open it in Chrome, Edge or Safari and choose Install or Add to Home Screen. After the first visit it also plays with no connection.\r\n\r\n' +
-      'WHAT IS HERE\r\nindex.html            the page\r\ngame.js               the game engine\r\nproject.js            your levels, settings, songs and sound effects\r\nassets/               your imported pictures (' + n + ') and audio files (' + nA + ')\r\nmanifest.webmanifest  name, colours and icons for installing\r\nicon-192.png, icon-512.png\r\nsw.js                 offline support\r\n\r\n' +
+      'WHAT IS HERE\r\nindex.html            the page\r\ngame.js               the game engine\r\nfonts.js              the letters, so the game looks the same with no connection\r\nproject.js            your levels, settings, songs and sound effects\r\nassets/               your imported pictures (' + n + ') and audio files (' + nA + ')\r\nmanifest.webmanifest  name, colours and icons for installing\r\nicon-192.png, icon-512.png\r\nsw.js                 offline support\r\n\r\n' +
       'The game draws at up to 3840 x 2160. Settings in the game has a Picture option to force 4K.\r\n');
     if (await deliver9('web', entries, id + '-web-app.zip', zipBest)) toast('Web app zip made: ' + entries.length + ' files' + (n ? ', ' + n + (n === 1 ? ' picture' : ' pictures') : '') + (nA ? ', ' + nA + (nA === 1 ? ' audio file' : ' audio files') : '') + '. Unzip it and open index.html.', 6000);
   } catch (e) { only9 = false; toast('The web app export failed: ' + (e && e.message ? e.message : 'unknown error')); }

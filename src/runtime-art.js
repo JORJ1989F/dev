@@ -7,7 +7,7 @@ var GDS = (function () {
 
 const VW = 3840, VH = 2160, TILE = 120, TAU = Math.PI * 2;
 const CREDIT = 'Produced by Jack Orville Rose Jr';
-const FONT = '"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif';
+const FONT = '"GDS Game","Barlow Semi Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
