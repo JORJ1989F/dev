@@ -11,17 +11,23 @@ try { const v = localStorage.getItem('gds.libgame') || ''; if (GLIBS.some(g => g
 const packFail = function (e) { toast(location.protocol === 'file:' ? 'The game libraries need the studio opened from a web address, not from a file' : 'That library could not be read. Check the connection and try again.'); throw e; };
 function loadPack(g) {
   if (PACK.has(g)) return Promise.resolve(PACK.get(g)); const p = (async function () {
-    const r = await fetch('packs/' + g + '/index.json'); if (!r.ok) throw new Error('no pack ' + g); const j = await r.json(), im = new Image(); im.src = 'packs/' + g + '/thumbs.webp'; await im.decode();
+    const one = (GLIBS.find(x => x[0] === g) || [])[3], im = new Image(); let j;
+    if (one) {                                         // the whole library in one file: the list, the small pictures, then every piece
+      const r = await fetch('packs/' + g + '/all.bin'); if (!r.ok) throw new Error('no pack ' + g); const b = await r.arrayBuffer(), v = new DataView(b), n = v.getUint32(4, true), m = v.getUint32(8 + n, true); j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n)));
+      im.src = 'data:image/webp;base64,' + await b64of(new Uint8Array(b, 12 + n, m)); j.all = new Uint8Array(b, 12 + n + m);
+    } else { const r = await fetch('packs/' + g + '/index.json'); if (!r.ok) throw new Error('no pack ' + g); j = await r.json(); im.src = 'packs/' + g + '/thumbs.webp'; }
+    await im.decode();
     j.im = im; j.list = j.toys.map(function (t, i) { const H = t[12] === 'prop' ? Math.round(120 * t[10]) : Math.round(152 * Math.sqrt(t[10] / 1.6)), o = { id: 'toy:' + g + '/' + t[0], key: t[0], name: t[1], cat: j.groups[t[2]], kind: t[3], about: t[4], f: t[5], at: t[6], len: t.slice(7, 10), tall: t[10], h: H, w: Math.max(16, Math.round(H * t[11])), prop: t[12] === 'prop', job: t[13] || 'none', color: '#ffffff', color2: '#ffffff', n: i, pack: j, game: g, src: t[14] || g, toy: true }; Object.defineProperty(o, 'role', { get: function () { return this.prop ? this.job : libAs; } }); TOY.set(o.id, o); return o; });
     PACK.set(g, j); return j;
   })(); PACK.set(g, p); p.catch(function () { PACK.delete(g); }); return p;
 }
 async function toyParts(d) {                         // its frame notes, its sheet and its model
+  if (d.pack.all) { const a = d.pack.all, h0 = d.at, h1 = h0 + d.len[0], h2 = h1 + d.len[1]; return { head: JSON.parse(new TextDecoder().decode(a.subarray(h0, h1))), sheet: a.subarray(h1, h2), mesh: a.subarray(h2, h2 + d.len[2]) }; }
   const u = 'packs/' + d.src + '/toys-' + d.f + '.bin'; let b = packBin.get(u); if (!b) { packBin.set(u, b = fetch(u).then(function (r) { if (!r.ok) throw new Error('no file ' + u); return r.arrayBuffer(); })); b.catch(function () { packBin.delete(u); }); if (packBin.size > 12) packBin.delete(packBin.keys().next().value); }
   const a = new Uint8Array(await b), h0 = d.at, h1 = h0 + d.len[0], h2 = h1 + d.len[1]; return { head: JSON.parse(new TextDecoder().decode(a.subarray(h0, h1))), sheet: a.subarray(h1, h2), mesh: a.subarray(h2, h2 + d.len[2]) };
 }
 const b64of = u => new Promise(function (ok) { const f = new FileReader(); f.onload = function () { ok(f.result.slice(f.result.indexOf(',') + 1)); }; f.readAsDataURL(new Blob([u])); });
-const toyKey = d => (d.game + d.key).replace(/[^a-z0-9]/gi, '').slice(0, 24);
+const toyKey = d => { const k = (d.game + d.key).replace(/[^a-z0-9]/gi, ''); if (k.length <= 24) return k; let n = 5381; for (const c of d.game + '/' + d.key) n = (n * 33 ^ c.charCodeAt(0)) >>> 0; return k.slice(0, 16) + n.toString(36); };      // never the same for two pieces
 async function toy2(d, role) {                       // the toy as a picture of this game, ready to place
   const k = toyKey(d); if (!project.assets[k]) { const p = await toyParts(d).catch(packFail), fr = p.head.fr; project.assets[k] = { id: k, name: d.name, src: 'data:image/webp;base64,' + await b64of(p.sheet), w: fr.w, h: fr.h, dw: d.w, dh: d.h, fr: fr, toy: d.game + '/' + d.key }; await G.preload(project); }
   project.assets[k].role = d.prop ? d.job : role || libAs; return 'img:' + k;

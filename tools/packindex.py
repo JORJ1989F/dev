@@ -2,14 +2,15 @@
 """Lists every game library for the studio: the names to search, one small picture strip for each game, and the list in src/editor-more9l9.js.
     python3 tools/packindex.py          run it after any change in packs/
 Produced by Jack Orville Rose Jr."""
-import json, pathlib
+import io, json, pathlib
+from packio import read
 from PIL import Image
 R = pathlib.Path(__file__).resolve().parent.parent; P = R / 'packs'; L = []
-for f in P.glob('*/index.json'):
-    j = json.load(open(f)); L.append((j['name'], f.parent.name, j))
+for d in sorted(P.iterdir()):
+    if d.is_dir() and ((d / 'all.bin').exists() or (d / 'index.json').exists()): j, th9, _ = read(d); j['th9'] = th9; L.append((j['name'], d.name, j))
 L.sort(key=lambda q: q[0].lower().lstrip('! ')); S = 64; C = 6; at = Image.new('RGBA', (S * 3 * C, S * ((len(L) + C - 1) // C)), (0, 0, 0, 0)); names = {}
 for n, (t, g, j) in enumerate(L):
-    T = j['toys']; names[g] = '|'.join(r[1] for r in T); im = Image.open(P / g / 'thumbs.webp').convert('RGBA'); th, cols = j['th'], j['cols']; score = []
+    T = j['toys']; names[g] = '|'.join(r[1] for r in T); im = Image.open(io.BytesIO(j['th9'])).convert('RGBA'); th, cols = j['th'], j['cols']; score = []
     for i, r in enumerate(T):
         q = im.crop(((i % cols) * th, (i // cols) * th, (i % cols + 1) * th, (i // cols + 1) * th)).resize((24, 24)); px = [p for p in q.getdata() if p[3] > 128]
         score.append((len({(p[0] >> 5, p[1] >> 5, p[2] >> 5) for p in px}) + min(len(px), 260) / 20, i, r[2]))
@@ -22,7 +23,7 @@ for n, (t, g, j) in enumerate(L):
         if i not in pick: pick.append(i)
     for k, i in enumerate(pick): at.paste(im.crop(((i % cols) * th, (i // cols) * th, (i % cols + 1) * th, (i // cols + 1) * th)).resize((S, S), Image.LANCZOS), ((n % C) * S * 3 + k * S, (n // C) * S))
 at.save(P / 'covers.webp', quality=80, method=6); json.dump(names, open(P / 'names.json', 'w'), separators=(',', ':'), ensure_ascii=False)
-(R / 'src/editor-more9l9.js').write_text('/* Every game library: its folder, its name and how many pieces. Made by tools/packindex.py, do not edit by hand. */\nconst GLIBS = ' + json.dumps([[g, t, len(j['toys'])] for t, g, j in L], ensure_ascii=False, separators=(',', ':')) + ';\n')
+(R / 'src/editor-more9l9.js').write_text('/* Every game library: its folder, its name and how many pieces; a 1 after that means it is kept in one file. Made by tools/packindex.py, do not edit by hand. */\nconst GLIBS = ' + json.dumps([[g, t, len(j['toys'])] + ([1] if (P / g / 'all.bin').exists() else []) for t, g, j in L], ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(len(L), 'libraries,', sum(len(j['toys']) for _, _, j in L), 'pieces, covers', (P / 'covers.webp').stat().st_size // 1024, 'KB, names', (P / 'names.json').stat().st_size // 1024, 'KB')
 t = R / 'repo/game-dev-studio.txt'
 if t.exists():
