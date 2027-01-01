@@ -1329,7 +1329,8 @@ function createGame(host, projectIn, opts) {
       lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 + i * 74));
     }
   }
-  function drawHUD() {
+  const WVW = VW, WVH = VH, HS = 1.3;                // the score, hearts and notes are drawn this much larger
+  function drawHUD() { const VW = WVW / HS, VH = WVH / HS; c.save(); c.scale(HS, HS);
     for (let i = 0; i < Math.max(lives, 0); i++) { c.save(); c.translate(110 + i * 96, 110); if (player.inv > 0 && i === lives - 1) c.scale(1 + Math.sin(tGame * 20) * 0.08, 1 + Math.sin(tGame * 20) * 0.08); heartPath(c, 78, 74); fs(c, '#ff4d6d', 'rgba(12,13,16,.85)', 9); c.restore(); }
     let y = 220;
     if (coinsTotal) { const k = 1 + Math.max(0, coinPop) * 1.4; el(c, 110, y, 32 * k, 32 * k); fs(c, '#ffc93c', 'rgba(12,13,16,.85)', 9); text(coinsGot + ' / ' + coinsTotal, 164, y + 2, 62 * (1 + Math.max(0, coinPop) * 0.5), 'left'); y += 100; }
@@ -1345,7 +1346,7 @@ function createGame(host, projectIn, opts) {
       if (RU.survive > 0) text('Hold on ' + fmtTime(Math.max(0, RU.survive - levelTime)), VW / 2, 200, 60, 'center', '#ffe08a', 800); }
     if (scene.timeLimit > 0) { const low = timeLeft < 10; text(fmtTime(Math.max(0, timeLeft)), VW - hudR, 200, low ? 70 + Math.sin(tGame * 12) * 6 : 58, 'right', low ? '#ff6a5c' : '#ffe08a', 800); }
     else text(fmtTime(levelTime), VW - hudR, 196, 50, 'right', '#d2cfc8', 600);
-    if (banner > 0 && !ending) {
+    if (banner > 0 && !ending && !ents.some(q => q.role === 'sign' && q.alive && q.s.near)) {
       c.globalAlpha = clamp(banner / 0.5, 0, 1) * clamp((2.6 - banner) / 0.25, 0, 1);
       const slide = Math.max(0, banner - 2.3) * 900;
       c.fillStyle = project.accent; c.fillRect(VW / 2 - 260 - slide, VH * 0.26 - 122, 520, 12);
@@ -1355,6 +1356,7 @@ function createGame(host, projectIn, opts) {
     }
     if (hintT > 0 && hint) { c.globalAlpha = clamp(hintT / 0.4, 0, 1); text(hint, VW / 2, VH * 0.14, 64, 'center', '#ffffff', 700); c.globalAlpha = 1; }
     if (cheat.god || cheat.slow) text((cheat.god ? 'NO DAMAGE ' : '') + (cheat.slow ? 'SLOW MOTION' : ''), VW / 2, VH - 70, 44, 'center', '#f2b233', 700);
+    c.restore();
   }
 
   /* ---------- size and picture quality ---------- */
