@@ -278,6 +278,7 @@ function draw() {
   }
   if (s.light && s.light !== 'none') { G.lightOver(c, s.light, 0, 0, s.w, s.h); G.lampsOver(c, s, et); }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
+  if (s.style && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.styleCanvas(stage, s.style, x0, y0, x1 - x0, y1 - y0, { wide: (x1 - x0) / (z * dpr) / 2, x: Math.max(0, view.x) / 2, y: Math.max(0, view.y) / 2, t: 1 }); }
   if (s.filter && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.filterCanvas(stage, s.filter, x0, y0, x1 - x0, y1 - y0, z * dpr, true); }
   if (showBoxes) {
     c.lineWidth = 2 / z;

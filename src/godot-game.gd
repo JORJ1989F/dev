@@ -48,6 +48,9 @@ var god: bool:
 	set(v): R.cheat.god = v
 
 const Talk = preload("res://scripts/talk.gd")
+const WorldMap = preload("res://scripts/map.gd")
+var world_map = null
+var saved := {"done": 0, "open": {}}                     ## how far this player got
 var talk = null                                         ## the conversation on the screen
 var notes := []                                         ## notes that slide in: a quest, an achievement
 var won_ach := {}                                       ## achievements this player has
@@ -102,13 +105,22 @@ func _ready() -> void:
 	R.noted.connect(func(head, name): notes.append([head, name, 4.0]))
 	R.happened.connect(achievements)
 	_read_progress()
+	if data.get("map") is Dictionary and data.map.get("on", false):
+		world_map = WorldMap.new()
+		world_map.game = self
+		world_map.visible = false
+		var on_top := CanvasLayer.new()
+		on_top.layer = 9
+		add_child(on_top)
+		on_top.add_child(world_map)
+		world_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	R.countReset()
 	R.lives = float(data.lives)
 	R.heard.connect(func(sound, own): if state == "play": snd.play(own if own != "" else str(data.audio.get("sounds", {}).get(sound, sound))))
 	R.hushed.connect(func(all): snd.quiet() if all else snd.stop_music())
 	R.rumbled.connect(func(ms, power): for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, power * 0.6, power, ms / 1000.0))
 	R.ended.connect(func(kind): show_menu(kind))
-	for n in [hud, fx, $Sky/Picture, $Sky/Weather, $Over/Weather, $Over/Dark, $Look/Filter, $Touch/Buttons]:
+	for n in [hud, fx, $Sky/Picture, $Sky/Weather, $Over/Weather, $Over/Dark, $Look/Filter, $Look/Style, $Touch/Buttons]:
 		n.game = self
 	if run and run.come_back(self):
 		return
@@ -130,9 +142,9 @@ func show_menu(kind: String) -> void:
 			menu_text.text = "%d level%s\n\n%s" % [data.levels.size(), "" if data.levels.size() == 1 else "s", data.credits]
 			if str(data.get("story", "")) != "":
 				menu_text.text = str(data.story) + "\n\n" + menu_text.text
-			list = [["Play", func(): two = false; start(0, true)], ["Quit", func(): get_tree().quit()]]
+			list = [["Play", func(): two = false; begin_run()], ["Quit", func(): get_tree().quit()]]
 			if data.get("two", false):
-				list.insert(1, ["Two players", func(): two = true; start(0, true)])
+				list.insert(1, ["Two players", func(): two = true; begin_run()])
 		"pause":
 			menu_title.text = "Paused"
 			menu_text.text = level.title
@@ -143,7 +155,12 @@ func show_menu(kind: String) -> void:
 			menu_title.text = "Level complete"
 			R.storyEvent("level", str(level_ix), 1)
 			menu_text.text = "Score %d   Time %s   Collected %d of %d" % [int(score), clock_text(level_time), coins, coins_total]
-			list = [["Next level", func(): start(next_ix if next_ix >= 0 else int(R.jumpTo) if R.jumpTo >= 0 else level_ix + 1, false)]]
+			var to: int = next_ix if next_ix >= 0 else int(R.jumpTo) if R.jumpTo >= 0 else int(R.nextIx(level_ix))
+			saved.done = maxi(int(saved.get("done", 0)), int(R.nextIx(level_ix)))
+			if R.jumpTo >= 0:
+				saved.open[str(to)] = true
+			_keep()
+			list = [["To the map" if world_map else "Next level", func(): show_map(to) if world_map else start(to, false)]]
 		"won":
 			var end := {"title": "You win", "text": ""}
 			for q in data.get("endings", []):
@@ -174,6 +191,29 @@ func show_menu(kind: String) -> void:
 			snd.music(song, kind != "title")
 		else:
 			snd.stop_music()
+
+
+func begin_run() -> void:
+	if world_map:
+		score = 0.0
+		R.totalTime = 0.0
+		R.countReset()
+		lives = int(R.startMax())
+		show_map(mini(int(saved.get("done", 0)), data.levels.size() - 1))
+	else:
+		start(0, true)
+
+
+func show_map(i: int) -> void:
+	menu.get_parent().visible = false
+	state = "map"
+	world_map.open_map(clampi(i, 0, data.levels.size() - 1))
+
+
+func _keep() -> void:
+	var f := FileAccess.open("user://progress.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(saved))
 
 
 func to_title() -> void:
@@ -278,6 +318,11 @@ func _fire_as(q) -> void:
 
 ## Achievements: kept for this player between games.
 func _read_progress() -> void:
+	var g := FileAccess.open("user://progress.json", FileAccess.READ)
+	if g:
+		var k = JSON.parse_string(g.get_as_text())
+		if k is Dictionary:
+			saved.merge(k, true)
 	var f := FileAccess.open("user://achievements.json", FileAccess.READ)
 	if f:
 		var q = JSON.parse_string(f.get_as_text())

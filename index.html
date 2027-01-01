@@ -197,7 +197,7 @@ body.nofilm #film,body.playing #film{display:none}
 .kinds .card[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}.kindsdlg .gal{max-height:min(46vh,480px)}
 .kindinfo{border:1px solid var(--line);background:#1b1c1f;padding:12px;display:flex;flex-direction:column;gap:10px}.kindinfo b{font-size:17px}.kindinfo p{margin:4px 0 0}.kindinfo .row{flex-wrap:wrap}.kindinfo .row .wide{height:auto;min-height:34px;flex:1 1 170px}
 #wxStage{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wxbox select{flex:1;min-width:0}.wxs{margin:6px 0}.wxtop{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.wxtop input{height:34px}.wxwin{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}.wxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;max-height:min(58vh,620px);overflow:auto;align-content:start;grid-auto-rows:max-content;padding:2px}.wxgrid canvas{width:100%;display:block}.wxside{display:flex;flex-direction:column;gap:6px;min-width:0}.wxside h3{margin:0}@media (max-width:760px){.wxwin{grid-template-columns:1fr}.wxgrid{max-height:44vh}}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:4px;margin-bottom:8px}.ftile{padding:0;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:600 11px/1.15 var(--f-ui);display:flex;flex-direction:column;cursor:pointer;min-height:0;text-align:center}.ftile canvas{width:100%;aspect-ratio:16/9;display:block}.ftile span{padding:4px 2px 5px}.ftile:hover{border-color:var(--dim)}.ftile[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber);color:var(--amber)}
+.styletop{max-width:172px}#strip3 .styletop{width:150px;min-width:0;flex:0 1 150px;margin:0 4px}.styletop.on,.stylebox select.on{border-color:var(--accent,#f0b429);color:var(--accent,#f0b429)}.stylebox select{width:100%;margin-bottom:8px}.sgrid{max-height:min(66vh,760px);overflow:auto;margin:8px 0}.sgrid h3{margin:14px 0 6px;font-size:14px}.sgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.sgrid .ftile{font-size:12.5px}.sgrid .ftile[hidden],.sgrid div[hidden]{display:none}.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:4px;margin-bottom:8px}.ftile{padding:0;border:1px solid var(--line);background:#1b1c1f;color:var(--ink);font:600 11px/1.15 var(--f-ui);display:flex;flex-direction:column;cursor:pointer;min-height:0;text-align:center}.ftile canvas{width:100%;aspect-ratio:16/9;display:block}.ftile span{padding:4px 2px 5px}.ftile:hover{border-color:var(--dim)}.ftile[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber);color:var(--amber)}
 .fsl{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px;min-height:28px}.fsl span{color:var(--dim)}.fsl b{font:600 12px/1 var(--f-num);text-align:right}.fsl input[type=range]{width:100%;accent-color:var(--amber)}.fsl input[type=color]{width:44px;height:24px;padding:0;border:1px solid var(--line);background:none}
 .chgs{max-height:min(46vh,420px);overflow:auto;border:1px solid var(--line);background:#141517;padding:8px 10px}.chg{font:400 12.5px/1.7 var(--f-num);white-space:nowrap;border-left:3px solid var(--amber);padding-left:8px;margin:1px 0}.chg.n{border-color:var(--good)}.chg.g{border-color:var(--tally);text-decoration:line-through;color:var(--dim)}
 #ring{position:fixed;z-index:58;pointer-events:none;border:3px solid var(--amber);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 0 9999px rgba(0,0,0,.18);animation:ring9 1.1s ease-in-out infinite alternate}#ring.dot{border-radius:50%}@keyframes ring9{from{outline:0 solid rgba(242,178,51,.55)}to{outline:9px solid rgba(242,178,51,.12)}}
@@ -285,6 +285,7 @@ body.nofilm #film,body.playing #film{display:none}
 .lsw{display:inline-block;width:18px;height:18px;border-radius:3px;margin-right:7px;vertical-align:-4px;border:1px solid rgba(0,0,0,.5)}.grid2 .wide.on{outline:2px solid var(--acc,#f2b233);outline-offset:-2px}.sec2{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .lbox{display:flex;flex-direction:column;gap:10px}.lrow{border:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:8px}.lrow textarea,#dlg textarea{width:100%;resize:vertical;font:inherit;background:#141517;color:inherit;border:1px solid var(--line);padding:6px}.tline{display:grid;grid-template-columns:22px 48px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:10px 0;align-items:start}.tline>canvas{width:44px;height:44px;border:1px solid var(--line);cursor:pointer}.tbody{display:flex;flex-direction:column;gap:6px;min-width:0}.tbody .row{align-items:center;flex-wrap:wrap}.tbody input[type=text]{flex:1 1 140px;min-width:100px}.tchoice{padding-left:10px}.tchoice select,.tbody select{max-width:170px}
 #dlg input[type=text],#dlg input[type=number]{background:#141517;color:var(--ink);border:1px solid var(--line);padding:6px 8px;font:inherit;min-height:32px}#dlg .lrow .mini,#dlg .tbody .mini,#dlg .row>.mini{flex:0 0 auto;min-height:32px;font-size:13px;padding:0 12px}#dlg .tbody select{min-height:32px}#dlg .tbody .row{justify-content:flex-start}#dlg .tbody .row>span{flex:0 0 auto}#dlg .tbody .note{max-width:none}
+.mapcv{width:100%;aspect-ratio:16/9;border:1px solid var(--line);touch-action:none;cursor:grab}
 </style>
 <link rel="stylesheet" href="engine3d/studio3d.css">
 </head>
@@ -3882,7 +3883,7 @@ function normStory(p, out) {
   out.achs = (Array.isArray(p.achs) ? p.achs.slice(0, 60) : []).filter(Boolean).map((e, i) => ({ id: slug9(e.id, 'a' + i), name: T9(e.name, 50), text: T9(e.text, 140), icon: pic(e.icon), when: ['level', 'finish', 'all', 'nohit', 'time', 'score', 'count', 'foes', 'secret', 'quest', 'stars'].indexOf(e.when) >= 0 ? e.when : 'finish', n: Math.round(num(e.n, 1, 0, 9999999)), key: T9(e.key, 24) }));
   out.quests = (Array.isArray(p.quests) ? p.quests.slice(0, 40) : []).filter(Boolean).map((e, i) => ({ id: slug9(e.id, 'q' + i), name: T9(e.name, 60), text: T9(e.text, 300), count: has9(e.count), n: Math.round(num(e.n, 1, 1, 99999)), gives: ['none', 'heart', 'key', 'coins', 'shield', 'star'].indexOf(e.gives) >= 0 ? e.gives : 'none', score: Math.round(num(e.score, 0, 0, 1000000)), auto: !!e.auto }));
   out.hud = { size: num(p.hud && p.hud.size, 1, 0.6, 2.2), text: num(p.hud && p.hud.text, 1, 0.6, 2.2), icon: p.hud && p.hud.icon === 'coin' ? 'coin' : 'own', says: ['above', 'top', 'bottom'].indexOf(p.hud && p.hud.says) >= 0 ? p.hud.says : 'above' };
-  out.two = !!p.two; out.best = p.best !== false; if (p.map && typeof p.map === 'object') out.map = { on: !!p.map.on, bg: BG_BY_ID[p.map.bg] ? p.map.bg : 'day', pic: pic(p.map.pic), nodes: (Array.isArray(p.map.nodes) ? p.map.nodes.slice(0, 120) : []).filter(Boolean).map(q => ({ id: T9(q.id, 24), x: num(q.x, 0.5, 0, 1), y: num(q.y, 0.5, 0, 1) })) };
+  out.two = !!p.two; out.best = p.best !== false; if (p.board && typeof p.board.url === 'string' && /^https:\/\//.test(p.board.url)) out.board = { url: p.board.url.slice(0, 300), key: T9(p.board.key, 400) }; if (p.map && typeof p.map === 'object') out.map = { on: !!p.map.on, bg: BG_BY_ID[p.map.bg] ? p.map.bg : 'day', pic: pic(p.map.pic), nodes: (Array.isArray(p.map.nodes) ? p.map.nodes.slice(0, 120) : []).filter(Boolean).map(q => ({ id: T9(q.id, 24), x: num(q.x, 0.5, 0, 1), y: num(q.y, 0.5, 0, 1) })) };
 }
 /* A conversation is kept as text on the piece: { sets: [{ count, op, n, lines: [{ w: who, a: portrait, t: words, c: [{ t, go, count, by, on, give }], go, count, by, on, give, quest }] }] }. The first set whose condition fits is used. */
 const _talks = new Map();
@@ -3987,7 +3988,7 @@ function normSheet(f) {
 function norm3(s) {
   const o = { id: typeof s.id === 'string' && s.id ? s.id.slice(0, 24) : uid(), kind: '3d', name: String(s.name || 'Level').slice(0, 60), w: VW, h: VH, bg: 'night', bgTop: '#20232a', bgBottom: '#3a3f4a', gravity: true, music: 'none', mus: {}, amb: 'none', ambVol: 0.5, weather: 'none', dark: false, zoom: 1, timeLimit: 0, gravityMul: 1, scroll: 0, rules: {}, objects: [] };
   if (typeof s.pic === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.pic) && s.pic.length < 60000) o.pic = s.pic;
-  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter); if (WEATHER[s.weather]) o.weather = s.weather; o.wx = normWx(s.wx);
+  if (s.d3 && typeof s.d3 === 'object') o.d3 = s.d3; o.filter = normFilter(s.filter); o.style = normStyle(s.style); if (WEATHER[s.weather]) o.weather = s.weather; o.wx = normWx(s.wx);
   return o;
 }
 function normProject(p) {
@@ -4022,7 +4023,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none', intro: String(s.intro || '').slice(0, 1200), doneText: String(s.doneText || '').slice(0, 600),
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), style: normStyle(s.style), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none', intro: String(s.intro || '').slice(0, 1200), doneText: String(s.doneText || '').slice(0, 600),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     }); joinUp(out.scenes[out.scenes.length - 1].objects);
   }
@@ -4058,6 +4059,7 @@ const GAME_CSS = [
   '.gds-game [hidden]{display:none!important}',
   '.gds-3d{position:absolute;inset:0;display:none;background:#0e1114;touch-action:none;--game-font:' + FONT + '}.gds-is3 .gds-3d{display:block}.gds-is3>canvas,.gds-is3 .gds-touch{display:none!important}.gds-3d>canvas{position:absolute!important;inset:0;left:0!important;top:0!important;transform:none!important;width:100%!important;height:100%!important;display:block;touch-action:none;outline:none}.gds-3d>p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;margin:0;font-size:20px}.gds-game:not(.gds-live) .gx{visibility:hidden}.gds-is3 .gx .tr{top:66px}',
   '.gds-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.55);padding:calc(var(--u)*1.2);background:rgba(12,13,16,.82);text-align:center;overflow:auto}',
+  '.gds-map{padding:0!important;background:#0c0d10!important}.gds-map>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gds-nodes{position:absolute;inset:0}.gds-node{position:absolute;transform:translate(-50%,-50%);width:calc(var(--u)*2.9);height:calc(var(--u)*2.9);border-radius:50%;border:4px solid #17181a;background:var(--acc);color:#17181a;font:800 calc(var(--u)*1.15)/1 inherit;cursor:pointer;padding:0;box-shadow:0 5px 0 rgba(0,0,0,.45)}.gds-node:disabled{background:#6b7078;color:#2a2c31;cursor:default}.gds-node:focus-visible,.gds-node:focus{outline:5px solid #fff;outline-offset:3px}.gds-node i{position:absolute;left:50%;top:108%;transform:translateX(-50%);font-style:normal;font-size:.72em;color:#ffe08a;text-shadow:0 2px 3px #000;white-space:nowrap}.gds-node.won{background:#57c27a}.gds-mapbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1em;padding:calc(var(--u)*.6) var(--u);background:rgba(12,13,16,.86);text-align:left}.gds-mapbar b{font-size:calc(var(--u)*1.4)}.gds-mapbar span{flex:1;color:#cfcdc7}.gds-mapbar .gds-btn{width:auto;min-width:0}.gds-quests{text-align:left;width:min(92%,30em);display:grid;gap:.35em;max-height:30%;overflow:auto}.gds-quests div{padding:.45em .7em;background:rgba(255,255,255,.07);border-left:4px solid var(--acc)}.gds-quests .ok{border-color:#57c27a;opacity:.75}.gds-achs .gds-btn,.gds-times .gds-btn{cursor:default}.gds-achs .gds-btn[data-got="0"]{opacity:.5}',
   '.gds-talk{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(92%,1000px);display:flex;gap:calc(var(--u)*.9);align-items:flex-end;padding:calc(var(--u)*.9);background:rgba(12,13,16,.93);border-top:5px solid var(--acc);z-index:4;font-size:calc(var(--u)*1.15*var(--ts,1));line-height:1.35;text-align:left;max-height:70%;overflow:auto}.gds-talk canvas{flex:none;width:calc(var(--u)*7);height:calc(var(--u)*7);background:rgba(255,255,255,.07)}.gds-talk.me{flex-direction:row-reverse}.gds-talk>div{flex:1;min-width:0}.gds-talk b{color:var(--acc);font-weight:800}.gds-talk p{margin:.15em 0 .5em;min-height:2.7em;overflow-wrap:break-word}.gds-say{display:flex;flex-wrap:wrap;gap:8px;min-height:2.4em}.gds-say .gds-btn{width:auto;min-width:0;font-size:.92em;padding:.5em .9em}.gds-next{margin-left:auto;background:none;border:2px solid var(--acc);color:#fff;font:inherit;font-weight:700;padding:.35em 1em;cursor:pointer}.gds-next:focus-visible,.gds-next:focus{outline:3px solid #fff}.gds-story{max-width:36em;margin:0 auto;line-height:1.45;white-space:pre-line;font-size:calc(var(--u)*1.05)}',
   '.gds-screen[data-screen=title]{background:linear-gradient(rgba(12,13,16,.68),rgba(12,13,16,.9))}',
   '.gds-screen{justify-content:safe center}',
@@ -4099,15 +4101,18 @@ const GAME_HTML =
   '<section class="gds-talk" aria-live="polite" hidden><canvas width="220" height="220"></canvas><div><b></b><p></p><div class="gds-say"></div></div></section>' +
   '<section class="gds-screen" data-screen="title" hidden><div class="gds-bars">' + BARS.map(b => '<i style="background:' + b + '"></i>').join('') + '</div>' +
   '<h1 data-t="name"></h1><p data-t="story" class="gds-story" hidden></p><p data-t="levels"></p>' +
-  '<button class="gds-btn gds-main" data-act="play" type="button">Play</button><button class="gds-btn" data-act="two" type="button" hidden>Two players</button><button class="gds-btn" data-act="levels" type="button">Levels</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="full" type="button">Full screen</button>' +
+  '<button class="gds-btn gds-main" data-act="play" type="button">Play</button><button class="gds-btn" data-act="two" type="button" hidden>Two players</button><button class="gds-btn" data-act="levels" type="button">Levels</button><button class="gds-btn" data-act="achs" type="button" hidden></button><button class="gds-btn" data-act="times" type="button" hidden>Best times</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="full" type="button">Full screen</button>' +
   '<small data-t="keys"></small><small data-t="credits"></small></section>' +
-  '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small>' +
+  '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small><div class="gds-quests" hidden></div>' +
   '<button class="gds-btn gds-main" data-act="resume" type="button">Resume</button><button class="gds-btn" data-act="restart" type="button">Restart level</button><button class="gds-btn" data-act="zoom" type="button" hidden></button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="quit" type="button"></button></section>' +
   '<section class="gds-screen" data-screen="settings" hidden><h2>Settings</h2>' +
   '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button><button class="gds-btn" data-set="size" type="button"></button>' +
   '<small data-t="res"></small><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
   '<section class="gds-screen" data-screen="levels" hidden><h2>Levels</h2><div class="gds-list"></div><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
-  '<section class="gds-screen" data-screen="done" hidden><h2>Level complete</h2><div class="gds-stars" data-t="stars"></div><p data-t="donetext" class="gds-story" hidden></p><p data-t="stats"></p><button class="gds-btn gds-main" data-act="next" type="button">Next level</button></section>' +
+  '<section class="gds-screen gds-map" data-screen="map" hidden><canvas width="1920" height="1080"></canvas><div class="gds-nodes"></div><div class="gds-mapbar"><b data-t="mapname"></b><span data-t="mapinfo"></span><button class="gds-btn" data-act="title" type="button">Title screen</button></div></section>' +
+  '<section class="gds-screen" data-screen="achs" hidden><h2>Achievements</h2><div class="gds-list gds-achs"></div><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
+  '<section class="gds-screen" data-screen="times" hidden><h2>Best times</h2><p data-t="timehead"></p><div class="gds-list gds-times"></div><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
+  '<section class="gds-screen" data-screen="done" hidden><h2>Level complete</h2><div class="gds-stars" data-t="stars"></div><p data-t="donetext" class="gds-story" hidden></p><p data-t="stats"></p><p data-t="record" hidden></p><button class="gds-btn gds-main" data-act="next" type="button">Next level</button></section>' +
   '<section class="gds-screen" data-screen="won" hidden><div class="gds-bars">' + BARS.map(b => '<i style="background:' + b + '"></i>').join('') + '</div><h1 data-t="endtitle">You win</h1><p data-t="endtext" class="gds-story" hidden></p><p data-t="stats"></p>' +
   '<button class="gds-btn gds-main" data-act="again" type="button">Play again</button><button class="gds-btn" data-act="quit" type="button"></button><small data-t="credits"></small></section>' +
   '<section class="gds-screen" data-screen="over" hidden><h2>Game over</h2><p data-t="stats"></p>' +
@@ -4991,6 +4996,326 @@ function weather3(host, world) {
 }
 const WX_CSS = '.gds-wx{position:absolute!important;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:0}.gds-wx[hidden]{display:none!important}';
 /* =====================================================================
+   ART STYLES: 99 looks that redraw a whole level, 2D or 3D, as watercolor, toy bricks, neon tubes, an engraving and so on.
+   Each look is a short list of settings. styleCode() turns the list into one picture shader, the same one for the
+   web page (WebGL 2) and for Godot, so both show the same thing. The code and the numbers here are this studio's own work.
+   The set of styles and their names follow Lemo-Opuscar by Lemomo (LemoLab), https://github.com/lemomo-ai/lemo-opuscar
+   Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const STYLE_GROUPS = ['Edit & Documentary', 'Painting & Illustration', 'Sketch & Board', 'Traditional Crafts', 'Print & Printmaking', 'Graphic & Type', 'Line Diagrams', 'Cartoons', 'Games', 'Film & Tape', 'Screens & Interfaces', 'Light & Lines', '3D & Miniature', 'Instruments & Evidence', 'Data & Maps'];
+/* g group, n name. What the settings mean is written beside each step in styleBody() */
+const STYLES = {
+  'caption-news': { g: 0, n: 'Caption News', sat: 0.85, con: 1.15, bri: 0.86, vig: 0.35, bar: ['#ffc21a', '#0e0e0c', 0.055], grain: 0.06 },
+  newsreel: { g: 0, n: '1920s Newsreel', sat: 0, con: 1.35, map: ['#0a0908', '#57524a', '#b9b2a4', '#efe7d6'], fps: 16, jump: 2.5, grain: 0.22, dust: 1, flick: 1, vig: 0.75, glow: [0.3, 9, 0.6] },
+  countdown: { g: 0, n: 'Live Countdown Split-screen', sat: 0.55, con: 1.2, bri: 0.82, tint: ['#0b0e11', 0.12], spot: ['#ff5b1f', 0.28], bar: ['#ff5b1f', '#0b0e11', 0.03], hud: ['#ff5b1f'], scan: 0.08 },
+  'city-symphony': { g: 0, n: 'City Symphony', sat: 0.3, con: 1.22, bri: 0.92, map: ['#050506', '#4a4642', '#b0aaa0', '#ede8df'], mk: 0.7, glow: [0.7, 16, 0.55], grain: 0.08, vig: 0.55, streak: 0.5 },
+  'visual-investigation': { g: 0, n: 'Visual Investigation', down: 0.55, sat: 0.12, con: 1.15, bri: 0.85, tint: ['#141619', 0.15], spot: ['#ff4a2e', 0.26], grid: [120, '#eceae4', 0.1], hud: ['#ff4a2e'], grain: 0.1, vig: 0.4 },
+  'kino-montage': { g: 0, n: 'Constructivist Montage', lift: 0.5, sat: 0, map: ['#141210', '#ede4d0'], con: 1.9, spot: ['#d52b1e', 0.16], ink: ['#141210', 2.6, 0.45, 0.95], dots: [7, 0.5, '#141210', 0.5], paper: ['#ede4d0', 0.35], ray: ['#d52b1e', 0.16] },
+  telestrator: { g: 0, n: 'Sports Telestrator', sat: 1.2, con: 1.12, bri: 0.95, ink: ['#ffd400', 2.2, 0.75, 0.9], glow: [0.2, 8, 0.75], scan: 0.12, vig: 0.2 },
+  'news-package': { g: 0, n: 'Broadcast News Package', down: 0.45, con: 1.1, map: ['#121417', '#2d323b', '#8d8f8a', '#f4f1e8'], mk: 0.72, spot: ['#f2cf1d', 0.2, 1], stripe: ['#f2cf1d', 0.05], bar: ['#f2cf1d', '#121417', 0.035], vig: 0.3 },
+
+  'crayon-book': { g: 1, n: 'Crayon Picture Book', lift: 0.25, fps: 6, wob: 5, paint: 5, sat: 1.25, ink: ['#3a2c28', 3, 0.5, 0.75], wax: [1, 0.75, '#f4efe3', 0.95] },
+  watercolor: { g: 1, n: 'Watercolor Brush', lift: 0.48, wob: 9, paint: 9, sat: 0.95, con: 0.82, bri: 1.22, pool: 0.7, wash: 0.6, paper: ['#f8efdc', 0.9], ink: ['#5b4636', 1.6, 0.8, 0.32], rag: ['#f6eedc', 46] },
+  impasto: { g: 1, n: 'Impasto Oil Painting', wob: 6, knife: [34, 9], sat: 1.35, con: 1.12, relief: [1.5, 3], weave: 0.12 },
+  'urban-sketch': { g: 1, n: 'Urban Sketch · Pen & Wash', lift: 0.48, wob: 5, paint: 7, off: 5, sat: 0.9, bri: 1.2, con: 0.85, wash: 0.5, paper: ['#f6efdf', 0.9], ink: ['#4a3524', 1.5, 0.42, 0.95], hatch: [9, 0.9, '#4a3524', 0.5, 0.15], rag: ['#f6efdf', 30] },
+  'colored-pencil': { g: 1, n: 'Colored-Pencil Science Illustration', lift: 0.4, fps: 5, wob: 2, paint: 4, sat: 1.2, bri: 1.12, strokes: [3.2, 0.9, '#f8f4ea', 0.85], ink: ['#4d3018', 1.6, 0.5, 0.7], paper: ['#f8f4ea', 0.6] },
+
+  'one-line': { g: 2, n: 'One-line Drawing', lift: 0.5, wob: 4, base: ['#f4efe4', 0.16], ink: ['#1d1a17', 2.4, 0.4, 1], spot: ['#c8442a', 0.34], paper: ['#f4efe4', 0.5], vig: 0.12 },
+  whiteboard: { g: 2, n: 'Whiteboard Explainer', lift: 0.5, wob: 3, base: ['#fbfcfd', 0.2], own: [2.8, 0.34, ['#23262c', '#2a5cb3', '#2e8b57', '#c8363a', '#d97757']], shine: 0.5, smear: 0.06 },
+  chalkboard: { g: 2, n: 'Chalkboard', wob: 3, base: ['#1f3b32', 0.16], chalk: [2.8, 0.3], smear: 0.14, frame: [26, '#6b4526', 4, '#3c2513'] },
+  sketchnote: { g: 2, n: 'Sketchnote', lift: 0.5, wob: 3, base: ['#fbfaf6', 0.1], gray3: ['#d9d7cf', 0.25], ink: ['#1e1e22', 2.6, 0.38, 1], spot: ['#f5aa00', 0.2, 1], dotg: [30, '#5b5852', 0.45] },
+  'stick-explainer': { g: 2, n: 'Stick-figure Explainer', lift: 0.5, base: ['#f3f0ea', 0.07], gray3: ['#e2ddd2', 0.5], ink: ['#24242c', 2.6, 0.5, 1], spot: ['#eb4a2a', 0.24], paper: ['#f3f0ea', 0.35] },
+  'ipad-sketch': { g: 2, n: 'Tablet Sketch Explainer', lift: 0.48, wob: 4, paint: 5, off: 6, sat: 0.85, bri: 1.15, post: 5, wash: 0.25, paper: ['#f3eadb', 0.75], ink: ['#43362e', 2.2, 0.42, 0.9], pen: 0.5, rag: ['#f3eadb', 24] },
+  'marker-paper': { g: 2, n: 'Marker on Paper', lift: 0.5, base: ['#faf9f5', 0.05], own: [3.4, 0.42, ['#1b1c20', '#1b1c20', '#e23b2e', '#2456d6']], hatch: [13, 0.8, '#1b1c20', 0.75, -0.14], paper: ['#faf9f5', 0.3] },
+
+  'ink-wash': { g: 3, n: 'Chinese Ink Wash', lift: 0.5, wob: 12, paint: 10, sat: 0.08, con: 1.25, bri: 1.28, map: ['#15130f', '#6d675c', '#cfc6b2', '#f2ecde'], pool: 0.9, ink: ['#15130f', 3.4, 0.6, 0.65], spot: ['#b02e22', 0.34], paper: ['#f2ecde', 0.9], mist: ['#f2ecde', 0.6] },
+  'shadow-puppet': { g: 3, n: 'Shadow Puppetry', down: 0.2, map: ['#160a05', '#5a2410', '#d98a32', '#ffe2a0'], mk: 0.82, con: 1.35, ink: ['#120703', 2.6, 0.5, 0.85], lace: [13, 0.5], lamp: ['#ffcf70', 0.75], weave: 0.14, vig: 0.85, frame: [30, '#4a120c', 5, '#a5642a'] },
+  ukiyoe: { g: 3, n: 'Ukiyo-e', lift: 0.35, paint: 6, sat: 0.95, pal: ['#1f2b45', '#2c5080', '#6f93a8', '#b9c8bb', '#e9dcb8', '#d9a566', '#b5452f', '#5c6b3f', '#8fa06a', '#3a2f2a', '#f1e6c8', '#8a5a3c'], pk: 0.85, ink: ['#1c1a22', 2.4, 0.42, 0.95], fade: ['#2c5080', 0.45], paper: ['#efe2c2', 0.75], wood: 0.22 },
+  'papercut-red': { g: 3, n: 'Red Paper-cut', lift: 0.3, map: ['#7a0810', '#c8102e', '#c8102e', '#f6ead2', '#fffaf0'], con: 1.3, ink: ['#b30d20', 2.6, 0.4, 0.95], lace: [26, 0.75, '#fff3dc'], drop: [0.5, 5], paper: ['#fffaf0', 0.5] },
+  'paper-lantern': { g: 3, n: 'Paper-cut Lightbox', down: 0.55, paint: 5, map: ['#0a1030', '#23356f', '#5a74b8', '#ffb862', '#ffe9bd'], post: 7, drop: [0.95, 9], glow: [1.1, 24, 0.55], lamp: ['#ffb862', 0.35], paper: ['#ffffff', 0.5], vig: 0.6 },
+  'stained-glass': { g: 3, n: 'Stained Glass', cell: ['glass', 38], sat: 2.1, con: 1.2, bri: 1.08, ink: ['#0a090c', 3.4, 0.75, 1], lamp: ['#fff2c8', 0.55], vig: 0.7, frame: [26, '#16141a', 6, '#2c2833'] },
+  'gilded-illumination': { g: 3, n: 'Gilded Illumination', paint: 4, sat: 1.3, pal: ['#22379a', '#c8321f', '#3f8f7a', '#d97a8a', '#2a1a10', '#efe2c4', '#7a4a2a', '#8fb0d8', '#1d5a3c', '#c99a3e'], pk: 0.75, gold: [0.66], ink: ['#2a1a10', 2.2, 0.45, 0.95], paper: ['#f4e8cb', 0.5], frame: [34, '#c99a3e', 9, '#a5281a'] },
+
+  risograph: { g: 4, n: 'Risograph Print', lift: 0.48, duo: [['#ff48b0', '#0078bf', '#ffe800'], 6.5], off: 4, paper: ['#f4eee2', 0.7], grain: 0.2 },
+  'halftone-dossier': { g: 4, n: 'Halftone Dossier', lift: 0.48, sat: 1.1, pal: ['#f0e6cf', '#26386e', '#d8452e', '#e59a2c', '#1b1c26', '#a9b4c9', '#f3c9a8'], pk: 0.9, dots: [11, 0.78, '#26386e', 0.85], ink: ['#1b1c26', 3, 0.45, 1], off: 3, paper: ['#f0e6cf', 0.8] },
+  woodcut: { g: 4, n: 'Woodcut Print', wob: 3, con: 1.35, engr: [11, 0.12, '#100f0e', '#efe6d2', 1.2], ink: ['#efe6d2', 2.6, 0.55, 0.9], spot: ['#c8321f', 0.3], wood: 0.25, grain: 0.1 },
+  engraving: { g: 4, n: 'Copperplate Engraving', lift: 0.35, con: 1.1, bri: 1.08, engr: [6.5, 0.6, '#1c1510', '#f1e8d2', 0.7], cross: 1, ink: ['#1c1510', 1.5, 0.5, 0.95], paper: ['#f1e8d2', 0.7], frame: [22, '#f1e8d2', 2, '#1c1510'] },
+  'silkscreen-poster': { g: 4, n: 'Silkscreen Travel Poster', lift: 0.3, paint: 7, sat: 0.9, pal: ['#1e3b3f', '#3e7079', '#7fb3c8', '#e8f0f2', '#fbe6b4', '#f6cd98', '#ee9a73', '#c65f4a', '#9a7fa8', '#5f8a5a', '#a8bf78'], pk: 1, ink: ['#f6efdd', 1.6, 0.5, 0.55], grain: 0.1, paper: ['#fbf3e0', 0.35] },
+  'printed-long-take': { g: 4, n: 'Scratchboard Long Take', con: 1.3, engr: [7, 1.35, '#16171b', '#ede5cd', 0.4], spot: ['#c4332b', 0.26], map: ['#0b0b0d', '#8a8271', '#ede5cd'], lamp: ['#dfa443', 0.25], vig: 0.45 },
+  'pop-art': { g: 4, n: 'Pop Art', lift: 0.45, sat: 1.7, pal: ['#e4232b', '#ffd21f', '#1e62b0', '#f8f2e2', '#141414', '#f29ab0', '#5fb7e5', '#43a047', '#f58220'], pk: 1, bend: [13, '#f8f2e2', 0.75], ink: ['#141414', 4.4, 0.42, 1], off: 4, paper: ['#f8f2e2', 0.4] },
+  'vintage-collage': { g: 4, n: 'Vintage Engraving Collage', lift: 0.45, sat: 0.85, paint: 5, pal: ['#ecdfc2', '#221c17', '#c65f3a', '#2f7f7a', '#e1ab3b', '#c8463f', '#2f5d8c', '#b49d78', '#f6eedb'], pk: 0.85, hatch: [7, 0.7, '#221c17', 0.5, 0.1], cut: ['#f6eedb', 5], drop: [0.55, 7], paper: ['#f2e6cb', 0.95] },
+
+  'swiss-motion': { g: 5, n: 'Swiss Motion Graphics', lift: 0.5, sat: 0, map: ['#111111', '#8f8e8a', '#d6d4ce', '#f2f0ea'], step: 1, con: 1.25, spot: ['#e30613', 0.16], ink: ['#111111', 2.4, 0.4, 1], grid: [160, '#111111', 0.12] },
+  'spy-titles': { g: 5, n: '60s Spy Title Sequence', ink: ['#1b1714', 2.2, 0.42, 0.9], lift: 0.3, paint: 7, pal: ['#1b1714', '#d23a22', '#efe4c9', '#e2a52a', '#1f8a8a', '#f07a28'], pk: 1, con: 1.2, paper: ['#fff8e6', 0.45], grain: 0.16, off: 2 },
+  'art-deco': { g: 5, n: 'Art Deco', down: 0.6, map: ['#0b0a0a', '#1a1712', '#6b5220', '#d9b25b', '#fff0c0'], con: 1.15, ink: ['#e8c36a', 2, 0.42, 0.95], fan: ['#d9b25b', 0.13], glow: [0.6, 10, 0.6], frame: [24, '#0b0a0a', 3, '#d9b25b'], vig: 0.35 },
+  'pictogram-motion': { g: 5, n: 'Pictogram Motion', ink: ['#0a2f2a', 2, 0.45, 0.8], lift: 0.25, paint: 8, pal: ['#0f7a66', '#0b5a4c', '#f4f6f0', '#f4b731', '#19a184', '#e5573f', '#0a2f2a'], pk: 1, tiles: [140, '#ffffff', 0.07] },
+  'bauhaus-shapes': { g: 5, n: 'Bauhaus Shapes', lift: 0.5, paint: 8, pal: ['#f8f7f3', '#0e9f7a', '#2138c8', '#f4e04d', '#161c3a', '#e9476b', '#d5dcee', '#3552e8'], pk: 1, ink: ['#161c3a', 2, 0.5, 0.9], tiles: [190, '#161c3a', 0.05], paper: ['#f8f7f3', 0.25] },
+  'flat-space-explainer': { g: 5, n: 'Scale Zoom Explainer', down: 0.6, paint: 6, pal: ['#1d2052', '#252a63', '#30367c', '#4d7cfe', '#3a5fd9', '#3fd8ae', '#22b38c', '#ff6b5e', '#ffd166', '#f4f5ff', '#8f9bff'], pk: 1, rings: ['#8f9bff', 0.07] },
+  'text-flash-cuts': { g: 5, n: 'Text Flash Cuts', lift: 0.45, sat: 0, con: 1.8, map: ['#0a0a0c', '#0a0a0c', '#8d8a84', '#f2efe8'], step: 1, spot: ['#d4162b', 0.12], ink: ['#0a0a0c', 3, 0.45, 1], ray: ['#d4162b', 0.1], grain: 0.07 },
+  'silhouette-rhythm': { g: 5, n: 'Silhouette Rhythm', sunset: ['#380a52', '#e0245c', '#fc4d2b', '#ffb347', '#fff6dc'], rim: ['#ffb347', 2.5], glow: [0.7, 18, 0.7] },
+
+  blueprint: { g: 6, n: 'Blueprint', base: ['#18336b', 0.24], ink: ['#e7f0f9', 2, 0.36, 0.95], grid: [32, '#5b8cc4', 0.2], grid2: [160, '#8fb4e2', 0.26], paper: ['#ffffff', 0.45], frame: [18, '#18336b', 2, '#e7f0f9'], vig: 0.25 },
+  'iso-infographic': { g: 6, n: 'Isometric Infographic', lift: 0.48, paint: 6, post: 5, sat: 0.9, bri: 1.1, ink: ['#231a2c', 1.5, 0.45, 0.8], iso: [64, '#231a2c', 0.08], paper: ['#f1e6cf', 0.55] },
+  teardown: { g: 6, n: 'Exploded Teardown', down: 0.5, lift: 0.12, sat: 0.55, con: 1.3, bri: 0.8, map: ['#0d0e10', '#34363a', '#9a9a98', '#f1efe9'], mk: 0.6, spot: ['#ff6b3d', 0.3], relief: [0.7, 3], glow: [0.35, 12, 0.6], vig: 0.75 },
+  'hardcore-info': { g: 6, n: 'Line-Art Cutaway', lift: 0.5, base: ['#fbfbf9', 0.1], gray3: ['#dcdcd8', 0.6], ink: ['#141414', 1.8, 0.32, 1], spot: ['#ff4d1a', 0.3], hatch: [8, 0.785, '#141414', 0.45, -0.08] },
+  'precise-mechanism': { g: 6, n: 'Color-Coded Mechanism', lift: 0.5, paint: 5, pal: ['#f3f0ea', '#ddd8cf', '#25282d', '#e6b94f', '#79b09f', '#8a97d4', '#e8472a', '#a9a59b'], pk: 0.9, ink: ['#25282d', 1.6, 0.42, 0.75], relief: [0.5, 3] },
+  'instruction-manual': { g: 6, n: 'Instruction Manual Art', lift: 0.5, base: ['#f4f1ea', 0.04], gray3: ['#dcd7cc', 0.75], ink: ['#1e1d1b', 2.4, 0.34, 1], spot: ['#f2c230', 0.3, 1] },
+  'pen-plotter': { g: 6, n: 'Pen Plotter', base: ['#f1ecdf', 0.08], cont: [9, '#763c1a', 0.85], ink: ['#16161c', 1.6, 0.4, 0.95], spot: ['#cc221a', 0.34], paper: ['#f1ecdf', 0.6] },
+  'assembly-line-diagram': { g: 6, n: 'Assembly-Line Diagram', lift: 0.48, paint: 7, pal: ['#f2ece0', '#1d2030', '#24345a', '#fbf7ee', '#ee9f87', '#e04a2f', '#f3b23a', '#2e8d87', '#8fa8b8'], pk: 1, ink: ['#1d2030', 2.6, 0.45, 1], paper: ['#f8f2e4', 0.35] },
+
+  'rubber-hose': { g: 7, n: '1930s Rubber Hose Cartoon', lift: 0.35, fps: 12, wob: 3, paint: 5, sat: 0, con: 1.25, map: ['#0d0c0b', '#4b4844', '#a9a49b', '#efeadf'], post: 7, ink: ['#0b0a0a', 4, 0.42, 1], grain: 0.18, dust: 0.8, flick: 0.7, vig: 0.65, jump: 1.5 },
+  'cel-anime-80s': { g: 7, n: '80s Cel Anime', lift: 0.15, paint: 5, sat: 1.35, post: 6, con: 1.1, bri: 0.94, tint: ['#5a2a8a', 0.16], ink: ['#140c22', 2, 0.5, 0.9], glow: [1, 18, 0.58], slip: 2.2, scan: 0.1, grain: 0.1 },
+  'scifi-toon': { g: 7, n: 'Sci-Fi Sitcom Toon', lift: 0.3, fps: 8, wob: 2.5, paint: 6, post: 6, sat: 1.35, bri: 1.05, ink: ['#121018', 4.2, 0.42, 1] },
+  'midcentury-toon': { g: 7, n: 'Mid-century Cartoon', lift: 0.48, paint: 7, off: 7, pal: ['#f3e7cf', '#d9533a', '#2f7f86', '#e3a73a', '#3b2b26', '#9cb58a', '#efc9a6', '#7da8b8'], pk: 0.9, ink: ['#2a1f1c', 2.4, 0.5, 0.95], rag: ['#f3e7cf', 12], paper: ['#f3e7cf', 0.6], grain: 0.1 },
+  'comic-history': { g: 7, n: 'Comic History Cartoon', lift: 0.45, paint: 6, sat: 0.85, post: 7, tint: ['#f1e8d2', 0.14], ink: ['#2b2219', 3.4, 0.42, 1], drop: [0.5, 6], paper: ['#f1e8d2', 0.95] },
+  'manga-panels': { g: 7, n: 'Manga Panels', lift: 0.5, sat: 0, con: 1.35, bri: 1.18, map: ['#121212', '#121212', '#8d8b86', '#f3f0e8', '#f3f0e8'], dots: [7, 0.785, '#121212', 1, 1], base: ['#f3f0e8', 0], ink: ['#121212', 3, 0.36, 1], spot: ['#f03c1e', 0.22], speed: 0.35 },
+
+  'pixel-rpg': { g: 8, n: '16-bit Pixel RPG', cell: ['px', 6], sat: 1.3, con: 1.1, lev: [6, 0.5] },
+  'hd-2d': { g: 8, n: '2.5D Pixel Art', cell: ['px', 4], sat: 1.25, con: 1.1, bri: 0.94, tint: ['#ff9a4a', 0.12], glow: [1, 18, 0.55], tilt: 7, vig: 0.55, dustl: 0.6 },
+  microgame: { g: 8, n: 'Microgame Frenzy', lift: 0.3, paint: 6, sat: 1.7, post: 5, con: 1.1, map: ['#2a0f5c', '#ff2e88', '#ffc928', '#fff7e0'], mk: 0.35, ink: ['#1a0838', 4.4, 0.42, 1], fan: ['#ffc928', 0.14] },
+  'game-show': { g: 8, n: 'Rhythm Game Show', lift: 0.35, paint: 6, sat: 1.5, bri: 1.12, post: 6, ink: ['#2a1a3a', 4.6, 0.42, 1], stripe: ['#ffffff', 0.13], bulbs: ['#ffd24a'] },
+
+  'ascii-crt': { g: 9, n: 'CRT ASCII Terminal', down: 0.6, cell: ['ascii', 12], con: 1.25, mono: ['#031006', '#ffb02e', '#8dffb0'], glow: [0.5, 8, 0.4], scan: 0.3, vig: 0.7, bulge: 0.05 },
+  'silent-film': { g: 9, n: '1920s Silent Film', lift: 0.3, fps: 14, jump: 2, sat: 0, con: 1.25, map: ['#0e0c0a', '#6e675c', '#cfc7b6', '#f3ecda'], hatch: [6, 0.5, '#0e0c0a', 0.45, 0.12], ink: ['#0e0c0a', 1.8, 0.5, 0.8], grain: 0.18, dust: 1, flick: 1, iris: 0.9 },
+  backrooms: { g: 9, n: 'Liminal Found Footage', lift: 0.35, soft: 2.5, sat: 0.55, con: 0.95, tint: ['#d5bd66', 0.5], slip: 3.5, scan: 0.28, grain: 0.3, vig: 0.65, tape: 0.8, bulge: 0.03, hud: ['#e6ece6'] },
+  'scratch-film': { g: 9, n: 'Scratch Film', down: 0.6, fps: 15, wob: 7, base: ['#050403', 0.14], own: [3, 0.3, ['#fff4dc', '#1fb39a', '#2f86ff', '#ff3220', '#ffc81c', '#46d65a']], glow: [0.6, 8, 0.5], dust: 1.2, grain: 0.1, jump: 2 },
+  'double-exposure': { g: 9, n: 'Double Exposure', down: 0.6, sat: 0.12, con: 1.25, bri: 0.95, ghost: 0.5, tint: ['#8fa4b8', 0.14], spot: ['#e8b45a', 0.3, 1], glow: [0.5, 16, 0.6], grain: 0.1, vig: 0.6 },
+
+  'dark-keynote': { g: 10, n: 'Dark Tech Keynote', down: 0.75, map: ['#07080b', '#15171d', '#4a4e5c', '#f2f4f8'], mk: 0.62, con: 1.15, bri: 0.85, ink: ['#b7f34a', 1.4, 0.7, 0.55], grid: [96, '#ffffff', 0.05], glow: [0.7, 16, 0.6], vig: 0.6 },
+  'living-screencast': { g: 10, n: 'Mascot Screencast', lift: 0.4, cell: ['px', 7], sat: 0.95, tint: ['#f3ede2', 0.28], bri: 1.08, lev: [7, 0.3], windowbar: ['#e9e3d8'] },
+  'hologram-hud': { g: 10, n: 'Sci-fi Hologram HUD', base: ['#030b10', 0.1], map: ['#02090d', '#0a3a48', '#3fd0e0', '#d8fbff'], neon: [1, 3.2, '#4fe3f0', 0.16], grid: [64, '#2ab0c0', 0.12], scan: 0.3, hud: ['#ffb040'], wave: 1, vig: 0.4 },
+  'desktop-flythrough': { g: 10, n: 'Tabletop App Flythrough', lift: 0.42, paint: 4, sat: 1, bri: 1.14, con: 0.92, tint: ['#e7e4f3', 0.3], cut: ['#fcfbff', 4], drop: [0.5, 9], lamp: ['#fff4e0', 0.25], tilt: 3 },
+  spreadsheet: { g: 10, n: 'Spreadsheet Film', lift: 0.35, cell: ['sheet', 20, 10], sat: 1.35, bri: 1.06, lev: [7, 0.5], windowbar: ['#1f7a45'] },
+  'one-bit-dither': { g: 10, n: '1-bit Dither', con: 1.25, bay: [3, '#16161a', '#e9e6d6'], ink: ['#16161a', 2.6, 0.5, 1] },
+
+  'circuit-board': { g: 11, n: 'Circuit Board', down: 0.4, map: ['#05190f', '#0f3d28', '#1c6a44', '#4aa977'], ink: ['#d9b25b', 2.4, 0.4, 1], pads: [64, '#d9b25b', '#f2eee1'], relief: [0.4, 2], glow: [0.35, 8, 0.6], vig: 0.3 },
+  'firefly-pointillism': { g: 11, n: 'Firefly Pointillism', down: 0.78, cell: ['pts', 9], base: ['#050708', 0.1], pcol: ['#b2a076', '#f5ecc6', 0.45], twinkle: 1, glow: [1, 12, 0.35] },
+  'flow-field': { g: 11, n: 'Flow-field Wind Lines', lift: 0.5, base: ['#ece0c4', 0.3], flow: [420, 24, '#262c38', 0.75], ink: ['#3e525c', 1.5, 0.5, 0.6], spot: ['#c83a24', 0.32], paper: ['#ece0c4', 0.8] },
+  'oscilloscope-math': { g: 11, n: 'Oscilloscope Math', base: ['#010402', 0], map: ['#010402', '#0b2412', '#1c6a34', '#4dff88'], neon: [1.2, 2.6, '#4dff88', 0.14], grid: [96, '#2a8a4a', 0.3], grid2: [19, '#2a8a4a', 0.06], vig: 0.55, bulge: 0.03 },
+  'neon-tubes': { g: 11, n: 'Neon Tubes', down: 0.8, base: ['#0a1020', 0.2], neon: [1.5, 3.4, '', 0.26], bricks: [44, 0.16], glow: [0.8, 14, 0.4], wet: 0.4, vig: 0.5 },
+
+  'brick-toy': { g: 12, n: 'Brick Toy', lift: 0.15, cell: ['brick', 15], sat: 1.25, con: 1.08, pal: ['#c91a09', '#0055bf', '#f2cd37', '#237841', '#f2f2ee', '#1b2a34', '#fe8a18', '#582a12', '#5a93db', '#a0a5a9', '#e4cd9e', '#4b9f4a', '#6c6e68', '#3c2a5c', '#d09168', '#9bc4e2', '#c9e7f5', '#a5ca18'], pk: 0.8 },
+  'paper-popup': { g: 12, n: 'Paper Pop-up Book', lift: 0.35, paint: 6, post: 7, sat: 1.05, bri: 1.06, cut: ['#fffaf0', 6], drop: [0.8, 11], paper: ['#fbf1d8', 0.85], lamp: ['#ffe2a8', 0.3], vig: 0.2 },
+  'tilt-shift': { g: 12, n: 'Tilt-Shift Miniature', lift: 0.1, sat: 1.6, con: 1.16, bri: 1.05, tilt: 15, vig: 0.15 },
+  'lowpoly-island': { g: 12, n: 'Low-poly Isometric Island', lift: 0.1, cell: ['tri', 22], sat: 1.2, con: 1.08, tint: ['#6a5cff', 0.06], glow: [0.35, 14, 0.7] },
+  'glass-product': { g: 12, n: 'Glass Product Render', down: 0.6, sat: 0.8, con: 1.35, bri: 0.72, map: ['#04060a', '#1b2433', '#7f93b0', '#f4f8ff'], mk: 0.5, glassy: 1, glow: [0.9, 16, 0.55], vig: 0.6 },
+  'memphis-diorama': { g: 12, n: 'Memphis Diorama', lift: 0.5, paint: 6, pal: ['#25214a', '#fffcf6', '#ffd36e', '#ff9e7a', '#ffd234', '#ff7eb3', '#5cc8ff', '#5edfb0', '#b9a0ff', '#8ad26a'], pk: 0.95, ink: ['#25214a', 3, 0.42, 1], drop: [0.6, 8, '#7a5cff'], memph: 0.5 },
+  'isometric-picture-book': { g: 12, n: 'Isometric People Scene', lift: 0.5, paint: 8, pal: ['#f1e8d8', '#eae2d3', '#f2e5ce', '#2a2e29', '#d0573a', '#3d6b59', '#a7c2b2', '#e2ae3a', '#c8b79a', '#7f9488'], pk: 1, ink: ['#2a2e29', 1.4, 0.55, 0.6], paper: ['#fbf4e6', 0.45], iso: [90, '#2a2e29', 0.05] },
+  'crayon-world': { g: 12, n: 'Crayon World 3D', lift: 0.25, fps: 12, wob: 8, paint: 6, sat: 1.35, bri: 1.05, ink: ['#33291f', 3.6, 0.45, 0.85], wax: [1.4, 0.4, '#fbf6ea', 1], rag: ['#fbf6ea', 20] },
+
+  'satellite-briefing': { g: 13, n: 'Satellite Briefing', down: 0.5, sat: 0, con: 1.15, bri: 0.85, map: ['#070b0e', '#3a4246', '#a1a7a9', '#f2f5f6'], ink: ['#f2f5f6', 1.2, 0.85, 0.5], spot: ['#ffbe55', 0.34, 1], hud: ['#f2f5f6'], grid: [240, '#f2f5f6', 0.14], grain: 0.08, vig: 0.35 },
+  'briefing-board': { g: 13, n: 'Engineering Briefing Board', lift: 0.48, paint: 4, sat: 0.7, bri: 1.12, con: 0.95, tint: ['#f4f4f0', 0.4], ink: ['#1c2330', 2, 0.45, 0.85], cut: ['#ffffff', 4], drop: [0.35, 6], shine: 0.6, smear: 0.06, frame: [20, '#b9bcc0', 3, '#7d8186'] },
+  'lidar-survey': { g: 13, n: 'LiDAR Survey', down: 0.6, cell: ['pts', 7], base: ['#05080a', 0.05], map: ['#1f3f35', '#5c9a7a', '#e2f3dc', '#d4fff0'], scanl: ['#ffb347', 0.5], glow: [0.5, 8, 0.45], vig: 0.35 },
+  microscope: { g: 13, n: 'Under the Microscope', lift: 0.45, paint: 5, sat: 1.1, bri: 1.1, tint: ['#f4e6ee', 0.25], cells: [70, '#7a2a5a', 0.3], slip: 2.5, breathe: 2.5, circle: ['#0b0d0f', 0.97] },
+  'archive-lighttable': { g: 13, n: 'Archive Light Table', lift: 0.4, sat: 0.15, con: 1.12, bri: 1.12, tint: ['#f3ead6', 0.2], lamp: ['#eef6ff', 0.22], grain: 0.14, dust: 0.3, frame: [26, '#f7f9fb', 3, '#15171a'], spot: ['#ff5a1f', 0.36] },
+  'security-xray': { g: 13, n: 'Security X-ray', xray: 1, ink: ['#0a1c50', 2, 0.4, 0.5], scan: 0.06, glow: [0.25, 8, 0.6] },
+  'dark-documentary': { g: 13, n: 'Radar Sweep Documentary', down: 0.72, map: ['#020304', '#12161a', '#96a2b0', '#eef2f6'], con: 1.1, sweep: ['#b3dbff', 0.85], ink: ['#c4ced8', 1.6, 0.5, 0.5], spot: ['#ff8c78', 0.34], rings: ['#b3dbff', 0.08], grain: 0.08, vig: 0.4 },
+  'thermal-camera': { g: 13, n: 'Thermal Camera', cell: ['soft', 5], warm: 0.35, map: ['#000008', '#120554', '#4d0894', '#991294', '#db3352', '#fa7812', '#ffbf21', '#fffadb'], con: 1.05, grain: 0.09, hud: ['#ffffff'], scale: 1 },
+
+  dataviz: { g: 14, n: 'Data Storytelling', lift: 0.5, paint: 5, base: ['#f6f0e0', 0.4], sat: 1.1, ink: ['#2b2a33', 1.5, 0.42, 0.9], strokes: [4, 0.78, '#f6f0e0', 0.7], grid: [96, '#2b2a33', 0.13], paper: ['#f6f0e0', 0.6] },
+  'white-model': { g: 14, n: 'Projection-Mapped Model', lift: 0.3, paint: 4, sat: 0, con: 0.9, bri: 0.95, map: ['#0a0a0c', '#4c4740', '#b5ab9c', '#f3f3f1'], beam: [0.4], relief: [0.9, 3], vig: 0.55 },
+  'data-physical': { g: 14, n: 'Data Physicalization', lift: 0.3, cell: ['block', 15], sat: 0.75, pal: ['#c4beb4', '#c8ccd1', '#9fd3d6', '#d2b07a', '#1c1d20', '#d4521c', '#7d6a55', '#f1ece2', '#5f8f94'], pk: 0.7, lamp: ['#fff1da', 0.25], vig: 0.25 },
+  'transit-map': { g: 14, n: 'Transit Map', lift: 0.5, paint: 9, pal: ['#f2eee5', '#bcd6ea', '#8fb5d6', '#e3002b', '#24346e', '#1b1c1e', '#00a65a', '#f7b500', '#ef7fa8', '#d8d3c8'], pk: 1, ink: ['#1b1c1e', 3, 0.5, 0.95], stops: [96, '#1b1c1e'], paper: ['#f8f5ee', 0.3] },
+  'map-explainer': { g: 14, n: '3D Map Explainer', down: 0.45, paint: 4, sat: 0.7, con: 1.15, bri: 0.82, map: ['#08151d', '#1f5a5c', '#a5875a', '#e8d2a6'], mk: 0.65, relief: [1.3, 4], cont: [16, '#f4e6cf', 0.25], ink: ['#ffc36b', 1.8, 0.8, 0.8], glow: [0.6, 12, 0.6], vig: 0.5 },
+  'pip-simulation': { g: 14, n: 'Blob Simulation', lift: 0.35, cell: ['blob', 14], sat: 1.5, bri: 0.94, con: 1.15, pal: ['#fff4e6', '#4a6fe3', '#8b67d6', '#e0607e', '#f2604a', '#f6be45', '#4fbf8f', '#ff9a8f', '#2b2540', '#a8c8f0'], pk: 0.8 }
+};
+/* ---------- helpers every look can use ---------- */
+const STYLE_LIB = `
+float h21(vec2 a) { vec3 b = fract(vec3(a.xyx) * 0.1031); b += dot(b, b.yzx + 33.33); return fract((b.x + b.y) * b.z); }
+vec2 h22(vec2 a) { return vec2(h21(a), h21(a + 57.31)); }
+float vn(vec2 a) { vec2 i = floor(a); vec2 f = fract(a); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fb(vec2 a) { return vn(a) * 0.5 + vn(a * 2.03 + 11.7) * 0.3 + vn(a * 4.1 + 5.3) * 0.2; }
+float lm(vec3 a) { return dot(a, vec3(0.2126, 0.7152, 0.0722)); }
+vec2 tu(vec2 a, float r) { float s = sin(r); float o = cos(r); return vec2(a.x * o + a.y * s, a.y * o - a.x * s); }
+vec3 pc(vec2 a) { return texture(picture, clamp(a / area, vec2(0.001), vec2(0.999))).rgb; }
+vec3 lf(vec3 a, float k) { float l = lm(a); float n = 1.0 - (1.0 - l) * (1.0 - k * (1.0 - l)); return mix(vec3(n), clamp(a * n / max(l, 0.03), 0.0, 1.0), 0.62); }
+float fuz(vec3 a) { return max(a.r, max(a.g, a.b)) - min(a.r, min(a.g, a.b)); }
+vec3 daub(vec2 a, float r) {
+	vec3 best = vec3(0.0); float bv = 99.0;
+	for (int i = 0; i < 4; i++) {
+		vec2 d = vec2((i == 0 || i == 3) ? r : -r, i < 2 ? r : -r); vec3 m = vec3(0.0); vec3 s = vec3(0.0);
+		for (int j = 0; j < 4; j++) { vec3 e = pc(a + d * vec2((j == 1 || j == 3) ? 1.0 : 0.3, j > 1 ? 1.0 : 0.3)); m += e; s += e * e; }
+		m *= 0.25; s = abs(s * 0.25 - m * m); float v = s.r + s.g + s.b; if (v < bv) { bv = v; best = m; }
+	}
+	return best;
+}
+float edg(vec2 a, float r) {
+	vec3 n = pc(a + vec2(-r, -r)); vec3 o = pc(a + vec2(r, r)); vec3 u = pc(a + vec2(r, -r)); vec3 w = pc(a + vec2(-r, r));
+	vec3 x = pc(a + vec2(r, 0.0)) - pc(a - vec2(r, 0.0)); vec3 y = pc(a + vec2(0.0, r)) - pc(a - vec2(0.0, r));
+	return length(x * 2.0 + u + o - n - w) + length(y * 2.0 + w + o - n - u);
+}
+vec3 ring(vec2 a, float r) { vec3 s = vec3(0.0); for (int i = 0; i < 12; i++) { float g = float(i) * 2.399963; s += pc(a + vec2(cos(g), sin(g)) * r * sqrt((float(i) + 0.5) / 12.0)); } return s / 12.0; }
+float ln(float a, float w) { return 1.0 - smoothstep(w, w + 1.1, abs(a)); }
+float by4(vec2 a) { vec2 i = mod(floor(a), 4.0); float x = i.x; float y = i.y; float r = 0.0; vec2 h = mod(vec2(x, y), 2.0); r += mod(h.x + h.y, 2.0) * 2.0 + h.y; r *= 4.0; h = floor(vec2(x, y) / 2.0); r += mod(h.x + h.y, 2.0) * 2.0 + h.y; return (r + 0.5) / 16.0; }
+`;
+const nf9 = v => { const s = (+v).toFixed(4).replace(/0+$/, ''); return s.endsWith('.') ? s + '0' : s; }, vf9 = h2 => 'vec3(' + rgb01(h2).map(nf9).join(', ') + ')';
+function rampCode(list, step, name) {                // a color for each brightness
+  const n = list.length, a = ['{ float q9 = clamp(lm(c), 0.0, 0.9999); vec3 r9 = ' + vf9(list[0]) + ';']; for (let i = 1; i < n; i++) a.push(step ? 'if (q9 * ' + nf9(n) + ' >= ' + nf9(i) + ') r9 = ' + vf9(list[i]) + ';' : 'r9 = mix(r9, ' + vf9(list[i]) + ', clamp(q9 * ' + nf9(n - 1) + ' - ' + nf9(i - 1) + ', 0.0, 1.0));'); return a.concat(name || 'c = r9;', '}').join(' ');
+}
+const GLYPH9 = ['.....' + '.....' + '.....' + '..#..' + '.....', '.....' + '..#..' + '.....' + '..#..' + '.....', '.....' + '..#..' + '.###.' + '..#..' + '.....', '.#.#.' + '..#..' + '#####' + '..#..' + '.#.#.', '.###.' + '#...#' + '#.#.#' + '#...#' + '.###.', '##.##' + '#.#.#' + '.###.' + '#.#.#' + '##.##', '#####' + '##.##' + '#.#.#' + '##.##' + '#####'].map(s => [...s].reduce((a, ch, i) => a + (ch === '#' ? 2 ** i : 0), 0));
+function styleBody(s) {                              // the steps of one look, in order; p is the spot in a picture 1920 wide, q the same spot fixed to the level
+  const L = [], put = (...a) => L.push(...a), N = nf9, V = vf9; put('vec2 p = uv * area; float tk = floor(t * ' + N(s.fps || 6) + ');');
+  if (s.bulge) put('{ vec2 m = uv * 2.0 - 1.0; m *= 1.0 + dot(m.yx, m.yx) * ' + N(s.bulge) + '; p = (m * 0.5 + 0.5) * area; }');                  // a curved screen
+  if (s.jump) put('p += (vec2(h21(vec2(tk, 1.0)), h21(vec2(tk, 2.0))) - 0.5) * ' + N(s.jump) + ';');                                              // the film shakes in the gate
+  if (s.tape) put('{ float y = fract(uv.y - t * 0.07); float z = smoothstep(0.93, 0.97, y) * (1.0 - smoothstep(0.985, 1.0, y)); p.x += (h21(vec2(floor(p.y / 3.0), tk)) - 0.5) * (2.0 + z * 60.0) * ' + N(s.tape) + '; }');
+  put('vec2 q = p + shift; vec2 w = vec2(0.0);');
+  if (s.wob) put('w = (vec2(vn(q / 60.0 + ' + (s.fps ? 'tk * 7.13' : '3.0') + '), vn(q / 60.0 + 31.7 + ' + (s.fps ? 'tk * 5.31' : '0.0') + ')) - 0.5) * ' + N(s.wob * 2) + ' + (vec2(vn(q / 11.0 + ' + (s.fps ? 'tk * 3.7' : '9.0') + '), vn(q / 11.0 + 17.3)) - 0.5) * ' + N(s.wob * 0.5) + ';');   // an unsteady hand
+  put('vec3 c = vec3(0.0); float keep = 1.0;');
+  const cell = s.cell, K = cell && cell[0], Z = cell && N(cell[1]);
+  if (K === 'px' || K === 'soft') put('vec2 cc = (floor(q / ' + Z + ') + 0.5) * ' + Z + ' - shift; c = ' + (K === 'soft' ? '(pc(cc) + pc(cc + vec2(' + Z + ', 0.0)) + pc(cc + vec2(0.0, ' + Z + ')) + pc(cc - vec2(' + Z + ', ' + Z + '))) * 0.25' : 'pc(cc)') + ';');
+  else if (K === 'sheet') put('vec2 cz = vec2(' + Z + ', ' + N(cell[2]) + '); vec2 cc = (floor(q / cz) + 0.5) * cz - shift; c = pc(cc);');
+  else if (K === 'brick' || K === 'blob' || K === 'block') put('vec2 ci = floor(q / ' + Z + '); vec2 f = fract(q / ' + Z + ') - 0.5; vec2 cc = (ci + 0.5) * ' + Z + ' - shift; c = (pc(cc) * 2.0 + pc(cc + vec2(' + N(cell[1] * 0.25) + ')) + pc(cc - vec2(' + N(cell[1] * 0.25) + '))) * 0.25;');
+  else if (K === 'tri') put('vec2 ci = floor(q / ' + Z + '); vec2 f = fract(q / ' + Z + '); float di = mod(ci.x + ci.y, 2.0) < 0.5 ? step(f.x, f.y) : step(1.0 - f.x, f.y); vec2 tc = mod(ci.x + ci.y, 2.0) < 0.5 ? mix(vec2(0.67, 0.33), vec2(0.33, 0.67), di) : mix(vec2(0.33, 0.33), vec2(0.67, 0.67), di); vec2 cc = (ci + tc) * ' + Z + ' - shift; c = pc(cc) * (0.9 + 0.22 * h21(ci * 1.7 + di * 9.1)) * (di > 0.5 ? 0.94 : 1.06);');
+  else if (K === 'glass') put('vec2 gi = floor(q / ' + Z + '); float d1 = 99.0; float d2 = 99.0; vec2 cc = p; float gh = 0.0; for (int j = -1; j < 2; j++) { for (int i = -1; i < 2; i++) { vec2 g = gi + vec2(float(i), float(j)); vec2 o = (g + 0.15 + 0.7 * h22(g)) * ' + Z + '; float d = length(q - o) / ' + Z + '; if (d < d1) { d2 = d1; d1 = d; cc = o - shift; gh = h21(g + 3.3); } else if (d < d2) { d2 = d; } } } c = mix(pc(cc), pc(p), 0.3) * (0.82 + 0.4 * gh) + (vn(q / 7.0) - 0.5) * 0.08;');
+  else if (K === 'ascii') put('vec2 cz = vec2(' + Z + ', ' + N(cell[1] * 1.5) + '); vec2 ci = floor(q / cz); vec2 cc = (ci + 0.5) * cz - shift; c = (pc(cc) * 2.0 + pc(cc + cz * 0.25) + pc(cc - cz * 0.25)) * 0.25;');
+  else if (K === 'pts') put('vec2 gi = floor(q / ' + Z + '); vec3 glo = vec3(0.0); for (int j = -1; j < 2; j++) { for (int i = -1; i < 2; i++) { vec2 g = gi + vec2(float(i), float(j)); vec2 o = (g + 0.1 + 0.8 * h22(g)) * ' + Z + '; vec3 e = pc(o - shift); float b = lm(e);' + (s.twinkle ? ' o += vec2(sin(t * 1.3 + h21(g) * 40.0), cos(t * 1.1 + h21(g + 2.0) * 40.0)) * 1.3; b *= 0.72 + 0.4 * sin(t * (1.0 + h21(g) * 2.0) + h21(g + 7.0) * 30.0);' : '') + ' float d = length(q - o); float r = ' + N(cell[1] * 0.12) + ' + b * ' + N(cell[1] * 0.3) + '; glo += e * b * (1.0 - smoothstep(r * 0.5, r + 1.2, d)) * 1.9; } } c = glo; vec3 und = pc(p);');
+  else if (s.knife) put('{ float an = vn(q / 140.0) * 6.0 + 0.6; vec2 kz = vec2(' + N(s.knife[0]) + ', ' + N(s.knife[1]) + '); vec2 kq = tu(q, an); vec2 ki = floor(kq / kz + vec2(h21(vec2(floor(kq.y / kz.y), 3.0)), 0.0)); vec2 ko = (ki + 0.5 - vec2(h21(vec2(floor(kq.y / kz.y), 3.0)), 0.0)) * kz; vec2 kc = tu(ko, -an) - shift; c = mix(daub(p + w, 7.0), pc(mix(p, kc, 0.65)), 0.55) * (0.93 + 0.14 * h21(ki)); }');
+  else if (s.paint) put('c = daub(p + w' + (s.off ? ' + vec2(' + N(s.off) + ', ' + N(s.off * 0.6) + ')' : '') + ', ' + N(s.paint) + ');');
+  else if (s.soft) put('c = ring(p + w, ' + N(s.soft) + ');'); else put('c = pc(p + w);');
+  if (s.breathe) put('c = mix(c, ring(p, 3.0 + ' + N(s.breathe) + ' * (1.0 + sin(t * 0.8))), 0.5);');
+  if (s.ghost) put('{ vec3 g9 = pc(vec2(area.x - p.x, p.y * 0.8 + area.y * 0.08)); c = 1.0 - (1.0 - c) * (1.0 - g9 * ' + N(s.ghost) + ' * (1.0 - lm(c))); }');
+  if (s.tilt) put('{ float b9 = smoothstep(0.14, 0.52, abs(uv.y - 0.6)); if (b9 > 0.02) { vec3 a9 = ring(p, ' + N(s.tilt) + ' * b9); a9 = (a9 + ring(p, ' + N(s.tilt * 0.45) + ' * b9)) * 0.5; c = mix(c, a9, smoothstep(0.02, 0.25, b9)); } }');
+  if (s.slip) put('c.r = mix(c.r, pc(p + w - vec2(' + N(s.slip) + ', 0.0)).r, 0.85); c.b = mix(c.b, pc(p + w + vec2(' + N(s.slip) + ', 0.0)).b, 0.85);');
+  if (s.glassy) put('{ vec2 n9 = vec2(lm(pc(p + vec2(4.0, 0.0))) - lm(pc(p - vec2(4.0, 0.0))), lm(pc(p + vec2(0.0, 4.0))) - lm(pc(p - vec2(0.0, 4.0)))); c = vec3(pc(p + n9 * 46.0).r, pc(p + n9 * 52.0).g, pc(p + n9 * 58.0).b); c += pow(clamp(dot(normalize(n9 + 0.0001), vec2(-0.6, -0.8)) * length(n9) * 2.2, 0.0, 1.0), 2.0); }');
+  put('vec3 was = ' + (K === 'pts' ? 'und' : s.slip || s.ghost ? 'pc(p + w)' : 'c') + ';');
+  if (s.lift) put('c = lf(c, ' + N(s.lift) + ');');   // a dark level on light paper
+  if (s.down) put('{ float l9 = lm(c); float k9 = ' + N(s.down) + '; float n9 = l9 * (1.0 - k9 * smoothstep(0.35, 0.95, l9) * (1.0 - smoothstep(0.1, 0.5, edg(p, 7.0) * 0.5 + fuz(c) * 0.25))); c *= n9 / max(l9, 0.02); }');
+  /* colors */
+  if (s.warm) put('c = vec3(clamp(lm(c) * 0.75 + (c.r - c.b) * ' + N(s.warm) + ' + 0.06, 0.0, 1.0));');
+  if (s.sat != null) put('c = max(mix(vec3(lm(c)), c, ' + N(s.sat) + '), 0.0);'); if (s.con != null) put('c = (c - 0.5) * ' + N(s.con) + ' + 0.5;'); if (s.bri != null) put('c *= ' + N(s.bri) + ';'); put('c = clamp(c, 0.0, 1.0);');
+  if (s.tint) put('c = mix(c, ' + V(s.tint[0]) + ' * (0.25 + 0.85 * lm(c)), ' + N(s.tint[1]) + ');');
+  put('float lu = lm(c); float dk = 1.0 - lu;');
+  if (s.map) put(rampCode(s.map, s.step, s.mk ? 'c = mix(c, r9, ' + N(s.mk) + ');' : ''));
+  if (s.mono) put('c = ' + V(s.mono[1]) + '; c = mix(c, ' + V(s.mono[2]) + ', smoothstep(0.1, 0.32, was.g - was.r)); keep = lu;');
+  if (s.sunset) put('{ vec3 a9 = ' + V(s.sunset[0]) + '; float y9 = uv.y * 1.25; a9 = mix(a9, ' + V(s.sunset[1]) + ', smoothstep(0.0, 0.35, y9)); a9 = mix(a9, ' + V(s.sunset[2]) + ', smoothstep(0.3, 0.62, y9)); a9 = mix(a9, ' + V(s.sunset[3]) + ', smoothstep(0.55, 0.85, y9)); float d9 = length((uv - vec2(0.5, 0.56)) * vec2(area.x / area.y, 1.0)); a9 = mix(a9, ' + V(s.sunset[4]) + ', 1.0 - smoothstep(0.24, 0.252, d9)); a9 += vec3(0.06, 0.02, 0.0) * smoothstep(0.4, 0.8, vn(vec2(uv.x * 4.0 + t * 0.03, uv.y * 40.0)));'
+    + ' float b9 = 9.0; for (int i = 0; i < 8; i++) { vec2 o = i < 5 ? vec2(0.03 + float(i) * 0.235, 0.03) : vec2(i == 5 ? 0.02 : i == 6 ? 0.98 : uv.x, i == 7 ? 0.05 : 0.3); vec3 e = was - pc(o * area); b9 = min(b9, dot(abs(e), vec3(0.34, 0.5, 0.16))); } float v9 = smoothstep(0.05, 0.11, b9) * (1.0 - smoothstep(0.8, 0.95, lm(was)) * step(uv.y, 0.45)); c = mix(a9, vec3(0.035, 0.012, 0.05) + was * 0.1, v9); }');
+  if (s.pal) { put('{ vec3 b9 = c; float z9 = 99.0; float e9 = 0.0; vec3 k9 = vec3(0.0);'); for (const h2 of s.pal) put('k9 = ' + V(h2) + '; e9 = dot((c - k9) * (c - k9), vec3(0.32, 0.5, 0.18)) + 0.6 * pow(lm(c) - lm(k9), 2.0); if (e9 < z9) { z9 = e9; b9 = k9; }'); put('c = mix(c, b9, ' + N(s.pk == null ? 1 : s.pk) + '); }'); }
+  if (s.post) put('{ float l9 = max(lm(c), 0.004); c = mix(c, clamp(c * (max(floor(l9 * ' + N(s.post) + ' + 0.5), 0.4) / ' + N(s.post) + ') / l9, 0.0, 1.0), 0.85); }'); if (s.lev) put('{ float b9 = by4(q / ' + Z + ') - 0.5; c = floor(clamp(c + b9 * ' + N(s.lev[1] / s.lev[0]) + ', 0.0, 1.0) * ' + N(s.lev[0]) + ' + 0.5) / ' + N(s.lev[0]) + '; }');
+  if (s.xray) put('{ float dn = 1.0 - lm(was); vec3 og = vec3(0.98, 0.56, 0.14); vec3 gr = vec3(0.24, 0.72, 0.3); vec3 bl = vec3(0.1, 0.34, 0.9); vec3 m9 = mix(og, gr, smoothstep(-0.08, 0.06, was.g - was.r)); m9 = mix(m9, bl, smoothstep(0.02, 0.16, was.b - max(was.r, was.g) + 0.04)); float e9 = clamp(dn * 0.8 + edg(p, 2.5) * 0.25, 0.0, 1.0); c = mix(vec3(0.95, 0.98, 1.0), m9, smoothstep(0.1, 0.6, e9)); c = mix(c, vec3(0.03, 0.06, 0.15), smoothstep(0.72, 1.0, e9)); }');
+  if (s.beam) put('{ float s9 = smoothstep(0.08, 0.4, fuz(was)); float l9 = 0.75 + 0.25 * sin(p.y * 0.9); c = mix(c, c * 0.35 + was * 1.25 * l9, s9 * ' + N(s.beam[0]) + ' * 1.5); }');
+  /* paper and ground the drawing sits on */
+  if (s.base) put('{ vec3 b9 = ' + V(s.base[0]) + '; c = ' + (lumOf9(s.base[0]) > 0.5 ? 'mix(b9, c * b9, ' + N(s.base[1]) + ')' : 'b9 + c * ' + N(s.base[1])) + '; }' + (K === 'pts' ? ' c += glo * 0.0;' : ''));
+  if (K === 'pts') put('{ vec3 g9 = glo' + (s.down ? ' * (1.0 - ' + N(s.down) + ' * smoothstep(0.35, 0.95, lm(und)) * (1.0 - smoothstep(0.1, 0.5, edg(p, 7.0) * 0.5 + fuz(und) * 0.25)))' : '') + ';' + (s.pcol ? ' g9 = mix(g9, lm(glo) * mix(' + V(s.pcol[0]) + ', ' + V(s.pcol[1]) + ', clamp(lm(glo), 0.0, 1.0)), ' + N(1 - s.pcol[2]) + ');' : s.map ? ' { vec3 c8 = c; c = vec3(lm(glo) * 0.9); ' + rampCode(s.map, 0, 'g9 = r9 * smoothstep(0.02, 0.4, lm(glo));') + ' c = c8; }' : '') + ' c = ' + (s.base ? V(s.base[0]) + ' + und * ' + N(s.base[1]) : 'vec3(0.0)') + ' + g9; }');
+  if (s.gray3) put('c = mix(c, min(c, ' + V(s.gray3[0]) + '), step(0.5, dk) * ' + N(s.gray3[1]) + '); c *= 1.0 - 0.12 * step(0.78, dk);');
+  if (s.wash) put('c = mix(c, vec3(1.0), ' + N(s.wash) + ' * 0.45 * smoothstep(0.35, 0.95, vn(q / 130.0) * 0.6 + lu * 0.6));');
+  if (s.pool) put('{ float e9 = abs(lm(daub(p + w, 4.0)) - lm(ring(p + w, 12.0))); c *= 1.0 - clamp(e9 * 2.2, 0.0, 0.4) * ' + N(s.pool) + '; c *= 0.9 + 0.2 * fb(q / 46.0); c = mix(c, c * (0.86 + 0.28 * fb(q / 9.0)), ' + N(s.pool) + '); }');
+  if (s.mist) put('c = mix(c, ' + V(s.mist[0]) + ', ' + N(s.mist[1]) + ' * smoothstep(0.46, 0.78, fb(q / vec2(420.0, 130.0) + vec2(t * 0.02, 0.0))) * smoothstep(0.25, 0.7, lu));');
+  if (s.fade) put('c = mix(c, c * ' + V(s.fade[0]) + ' * 1.5, ' + N(s.fade[1]) + ' * (1.0 - smoothstep(0.0, 0.3, uv.y)));');
+  if (s.stripe) put('{ float a9 = step(0.5, fract((p.x + p.y * 0.6) / 110.0)); c = mix(c, ' + V(s.stripe[0]) + ', a9 * ' + N(s.stripe[1]) + ' * smoothstep(0.25, 0.8, lu + 0.2)); }');
+  if (s.fan) put('{ vec2 m = p - vec2(area.x * 0.5, area.y * 1.05); float a9 = step(0.5, fract(atan(m.x, -m.y) * 5.1 + t * 0.03)); c = mix(c, ' + V(s.fan[0]) + ', a9 * ' + N(s.fan[1]) + '); }');
+  if (s.ray) put('{ vec2 m = tu(p - area * vec2(0.5, 0.5), -0.42); float a9 = step(abs(m.y - 250.0), 46.0) + step(abs(m.y + 330.0), 18.0); c = mix(c, c * ' + V(s.ray[0]) + ' + ' + V(s.ray[0]) + ' * 0.25, clamp(a9, 0.0, 1.0) * ' + N(Math.min(1, s.ray[1] * 3)) + '); }');
+  if (s.tiles) put('{ vec2 i9 = floor(p / ' + N(s.tiles[0]) + '); vec2 f9 = fract(p / ' + N(s.tiles[0]) + '); float h9 = h21(i9 + 4.0); vec2 o9 = vec2(step(0.5, fract(h9 * 7.0)), step(0.5, fract(h9 * 13.0))); float a9 = h9 < 0.4 ? step(length(f9 - o9), 1.0) : h9 < 0.7 ? step(length(f9 - 0.5), 0.5) : step(f9.x, o9.x * 0.5 + 0.25); c = mix(c, ' + V(s.tiles[1]) + ', a9 * ' + N(s.tiles[2]) + '); }');
+  if (s.memph) put('{ vec2 i9 = floor(q / 90.0); vec2 f9 = (fract(q / 90.0) - 0.5) * 90.0; float h9 = h21(i9); f9 = tu(f9 - (h22(i9) - 0.5) * 40.0, h9 * 6.0); float a9 = h9 < 0.3 ? ln(length(f9) - 7.0, 1.3) : h9 < 0.6 ? ln(f9.y - 4.0 * sin(f9.x * 0.5), 1.4) * step(abs(f9.x), 13.0) : h9 < 0.8 ? step(length(f9), 3.0) : 0.0; c = mix(c, vec3(0.145, 0.13, 0.29), a9 * ' + N(s.memph) + ' * 0.55 * smoothstep(0.35, 0.6, lu)); }');
+  if (s.rings) put('{ float d9 = length(p - area * vec2(0.5, 0.55)); c += ' + V(s.rings[0]) + ' * ' + N(s.rings[1]) + ' * (step(d9, 300.0) + step(d9, 520.0) + step(d9, 780.0)) * 0.5; c += ' + V(s.rings[0]) + ' * ' + N(s.rings[1] * 1.6) + ' * ln(fract(d9 / 130.0) * 130.0 - 65.0, 0.6); }');
+  /* relief, cut paper, shadows */
+  if (s.relief) put('{ float r9 = ' + N(s.relief[1]) + '; vec2 n9 = vec2(lm(pc(p + w + vec2(r9, 0.0))) - lm(pc(p + w - vec2(r9, 0.0))), lm(pc(p + w + vec2(0.0, r9))) - lm(pc(p + w - vec2(0.0, r9))));' + (s.knife ? ' float an = vn(q / 140.0) * 6.0 + 0.6; vec2 kq = tu(q, an); n9 += vec2(vn(kq / vec2(26.0, 2.2)) - vn((kq + vec2(0.0, 1.6)) / vec2(26.0, 2.2)), vn(kq / vec2(30.0, 2.4) + 9.0) - vn((kq + vec2(0.0, 1.6)) / vec2(30.0, 2.4) + 9.0)) * 0.34;' : '') + ' c *= 1.0 + clamp(dot(n9, vec2(0.7, 0.9)) * ' + N(s.relief[0]) + ', -0.45, 0.6); }');
+  if (s.drop) put('{ vec2 d9 = vec2(' + N(s.drop[1] * 0.7) + ', ' + N(s.drop[1]) + '); float a9 = smoothstep(0.35, 1.1, edg(p + w - d9, 3.0)) * 0.6 + smoothstep(0.35, 1.1, edg(p + w - d9 * 0.5, 3.0)) * 0.5; c = mix(c, c * ' + (s.drop[2] ? V(s.drop[2]) : 'vec3(0.25, 0.22, 0.3)') + ', clamp(a9, 0.0, 1.0) * ' + N(s.drop[0]) + '); }');
+  if (s.cut) put('{ float e9 = max(edg(p + w, ' + N(s.cut[1]) + '), edg(p + w, ' + N(s.cut[1] * 0.5) + ')); c = mix(c, ' + V(s.cut[0]) + ', smoothstep(0.7, 1.15, e9)); }');
+  /* shading by lines and dots */
+  const nz = (v, t2) => (s.fps ? v + ' + tk * ' + t2 : v);
+  if (s.dots) put('{ vec2 m = tu(p, ' + N(s.dots[1]) + ') / ' + N(s.dots[0]) + '; vec2 f9 = fract(m) - 0.5; float d9 = ' + (s.dots[4] ? 'smoothstep(0.38, 0.62, dk) * 0.62' : 'dk') + '; float a9 = 1.0 - smoothstep(-0.09, 0.09, length(f9) - sqrt(clamp(d9, 0.0, 1.0)) * 0.62); ' + (s.dots[4] ? 'c = mix(' + V(s.base ? s.base[0] : '#ffffff') + ', ' + V(s.dots[2]) + ', max(a9 * step(0.3, dk), step(0.86, dk)))' : 'c = mix(c, ' + V(s.dots[2]) + ', a9 * ' + N(s.dots[3]) + ' * smoothstep(0.3, 0.62, dk))') + '; }');
+  if (s.bend) put('{ vec2 m = tu(p, 0.785) / ' + N(s.bend[0]) + '; vec2 f9 = fract(m) - 0.5; float a9 = 1.0 - smoothstep(0.26, 0.34, length(f9)); float z9 = smoothstep(0.35, 0.55, lm(was)) * (1.0 - smoothstep(0.86, 0.95, lm(c))); c = mix(c, ' + V(s.bend[1]) + ', (1.0 - a9) * z9 * ' + N(s.bend[2]) + ' * step(0.5, vn(q / 260.0) + 0.14)); }');
+  if (s.duo) put('{ vec3 a9 = lf(pc(p + vec2(' + N(s.off || 0) + ', 1.5)), ' + N(s.lift || 0) + '); vec3 b9 = lf(pc(p - vec2(1.0, ' + N(s.off || 0) + ')), ' + N(s.lift || 0) + '); vec3 k9 = lf(pc(p), ' + N(s.lift || 0) + '); float s9 = ' + N(s.duo[1]) + '; float m9 = clamp(1.05 - a9.g * 1.15, 0.0, 1.0); float u9 = clamp(1.1 - b9.r * 1.2, 0.0, 1.0); float y9 = clamp(1.05 - k9.b * 1.2, 0.0, 1.0);'
+    + ' float f1 = 1.0 - smoothstep(-0.1, 0.1, length(fract(tu(p, 0.26) / s9) - 0.5) - sqrt(m9) * 0.68); float f2 = 1.0 - smoothstep(-0.1, 0.1, length(fract(tu(p, 1.31) / s9) - 0.5) - sqrt(u9) * 0.68); float f3 = 1.0 - smoothstep(-0.1, 0.1, length(fract(tu(p, 0.0) / s9) - 0.5) - sqrt(y9) * 0.68);'
+    + ' vec3 g9 = vec3(0.93 + 0.1 * vn(p / 2.0)); c = vec3(0.985, 0.96, 0.9) * mix(vec3(1.0), ' + V(s.duo[0][2]) + ', f3 * 0.95) * mix(vec3(1.0), ' + V(s.duo[0][0]) + ', f1 * 0.92) * mix(vec3(1.0), ' + V(s.duo[0][1]) + ', f2 * 0.95) * g9; }');
+  if (s.hatch) { const hh2 = s.hatch; put('{ float d9 = dk + ' + N(hh2[4]) + '; vec2 m = tu(p + w, ' + N(hh2[1]) + '); float j9 = (vn(m / vec2(70.0, 9.0) + ' + nz('2.0', '1.7') + ') - 0.5) * 3.0; float a9 = ln(fract((m.y + j9) / ' + N(hh2[0]) + ') * ' + N(hh2[0]) + ' - ' + N(hh2[0] / 2) + ', 0.55) * smoothstep(0.46, 0.56, d9 + (vn(m / 40.0) - 0.5) * 0.14); vec2 n = tu(p + w, ' + N(hh2[1] + 1.25) + '); a9 = max(a9, ln(fract((n.y + j9) / ' + N(hh2[0]) + ') * ' + N(hh2[0]) + ' - ' + N(hh2[0] / 2) + ', 0.55) * smoothstep(0.68, 0.78, d9)); c = mix(c, ' + V(hh2[2]) + ', a9 * ' + N(hh2[3]) + '); }'); }
+  if (s.engr) put('{ vec2 m = tu(p + w, ' + N(s.engr[1]) + '); m.y += (fb(q / 90.0) - 0.5) * ' + N(s.engr[0] * s.engr[4] * 2) + ' + (lm(ring(p, 14.0)) - 0.5) * ' + N(s.engr[0] * s.engr[4]) + '; float a9 = abs(fract(m.y / ' + N(s.engr[0]) + ') - 0.5) * 2.0; float d9 = clamp(dk * 1.12 - 0.06, 0.0, 1.0); float v9 = smoothstep(-0.14, 0.14, d9 - a9); ' + (s.cross ? 'vec2 n = tu(p, ' + N(s.engr[1] + 1.1) + '); float b9 = abs(fract(n.y / ' + N(s.engr[0]) + ') - 0.5) * 2.0; v9 = max(v9 * 0.95, smoothstep(-0.14, 0.14, (d9 - 0.5) * 1.5 - b9)); ' : '') + 'c = mix(' + V(s.engr[3]) + ', ' + V(s.engr[2]) + ', v9); }');
+  if (s.cont) put('{ float h9 = lm(ring(p + w, 9.0)) * 1.4 + fb(q / 260.0) * 1.1; float g9 = h9 * ' + N(s.cont[0]) + '; float a9 = abs(fract(g9) - 0.5); float f9 = max(fwidth(g9), 0.0001); c = mix(c, ' + V(s.cont[1]) + ', (1.0 - smoothstep(0.55, 1.5, (0.5 - a9) / f9)) * ' + N(s.cont[2]) + ' * (1.0 - smoothstep(0.35, 0.8, f9))); }');
+  if (s.flow) put('{ vec2 m = q / ' + N(s.flow[0]) + '; float h9 = (fb(m + vec2(t * 0.01, 0.0)) * 1.6 + m.y * 0.9) * ' + N(s.flow[1]) + '; float a9 = abs(fract(h9) - 0.5); float f9 = max(fwidth(h9), 0.0001); float w9 = 0.1 + dk * 0.9; float r9 = smoothstep(0.2, 0.9, fract(vn(m * 3.0 + floor(h9)) * 3.0 + m.x * 1.5 - t * 0.5)); c = mix(c, mix(c * 0.5, ' + V(s.flow[2]) + ', 0.5), (1.0 - smoothstep(w9, w9 + 1.0, (0.5 - a9) / f9)) * ' + N(s.flow[3]) + ' * (0.5 + 0.5 * r9)); }');
+  if (s.wax) put('{ vec2 m = tu(p + w, ' + N(s.wax[1]) + ' + floor(vn(q / 170.0) * 3.0) * 0.5) / ' + N(s.wax[0]) + '; float g9 = vn(p / 1.7 + ' + nz('0.0', '13.1') + ') * 0.55 + vn(m / vec2(26.0, 2.6) + ' + nz('0.0', '3.3') + ') * 0.6; float v9 = smoothstep(0.34, 0.56, g9 + dk * 0.42); c = mix(' + V(s.wax[2]) + ', c * (0.84 + 0.3 * vn(m / vec2(40.0, 3.0))), mix(1.0, v9, ' + N(s.wax[3]) + ')); }');
+  if (s.strokes) put('{ vec2 m = tu(p + w, ' + N(s.strokes[1]) + '); float a9 = vn(m / vec2(34.0, ' + N(s.strokes[0] * 0.5) + ') + ' + nz('0.0', '2.9') + '); vec2 n = tu(p, ' + N(s.strokes[1] + 0.9) + '); float b9 = vn(n / vec2(30.0, ' + N(s.strokes[0] * 0.5) + ')); float v9 = smoothstep(0.28, 0.62, a9 * 0.6 + b9 * 0.25 * step(0.45, dk) + dk * 0.5 + vn(p / 1.5) * 0.16); c = mix(' + V(s.strokes[2]) + ', c, mix(1.0, v9, ' + N(s.strokes[3]) + ')); }');
+  if (s.lace) put('{ vec2 f9 = fract(q / ' + N(s.lace[0]) + ') - 0.5; f9 *= ' + N(s.lace[0]) + '; float a9 = atan(f9.y, f9.x); float r9 = ' + N(s.lace[0] * 0.24) + ' * (0.7 + 0.4 * cos(a9 * 4.0)); float v9 = (1.0 - smoothstep(r9 - 1.0, r9 + 0.6, length(f9))) * smoothstep(0.55, 0.72, dk); c = mix(c, ' + (s.lace[2] ? V(s.lace[2]) : 'c * 2.4 + 0.1') + ', v9 * ' + N(s.lace[1]) + '); }');
+  if (s.bay) put('{ float b9 = by4(q / ' + N(s.bay[0]) + '); c = mix(' + V(s.bay[1]) + ', ' + V(s.bay[2]) + ', step(b9, lm(pc((floor(q / ' + N(s.bay[0]) + ') + 0.5) * ' + N(s.bay[0]) + ' - shift)) * 1.1 - 0.02)); }');
+  if (s.gold) put('{ float m9 = smoothstep(0.12, 0.3, min(was.r, was.g) - was.b) * smoothstep(0.35, 0.6, lm(was)); float l9 = 0.5 + 0.5 * sin(p.x * 0.012 - p.y * 0.02 + vn(q / 14.0) * 2.4 + t * 0.8); vec3 g9 = mix(vec3(0.55, 0.36, 0.1), vec3(1.0, 0.86, 0.46), l9); g9 *= 1.0 - 0.18 * step(0.97, max(fract(q.x / 46.0), fract(q.y / 46.0))); c = mix(c, g9, m9 * ' + N(s.gold[0]) + ' * 1.3); }');
+  /* drawn lines */
+  const spotCode = () => { const z = s.spot, c9 = rgb01(z[0]), yellow = z[2] || (c9[0] > 0.7 && c9[1] > 0.6); return '{ float m9 = ' + (yellow ? 'min(was.r, was.g) - was.b - max(was.g - was.r, 0.0) * 2.0' : 'was.r - max(was.g, was.b) - max(was.b - was.g, 0.0) * 0.6') + '; float v9 = smoothstep(' + N(z[1]) + ', ' + N(z[1] + 0.07) + ', m9); c = mix(c, ' + V(z[0]) + ' * (0.55 + 0.6 * sqrt(lm(was))), v9); }'; };
+  if (s.spot) put(spotCode());
+  if (s.rag) put('{ vec2 m = min(p, area - p); float a9 = min(m.x, m.y) + (fb(p / 38.0) - 0.5) * ' + N(s.rag[1] * 1.6) + ' + (vn(p / 7.0) - 0.5) * 7.0; c = mix(' + V(s.rag[0]) + ', c, smoothstep(' + N(s.rag[1] * 0.35) + ', ' + N(s.rag[1] * 0.35 + 9) + ', a9)); }');
+  if (s.ink) put('{ float e9 = edg(p + w, ' + N(s.ink[1]) + '); float v9 = smoothstep(' + N(s.ink[2]) + ', ' + N(s.ink[2] + 0.38) + ', e9);' + (s.fps || s.wob ? ' v9 *= 0.72 + 0.4 * vn(q / 5.0 + ' + nz('0.0', '1.3') + ');' : '') + (s.pen ? ' v9 *= smoothstep(0.15, 0.55, vn(p / 1.6) * ' + N(s.pen) + ' + 0.35);' : '') + ' c = mix(c, ' + V(s.ink[0]) + ', clamp(v9, 0.0, 1.0) * ' + N(s.ink[3]) + '); }');
+  if (s.own) { put('{ float e9 = edg(p + w, ' + N(s.own[0]) + '); float v9 = smoothstep(' + N(s.own[1]) + ', ' + N(s.own[1] + 0.36) + ', e9); vec3 o9 = daub(p, 4.0); o9 = clamp(mix(vec3(lm(o9)), o9, 1.8), 0.0, 1.0); vec3 k9 = ' + V(s.own[2][0]) + '; float z9 = 0.2;'); for (const h2 of s.own[2].slice(1)) { const a = rgb01(h2), m = Math.max(...a), mi = Math.min(...a), u = a.map(v => (v - mi) / Math.max(0.01, m - mi)); put('{ float d9 = dot(o9 - lm(o9), vec3(' + u.map(v => N(v - 0.5)).join(', ') + ')); if (d9 > z9) { z9 = d9; k9 = ' + V(h2) + '; } }'); } put('c = mix(c, k9, clamp(v9 * (0.75 + 0.35 * vn(q / 4.0)), 0.0, 1.0)); }'); }
+  if (s.chalk) put('{ float e9 = edg(p + w, ' + N(s.chalk[0]) + '); float v9 = smoothstep(' + N(s.chalk[1]) + ', ' + N(s.chalk[1] + 0.5) + ', e9) * smoothstep(0.18, 0.62, vn(p / 1.5) * 0.7 + vn(p / 4.0) * 0.4); vec3 o9 = pc(p); o9 = mix(vec3(0.95, 0.94, 0.9), clamp(o9 * 0.6 + 0.5, 0.0, 1.0), smoothstep(0.15, 0.4, fuz(o9)) * 0.75); c = mix(c, o9, v9); vec2 m = tu(p, 0.7); c += vec3(0.09) * smoothstep(0.55, 0.8, lu) * smoothstep(0.4, 0.8, vn(m / vec2(40.0, 2.5))); }');
+  if (s.neon) put('{ float e9 = smoothstep(0.35, 0.95, edg(p + w, ' + N(s.neon[1]) + ')); float f9 = clamp(edg(p + w, ' + N(s.neon[1] * 4) + ') * 0.4, 0.0, 1.0); ' + (s.neon[2] ? 'vec3 k9 = ' + V(s.neon[2]) + ';' : 'vec3 k9 = ring(p, 6.0); k9 = clamp(mix(vec3(lm(k9)), k9, 4.0), 0.0, 1.0); k9 = k9 / max(0.25, max(k9.r, max(k9.g, k9.b))); k9 = mix(vec3(0.24, 0.85, 1.0), k9, smoothstep(0.2, 0.5, fuz(k9)));') + ' c = c * (1.0 - e9 * 0.6) + k9 * f9 * ' + N(s.neon[3] * 1.6) + ' + k9 * e9 * ' + N(s.neon[0] * 0.75) + ' + vec3(1.0) * pow(e9, 4.0) * 0.35; }');
+  if (s.rim) put('{ float e9 = lm(pc(p + vec2(0.0, -' + N(s.rim[1]) + '))) - lm(was); c += ' + V(s.rim[0]) + ' * smoothstep(0.1, 0.4, e9) * 0.6; }');
+  /* the shape of each cell */
+  if (K === 'brick') put('{ float d9 = length(f); float s9 = 1.0 - smoothstep(0.3, 0.335, d9); float sh = (1.0 - smoothstep(0.3, 0.42, length(f - vec2(0.05, 0.07)))) * (1.0 - s9); c *= 1.0 - sh * 0.35; float li = dot(f, vec2(-0.6, -0.8)); c *= 1.0 + s9 * (0.06 + li * 0.5 * smoothstep(0.16, 0.32, d9)); c += s9 * 0.16 * smoothstep(0.1, 0.0, length(f - vec2(-0.12, -0.15))); float b9 = max(abs(f.x), abs(f.y)); c *= 1.0 - 0.32 * smoothstep(0.455, 0.5, b9); c += 0.1 * smoothstep(0.43, 0.47, -min(f.x, f.y)) * (1.0 - smoothstep(0.475, 0.5, b9)); }');
+  if (K === 'block') put('{ float b9 = max(abs(f.x), abs(f.y)); c *= 0.9 + 0.2 * h21(ci); c *= 1.0 + 0.24 * smoothstep(0.3, 0.42, -min(f.x, f.y)) - 0.34 * smoothstep(0.3, 0.44, max(f.x, f.y)); c *= 1.0 - 0.5 * smoothstep(0.46, 0.5, b9); c *= 0.95 + 0.1 * vn(q / vec2(18.0, 2.0)); }');
+  if (K === 'blob') put('{ float n9 = h21(ci); vec2 g9 = f - (h22(ci) - 0.5) * 0.1; g9.y += 0.03 * sin(t * 4.0 + n9 * 30.0); float d9 = length(g9 * vec2(1.05, 0.95)); float a9 = 1.0 - smoothstep(0.42, 0.48, d9); c = mix(vec3(1.0, 0.955, 0.9), c * (1.08 - g9.y * 0.5) + 0.12 * smoothstep(0.2, 0.0, length(g9 - vec2(-0.12, -0.18))), a9); }');
+  if (K === 'sheet') put('{ vec2 f9 = fract(q / cz) * cz; c = mix(c, vec3(1.0), 0.08); float a9 = max(step(f9.x, 1.0), step(f9.y, 1.0)); c = mix(c, vec3(0.42, 0.45, 0.43), a9 * 0.42); }');
+  if (K === 'glass') put('{ c += (1.0 - smoothstep(0.0, 0.5, d1)) * 0.06; float a9 = 1.0 - smoothstep(0.05, 0.1, d2 - d1); c = mix(c, vec3(0.045, 0.042, 0.055) + 0.1 * smoothstep(0.06, 0.0, d2 - d1), a9); }');
+  if (K === 'ascii') { put('{ float g9 = clamp(lu * 1.1 + 0.05, 0.0, 0.999) * 8.0; int n9 = 0;'); GLYPH9.forEach((n, i) => put('if (g9 >= ' + N(i + 1) + ') n9 = ' + n + ';')); put('vec2 f9 = fract(q / cz); ivec2 b9 = ivec2(floor((f9 - vec2(0.08, 0.1)) / vec2(0.84, 0.8) * 5.0)); float on = 0.0; if (b9.x >= 0 && b9.x < 5 && b9.y >= 0 && b9.y < 5) on = float((n9 >> (b9.y * 5 + b9.x)) & 1); c = ' + V(s.mono[0]) + ' + c * (on * (0.35 + lu * 0.95) + lu * 0.13); }'); }
+  /* light and lens */
+  if (s.glow) put('{ vec3 g9 = ring(p, ' + N(s.glow[1]) + ') * 0.55 + ring(p, ' + N(s.glow[1] * 2.6) + ') * 0.45;' + (s.map && !s.mk && !s.neon && K !== 'pts' ? ' { vec3 c8 = c; c = g9; ' + rampCode(s.map, 0) + ' g9 = c; c = c8; }' : s.mono ? ' g9 = lm(g9) * ' + V(s.mono[1]) + ';' : '') + ' c += max(g9 - ' + N(s.glow[2]) + ', 0.0) * ' + N(s.glow[0]) + '; }');
+  if (s.streak) put('{ vec3 a9 = vec3(0.0); for (int i = 1; i < 9; i++) { a9 = max(a9, pc(p + vec2(float(i) * 15.0, 0.0)) * (1.0 - float(i) / 9.0)); } c += max(a9 - 0.72, 0.0) * ' + N(s.streak) + ' * vec3(1.0, 0.72, 0.4); }');
+  if (s.wet) put('{ float y9 = smoothstep(0.8, 1.0, uv.y); vec2 r9 = vec2(p.x + sin(p.y * 0.09 + t * 2.0) * 5.0, area.y * 1.6 - p.y); c += max(pc(r9) - 0.35, 0.0) * y9 * ' + N(s.wet) + '; float h9 = h21(floor(tu(p, 0.08) / vec2(3.0, 90.0)) + vec2(0.0, floor(t * 14.0))); c += vec3(0.16, 0.2, 0.28) * step(0.985, h9); }');
+  if (s.bricks) put('{ vec2 m = q / vec2(' + N(s.bricks[0]) + ', ' + N(s.bricks[0] * 0.42) + '); m.x += 0.5 * mod(floor(m.y), 2.0); vec2 f9 = fract(m); float a9 = max(step(f9.x, 0.05), step(f9.y, 0.1)); c *= 1.0 - a9 * ' + N(s.bricks[1] * 2.2) + '; c += vec3(0.05, 0.05, 0.07) * (h21(floor(m)) - 0.5) * 0.8; }');
+  if (s.lamp) put('{ float d9 = length((uv - vec2(0.5, 0.42)) * vec2(1.25, 1.0)); c += c * ' + V(s.lamp[0]) + ' * ' + N(s.lamp[1]) + ' * (1.0 - smoothstep(0.0, 0.62, d9)); }');
+  if (s.sweep) put('{ vec2 m = p - area * vec2(0.5, 0.6); float a9 = fract((atan(m.y, m.x) / 6.28318) - t * 0.16); float b9 = pow(a9, 3.0); c *= ' + N(1 - s.sweep[1] * 0.55) + ' + b9 * 0.75; c += ' + V(s.sweep[0]) + ' * (0.14 * pow(a9, 16.0) + 0.3 * smoothstep(0.994, 1.0, a9)); }');
+  if (s.scanl) put('{ float x9 = (fract(t * 0.12) * 1.3 - 0.15) * area.x; float d9 = p.x - x9; c += ' + V(s.scanl[0]) + ' * ' + N(s.scanl[1]) + ' * (exp(-abs(d9) * 0.05) + step(0.0, -d9) * exp(d9 * 0.006) * 0.25) * (0.3 + lu); }');
+  if (s.wave) put('c += vec3(0.16, 0.6, 0.66) * 0.22 * exp(-abs(fract(uv.y * 0.9 - t * 0.14) - 0.5) * 40.0) + c * 0.06 * sin(t * 31.0);');
+  if (s.speed) put('{ vec2 m = p - area * 0.5; float a9 = atan(m.y, m.x); float r9 = length(m / area); float v9 = step(0.72, vn(vec2(a9 * 46.0, tk * 0.5))) * smoothstep(0.47, 0.66, r9); c = mix(c, vec3(0.07), v9 * ' + N(s.speed * 2) + '); }');
+  if (s.pads) put('{ vec2 i9 = floor(q / ' + N(s.pads[0]) + '); vec2 f9 = (fract(q / ' + N(s.pads[0]) + ') - 0.5) * ' + N(s.pads[0]) + '; float h9 = h21(i9); float e9 = 1.0 - smoothstep(0.1, 0.35, edg(p, 4.0)); float a9 = h9 > 0.45 ? 0.0 : 1.0; float d9 = length(f9); float r9 = ln(d9 - 7.0, 2.2); float l9 = ln(h9 < 0.2 ? f9.x : f9.y, 1.6) * step(7.0, d9) * step(0.0, h9 < 0.2 ? f9.y : f9.x); c = mix(c, ' + V(s.pads[1]) + ', clamp(r9 + l9 * 0.8, 0.0, 1.0) * a9 * e9 * 0.55); }');
+  if (s.stops) put('{ vec2 i9 = floor(q / ' + N(s.stops[0]) + '); vec2 f9 = (fract(q / ' + N(s.stops[0]) + ') - 0.5) * ' + N(s.stops[0]) + '; float a9 = step(0.66, h21(i9 + 2.0)) * smoothstep(0.35, 0.8, edg((i9 + 0.5) * ' + N(s.stops[0]) + ' - shift, 20.0)); float d9 = length(f9); c = mix(c, mix(vec3(1.0), ' + V(s.stops[1]) + ', smoothstep(7.5, 8.6, d9)), a9 * (1.0 - smoothstep(11.0, 12.2, d9))); }');
+  if (s.cells) put('{ vec2 g0 = floor(q / ' + N(s.cells[0]) + '); float a1 = 9.0; float a2 = 9.0; for (int j = -1; j < 2; j++) { for (int i = -1; i < 2; i++) { vec2 g = g0 + vec2(float(i), float(j)); vec2 o = g + 0.5 + 0.4 * sin(t * 0.5 + 6.28 * h22(g)); float d = length(q / ' + N(s.cells[0]) + ' - o); if (d < a1) { a2 = a1; a1 = d; } else if (d < a2) { a2 = d; } } } c = mix(c, c * ' + V(s.cells[1]) + ' * 1.5, ' + N(s.cells[2]) + ' * ((1.0 - smoothstep(0.02, 0.09, a2 - a1)) + (1.0 - smoothstep(0.1, 0.17, a1)))); }');
+  if (s.bulbs) put('{ vec2 m = min(p, area - p); float a9 = min(m.x, m.y); float l9 = m.x < m.y ? p.y : p.x; vec2 f9 = vec2(fract(l9 / 44.0) * 44.0 - 22.0, a9 - 15.0); float on = step(0.5, fract(floor(l9 / 44.0) * 0.5 + floor(t * 3.0) * 0.5)); c = mix(c, vec3(0.43, 0.13, 0.4), 1.0 - step(29.0, a9)); c = mix(c, ' + V(s.bulbs[0]) + ' * (0.55 + 0.55 * on) + 0.25 * on, 1.0 - smoothstep(6.5, 8.0, length(f9))); }');
+  /* paper, grids, dirt, frames */
+  if (s.wood) put('{ float a9 = vn(vec2(q.x / 210.0, q.y / 3.4) + fb(q / 150.0) * 3.0); c *= 1.0 - ' + N(s.wood) + ' * smoothstep(0.5, 0.9, a9); }');
+  if (s.weave) put('c *= 1.0 + ' + N(s.weave) + ' * (sin(p.x * 2.1) * 0.5 + sin(p.y * 2.1) * 0.5) * 0.7;');
+  if (s.paper) put('{ float n9 = fb(p / 190.0) * 0.5 + vn(p / 2.1) * 0.3 + vn(tu(p, h21(floor(p / 60.0)) * 0.6) / vec2(22.0, 1.6)) * 0.2; c *= mix(vec3(1.0), ' + V(s.paper[0]) + ' * (0.88 + 0.22 * n9), ' + N(s.paper[1]) + '); }');
+  if (s.smear) put('{ vec2 m = tu(p, 0.35); float a9 = smoothstep(0.45, 0.85, fb(m / vec2(300.0, 46.0))) * (0.6 + 0.4 * vn(m / vec2(90.0, 3.0))); c = mix(c, ' + (s.chalk ? 'vec3(0.75, 0.8, 0.76)' : 'vec3(0.6, 0.64, 0.7)') + ', a9 * ' + N(s.smear) + '); }');
+  for (const g of ['grid', 'grid2']) if (s[g]) put('{ vec2 f9 = abs(fract(q / ' + N(s[g][0]) + ') - 0.5) * ' + N(s[g][0]) + '; float a9 = smoothstep(' + N(s[g][0] / 2 - 1.5) + ', ' + N(s[g][0] / 2 - 0.4) + ', max(f9.x, f9.y)); c = mix(c, ' + V(s[g][1]) + ', a9 * ' + N(s[g][2]) + '); }');
+  if (s.dotg) put('{ vec2 f9 = (fract(q / ' + N(s.dotg[0]) + ') - 0.5) * ' + N(s.dotg[0]) + '; c = mix(c, ' + V(s.dotg[1]) + ', (1.0 - smoothstep(0.9, 2.0, length(f9))) * ' + N(s.dotg[2]) + '); }');
+  if (s.iso) put('{ float a9 = abs(fract((q.x * 0.5 + q.y) / ' + N(s.iso[0]) + ') - 0.5) * ' + N(s.iso[0]) + '; float b9 = abs(fract((q.x * 0.5 - q.y) / ' + N(s.iso[0]) + ') - 0.5) * ' + N(s.iso[0]) + '; c = mix(c, ' + V(s.iso[1]) + ', smoothstep(' + N(s.iso[0] / 2 - 1.8) + ', ' + N(s.iso[0] / 2 - 0.5) + ', max(a9, b9)) * ' + N(s.iso[2]) + '); }');
+  if (s.shine) put('{ float a9 = smoothstep(0.0, 90.0, 110.0 - abs(tu(p - area * 0.5, -0.9).y - 420.0)) + 0.6 * smoothstep(0.0, 60.0, 60.0 - abs(tu(p - area * 0.5, -0.9).y - 230.0)); c = mix(c, vec3(1.0), clamp(a9, 0.0, 1.0) * ' + N(s.shine * 0.3) + '); }');
+  if (s.dustl) put('{ vec2 g = floor((q + vec2(t * 9.0, -t * 14.0)) / 130.0); vec2 f9 = fract((q + vec2(t * 9.0, -t * 14.0)) / 130.0) - 0.2 - 0.6 * h22(g); c += vec3(1.0, 0.75, 0.4) * ' + N(s.dustl) + ' * 0.55 * smoothstep(0.05, 0.0, length(f9)) * step(0.5, h21(g + 1.0)); }');
+  if (s.bar) put('{ float y9 = (1.0 - uv.y); float a9 = step(y9, ' + N(s.bar[2]) + '); c = mix(c, ' + V(s.bar[1]) + ', a9 * 0.92); c = mix(c, ' + V(s.bar[0]) + ', step(y9, ' + N(s.bar[2] + 0.006) + ') * step(' + N(s.bar[2]) + ', y9)); c = mix(c, ' + V(s.bar[0]) + ', a9 * step(p.x, 120.0) * step(0.0, 1.0)); }');
+  if (s.windowbar) put('{ float a9 = step(p.y, 24.0); vec3 k9 = ' + V(s.windowbar[0]) + '; c = mix(c, k9, a9); float d1b = length(p - vec2(20.0, 12.0)); float d2b = length(p - vec2(42.0, 12.0)); float d3b = length(p - vec2(64.0, 12.0)); c = mix(c, vec3(0.93, 0.42, 0.37), step(d1b, 6.0)); c = mix(c, vec3(0.96, 0.75, 0.31), step(d2b, 6.0)); c = mix(c, vec3(0.38, 0.77, 0.33), step(d3b, 6.0)); }');
+  if (s.scale) put('{ vec2 m = p - vec2(area.x - 46.0, area.y * 0.25); float h9 = area.y * 0.5; if (m.x > 0.0 && m.x < 18.0 && m.y > 0.0 && m.y < h9) { vec3 c8 = c; c = vec3(1.0 - m.y / h9); ' + rampCode(s.map || ['#000000', '#ffffff']) + ' } }');
+  if (s.scan) put('c *= 1.0 - ' + N(s.scan) + ' * 0.6 * step(0.5, fract(p.y / 4.5));');
+  if (s.grain) put('c += (h21(floor(p / 1.5) + floor(t * 12.0) * 17.3) - 0.5) * ' + N(s.grain) + ';');
+  if (s.dust) put('{ float a9 = h21(vec2(floor(p.x / 2.0), floor(t * 5.0))); c += vec3(0.5) * step(0.9988, a9) * ' + N(s.dust) + ' * vn(vec2(p.y / 80.0, t)); vec2 g = floor(p / 46.0); vec2 f9 = fract(p / 46.0) - 0.2 - 0.6 * h22(g + floor(t * 11.0)); float b9 = step(0.992, h21(g + floor(t * 11.0) * 3.0)); c = mix(c, vec3(step(0.5, h21(g))), b9 * (1.0 - smoothstep(0.02, 0.07, length(f9 * vec2(1.0, 1.6)))) * ' + N(Math.min(1, s.dust)) + '); }');
+  if (s.flick) put('c *= 1.0 - 0.09 * ' + N(s.flick) + ' * h21(vec2(floor(t * 11.0), 5.0));');
+  if (s.vig) put('{ float d9 = length((uv - 0.5) * vec2(1.25, 1.1)); c *= 1.0 - ' + N(s.vig) + ' * 0.85 * smoothstep(0.34, 0.86, d9); }');
+  if (s.iris) put('{ vec2 m = abs(uv - 0.5) * 2.0; float d9 = pow(pow(m.x, 5.0) + pow(m.y, 5.0), 0.2); c *= 1.0 - ' + N(s.iris) + ' * smoothstep(0.84, 1.04, d9); }');
+  if (s.circle) put('{ float d9 = length((uv - 0.5) * vec2(1.0, 0.98)) * 2.0; c = mix(c, ' + V(s.circle[0]) + ', smoothstep(1.02, 1.1, d9) * ' + N(s.circle[1]) + '); c *= 1.0 - 0.22 * smoothstep(0.7, 1.04, d9); }');
+  if (s.frame) put('{ vec2 m = min(p, area - p); float a9 = min(m.x, m.y); c = mix(c, ' + V(s.frame[1]) + ' * (0.9 + 0.2 * vn(p / vec2(60.0, 4.0))), 1.0 - smoothstep(' + N(s.frame[0] - 0.7) + ', ' + N(s.frame[0] + 0.7) + ', a9)); c = mix(c, ' + V(s.frame[3]) + ', ln(a9 - ' + N(s.frame[0]) + ', ' + N(s.frame[2] * 0.5) + ')); }');
+  if (s.hud) put('{ vec2 m = min(p, area - p) - vec2(44.0, 44.0); float a9 = (ln(m.x, 1.6) * step(0.0, m.y) * step(m.y, 52.0) + ln(m.y, 1.6) * step(0.0, m.x) * step(m.x, 52.0)); c = mix(c, ' + V(s.hud[0]) + ', clamp(a9, 0.0, 1.0) * 0.85); }');
+  if (s.bulge) put('{ vec2 m = p / area; c *= step(0.0, m.x) * step(m.x, 1.0) * step(0.0, m.y) * step(m.y, 1.0); }');
+  put('return clamp(c, 0.0, 1.0);'); return L.join('\n\t');
+}
+const lumOf9 = h2 => { const a = rgb01(h2); return LUM[0] * a[0] + LUM[1] * a[1] + LUM[2] * a[2]; };
+function styleCode(id, godot) {                      // the whole shader of a look, for a web page or for Godot
+  const s = STYLES[id]; if (!s) return ''; const fn = 'vec3 look9(vec2 uv, float t) {\n\t' + styleBody(s) + '\n}\n';
+  if (godot) return 'shader_type canvas_item;\n// ' + s.n + '. Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.\nuniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear;\nuniform vec2 area = vec2(1920.0, 1080.0);\nuniform vec2 shift = vec2(0.0);\nuniform float amount = 1.0;\nuniform float clock = 0.0;\n' + STYLE_LIB + fn + 'void fragment() {\n\tCOLOR = vec4(mix(texture(picture, SCREEN_UV).rgb, look9(SCREEN_UV, clock), amount), 1.0);\n}\n';
+  return '#version 300 es\nprecision highp float; precision highp int;\nuniform sampler2D picture; uniform vec2 area; uniform vec2 shift; uniform float amount; uniform float clock; in vec2 uv9; out vec4 out9;\n' + STYLE_LIB + fn + 'void main() { out9 = vec4(mix(texture(picture, uv9).rgb, look9(uv9, clock), amount), 1.0); }';
+}
+function normStyle(f) { return f && typeof f === 'object' && STYLES[f.id] ? { id: f.id, k: num(f.k, 1, 0.05, 1) } : null; }
+/* ---------- the painter: one WebGL canvas that takes a picture and gives it back in a style ---------- */
+function stylist() {
+  const cv = document.createElement('canvas'), P9 = {}; let g = null, tex = null, dead = false, wait = 0;
+  const open = () => { if (g || dead) return g; g = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!g) { dead = true; return null; }
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); wait = 1; }); cv.addEventListener('webglcontextrestored', () => { for (const k in P9) delete P9[k]; wait = 0; setup(); }); setup(); return g; };
+  const setup = () => { const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tex); for (const q of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, q, g.CLAMP_TO_EDGE); for (const q of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, q, g.LINEAR); };
+  const prog = id => { if (P9[id] !== undefined) return P9[id]; const p = g.createProgram(), sh = (t, src) => { const s = g.createShader(t); g.shaderSource(s, src); g.compileShader(s); g.attachShader(p, s); return s; }; sh(g.VERTEX_SHADER, '#version 300 es\nlayout(location = 0) in vec2 a; out vec2 uv9; void main() { uv9 = vec2(a.x * 0.5 + 0.5, 0.5 - a.y * 0.5); gl_Position = vec4(a, 0.0, 1.0); }'); const f = sh(g.FRAGMENT_SHADER, styleCode(id)); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS) && !g.isContextLost()) { console.error('Art style ' + id + ': ' + (g.getShaderInfoLog(f) || g.getProgramInfoLog(p))); return P9[id] = null; } const u = {}; for (const k of ['picture', 'area', 'shift', 'amount', 'clock']) u[k] = g.getUniformLocation(p, k); return P9[id] = { p: p, u: u }; };
+  return { cv: cv, get ok() { return !!open(); }, prog: prog,
+    /* src: canvas or picture. w, hh: size of the result. o: { t clock, x, y how far the level has scrolled (in a picture 1920 wide), wide: how wide the piece is when the whole is 1920 } */
+    draw: function (src, f, w, hh, o) { f = normStyle(f); if (!f || wait || !open()) return false; const q = prog(f.id); if (!q) return false; o = o || {}; w = Math.max(1, Math.round(w)); hh = Math.max(1, Math.round(hh)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; } g.viewport(0, 0, w, hh); g.bindTexture(g.TEXTURE_2D, tex); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); const W2 = o.wide || 1920; g.useProgram(q.p); g.uniform1i(q.u.picture, 0); g.uniform2f(q.u.area, W2, W2 * hh / w); g.uniform2f(q.u.shift, (o.x || 0) % 100000, (o.y || 0) % 100000); g.uniform1f(q.u.amount, f.k); g.uniform1f(q.u.clock, (o.t || 0) % 3600); g.drawArrays(g.TRIANGLES, 0, 3); return true; },
+    done: function () { if (g) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } g = null; dead = true; } };
+}
+let still9 = null; const stillStylist = () => still9 || (still9 = stylist());
+function styleCanvas(cv, f, x, y, w, hh, o) {        // for still pictures and the editor: redraws a part of a canvas in a style
+  f = normStyle(f); if (!f) return; x = x || 0; y = y || 0; w = w || cv.width; hh = hh || cv.height; const S9 = stillStylist(); let src = cv; if (x || y || w !== cv.width || hh !== cv.height) { src = document.createElement('canvas'); src.width = w; src.height = hh; src.getContext('2d').drawImage(cv, x, y, w, hh, 0, 0, w, hh); }
+  if (!S9.draw(src, f, w, hh, o)) return; const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(S9.cv, x, y); c.restore();
+}
+function wearStyle(before, pic) {                    // lays the styled picture over the real one; before: the canvas it covers
+  let S9 = null, on = false; const off = () => { if (on && S9) S9.cv.remove(); on = false; };
+  return { off: off, get on() { return on; }, get cv() { return S9 && S9.cv; },
+    draw: function (f, o) {                          // call right after the picture is drawn. o: { t, x, y, max, css, filter }
+      if (!f) { off(); return false; } if (!S9) S9 = stylist(); const a = pic || before, k = Math.min(1, (o.max || 1920) / a.width); if (!S9.draw(a, f, a.width * k, a.height * k, o)) { off(); return false; }
+      const v = S9.cv; if (v.previousSibling !== before) before.after(v); on = true; if (v._css !== o.css) { v._css = o.css; v.style.cssText = o.css; } if (v.style.filter !== (o.filter || '')) v.style.filter = o.filter || ''; return true; },
+    done: function () { off(); if (S9) S9.done(); S9 = null; } };
+}
+/* =====================================================================
    THE GAME. host = element to fill. opts.standalone shows a title screen.
    ===================================================================== */
 const LIGHTS = { 'sc-torch': 2, 'sc-lamp': 2, 'sc-campfire': 2, 'lv-lava': 1, 'lv-portal': 1, 'sc-neon': 1, 'sc-pumpkin': 1, 't-lavarock': 1, 'mc-laser': 1, 'sc-crystal': 1, 'sc-terminal': 1, 'sc-lighthouse': 2, 'mc-tele': 1 };
@@ -5034,7 +5359,7 @@ function createGame(host, projectIn, opts) {
   const cheat = { god: !!opts.god, slow: !!opts.slow, boxes: !!opts.boxes };
   const PKEY = 'gds4k.progress.' + project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
   let progress = { done: 0, best: {}, stars: {}, achs: {}, secrets: {}, foes: 0 };
-  try { const j = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (j && typeof j.done === 'number') progress = { done: j.done | 0, best: j.best || {}, stars: j.stars || {}, achs: j.achs || {}, secrets: j.secrets || {}, foes: j.foes || 0 }; } catch (e) {}
+  try { const j = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (j && typeof j.done === 'number') progress = { done: j.done | 0, best: j.best || {}, stars: j.stars || {}, open: j.open || {}, achs: j.achs || {}, secrets: j.secrets || {}, foes: j.foes || 0 }; } catch (e) {}
   const saveProgress = () => { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch (e) {} };
 
   setT('name', project.name); setT('credits', project.credits);
@@ -5042,15 +5367,22 @@ function createGame(host, projectIn, opts) {
   $$('[data-act="quit"]').forEach(b => { b.textContent = opts.standalone ? 'Quit to title' : 'Back to editor'; });
 
   /* ---------- the filter of the level: on the picture, under the score and the menus ---------- */
-  let fil = null, fil3 = null, hudCv = null;
+  let fil = null, fil3 = null, hudCv = null, sty2 = null, sty3 = null; const dressed = () => !!(scene.filter || scene.style);
   function lookOf() {
     const f = scene.filter; if (!fil) { fil = document.createElement('div'); fil.className = 'gds-fil'; root.insertBefore(fil, cv.nextSibling); }
-    const on = !!f && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
-    if (on && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; root.insertBefore(hudCv, fil.nextSibling); } if (hudCv) { hudCv.hidden = !on; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
-    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } if (fil3.previousSibling !== st3.cv) st3.cv.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+    const on = !!f && !is3, lay9 = dressed() && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
+    if (lay9 && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; fil.after(hudCv); } if (hudCv) { hudCv.hidden = !lay9; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
+    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } const over9 = sty3 && sty3.on ? sty3.cv : st3.cv; if (fil3.previousSibling !== over9) over9.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+  }
+  const reach9 = () => settings.quality === '2160' || settings.quality === '1440' || settings.quality === 2160 || settings.quality === 1440 ? 2560 : 1920;
+  function styleOf() {                               // the art style of a 2D level, painted over the finished picture
+    if (!scene.style || is3) { if (sty2) sty2.off(); return; } if (!sty2) sty2 = wearStyle(cv); sty2.draw(scene.style, { t: tGame, x: camX * zoom / 2, y: camY * zoom / 2, max: reach9(), css: 'pointer-events:none;width:' + cv.style.width + ';height:' + cv.style.height, filter: cv.style.filter });
+  }
+  function styleOf3() {                              // the same in 3D, right after the frame
+    if (!scene.style || !is3 || !st3) { if (sty3) sty3.off(); return; } if (!sty3) sty3 = wearStyle(st3.cv); sty3.draw(scene.style, { t: tGame, max: reach9(), css: 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none', filter: st3.cv.style.filter });
   }
   function hudLayer() {                              // with a filter on, the score has a layer of its own
-    if (!scene.filter || !hudCv) return drawHUD(); if (hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv.width = cv.width; hudCv.height = cv.height; } const c0 = c; c = hudCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hudCv.width, hudCv.height); c.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); try { if (!is3) { c.save(); c.scale(zoom, zoom); c.translate(-camX, -camY); drawSigns(); c.restore(); } drawHUD(); } finally { c = c0; }
+    if (!dressed() || !hudCv) return drawHUD(); if (hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv.width = cv.width; hudCv.height = cv.height; } const c0 = c; c = hudCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hudCv.width, hudCv.height); c.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); try { if (!is3) { c.save(); c.scale(zoom, zoom); c.translate(-camX, -camY); drawSigns(); c.restore(); } drawHUD(); } finally { c = c0; }
   }
 
   /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
@@ -5071,7 +5403,7 @@ function createGame(host, projectIn, opts) {
     const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
     if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
   }
-  function leave3() { is3 = false; if (wx3) { wx3.done(); wx3 = null; } if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
+  function leave3() { is3 = false; if (wx3) { wx3.done(); wx3 = null; } if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (sty3) sty3.off(); if (st3) st3.cv.style.filter = ''; }
   function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
   function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
   function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
@@ -5082,7 +5414,7 @@ function createGame(host, projectIn, opts) {
   function frame3(dt) {
     if (!g3) return; if (state === 'play') { if (cheat.slow) dt *= 0.35; g3.tick(dt); if (cheat.god && g3 && g3.pl && g3.pl.maxHp) g3.pl.hp = g3.pl.maxHp; } else st3.world.tick(dt, g3.pl ? g3.pl.p : { x: 0, y: 0, z: 0 });
     if (g3 && box3) { if (settings.effects && scene.weather !== 'none') { if (!wx3) wx3 = weather3(box3, st3.world); wx3.draw(scene.weather, scene.wx, tGame, st3.cv.style.filter); } else if (wx3) wx3.hide(); }
-    if (g3) { st3.screen.render(dt); st3.screen.pace(dt * 1000); }
+    if (g3) { st3.screen.render(dt); styleOf3(); st3.screen.pace(dt * 1000); }
   }
 
   /* ---------- entities ---------- */
@@ -5808,9 +6140,11 @@ function createGame(host, projectIn, opts) {
   }
 
   /* ---------- what happens when the player touches things ---------- */
+  function nextIx(i) { let j = i + 1; while (j < project.scenes.length && onlySecret(j)) j++; return j; }
+  function onlySecret(j) { const to = (sc, secret) => (sc.objects || []).some(g => g.role === 'goal' && g.p && !!g.p.secret === secret && Math.round(+g.p.toLevel || 0) === j + 1); return project.scenes.some(sc => to(sc, true)) && !project.scenes.some(sc => to(sc, false)); }
   function finishLevel(x, y, to) {
     jumpTo = to > 0 && to <= project.scenes.length && to - 1 !== sceneIx ? to - 1 : -1;
-    ending = 1.1; endKind = jumpTo < 0 && sceneIx >= project.scenes.length - 1 ? 'won' : 'done'; audio.stopMusic(); sfx('win'); burst(x, y, project.accent, 26, 900); burst(player.x, player.y, '#ffffff', 12, 700); addScore(100, x, y);
+    ending = 1.1; endKind = jumpTo < 0 && nextIx(sceneIx) >= project.scenes.length ? 'won' : 'done'; audio.stopMusic(); sfx('win'); burst(x, y, project.accent, 26, 900); burst(player.x, player.y, '#ffffff', 12, 700); addScore(100, x, y);
     if (RU.timeBonus > 0 && scene.timeLimit > 0 && timeLeft > 0) { const n = Math.round(timeLeft * RU.timeBonus); addScore(n); pop(player.x, player.y - 410, 'Time left +' + n, '#ffe08a'); }
     if (RU.par > 0 && levelTime <= RU.par) { addScore(500); pop(player.x, player.y - 200, 'Under par +500', '#ffd23f'); }
     if (RU.bonusAll && coinsTotal > 0 && coinsGot >= coinsTotal) { addScore(300); pop(player.x, player.y - 270, 'Perfect +300', '#7be3ff'); }
@@ -6204,7 +6538,9 @@ function createGame(host, projectIn, opts) {
       progress.foes = (progress.foes || 0) + kills; kills = 0; if (secretOut) { progress.secrets[scene.id] = 1; storyEvent('secret', scene.id, 1); } secretOut = false; storyEvent('level', scene.id, 1); if (endKind === 'won') storyEvent('finish', '', 1); setT('donetext', scene.doneText || '');
       const st = 1 + (coinsTotal === 0 || coinsGot >= coinsTotal ? 1 : 0) + (hits === 0 ? 1 : 0), id = scene.id;
       setT('stars', '★'.repeat(st) + '☆'.repeat(3 - st));
-      if (opts.standalone) { progress.done = Math.max(progress.done, sceneIx + 1, jumpTo); if (!(progress.best[id] < levelTime)) progress.best[id] = +levelTime.toFixed(1); progress.stars[id] = Math.max(progress.stars[id] || 0, st); saveProgress(); }
+      const newBest = !(progress.best[id] <= levelTime); setT('record', newBest && progress.best[id] ? 'A new best time! It was ' + fmtTime(progress.best[id]) : ''); progress.open = progress.open || {}; if (jumpTo >= 0) progress.open[project.scenes[jumpTo].id] = 1; if (newBest) boardSend(id, levelTime);
+      if (!opts.standalone && (mapOn() || project.achs.length)) { progress.done = Math.max(progress.done, nextIx(sceneIx)); progress.best[id] = Math.min(progress.best[id] || 1e9, +levelTime.toFixed(1)); progress.stars[id] = Math.max(progress.stars[id] || 0, st); }
+      if (opts.standalone) { progress.done = Math.max(progress.done, nextIx(sceneIx)); if (!(progress.best[id] < levelTime)) progress.best[id] = +levelTime.toFixed(1); progress.stars[id] = Math.max(progress.stars[id] || 0, st); saveProgress(); }
     }
     const stats = 'Score ' + score + ' · Time ' + fmtTime(endKind === 'won' ? totalTime : levelTime) + (coinsTotal ? ' · Collected ' + coinsGot + ' of ' + coinsTotal : '');
     setT('stats', (msg3 ? msg3 + ' · ' : '') + (endKind === 'over' ? 'You reached ' + scene.name + ' with ' + score0 + ' points.' : stats));
@@ -6390,7 +6726,7 @@ function createGame(host, projectIn, opts) {
     for (const q of pops) { c.globalAlpha = clamp(q.life * 2, 0, 1); text(q.text, q.x, q.y, 54, 'center', q.col, 800); }
     c.globalAlpha = 1;
     if (cheat.boxes) { c.lineWidth = 4; for (const e of ents) { if (!e.alive || e.role === 'none') continue; c.strokeStyle = e === player ? '#ffffff' : e.role === 'enemy' || e.role === 'hazard' ? '#ff5a4d' : blocks(e) && solids.indexOf(e) >= 0 ? '#57c27a' : '#f2b233'; c.strokeRect(e.x - e.hw, e.y + e.hoy - e.hh, e.hw * 2, e.hh * 2); } }
-    if (!scene.filter) drawSigns();
+    if (!dressed()) drawSigns();
     c.restore();
     if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY, scene.wx, 'front');
     if (isDark()) {                                // darkness with holes cut by every light
@@ -6413,6 +6749,7 @@ function createGame(host, projectIn, opts) {
       const k = clamp(iris, 0, 1), r = (1 - k * k) * 2500, px = (lerp(player.px, player.x, a) - camX) * zoom, py = (lerp(player.py, player.y, a) - camY) * zoom;
       c.fillStyle = '#05060a'; c.beginPath(); c.rect(0, 0, VW, VH); c.arc(px, py, Math.max(0, r), 0, TAU, true); c.fill('evenodd');
     }
+    styleOf();
     if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
   }
   function sayBox(e, str, prompt) {                  // words by a piece, kept off the hero and off whoever is fighting
@@ -6486,32 +6823,61 @@ function createGame(host, projectIn, opts) {
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
   }
 
+  /* ---------- the world map, achievements and best times ---------- */
+  const mapOn = () => !!(project.map && project.map.on && project.scenes.length > 1);
+  function nodeAt(i) { const q = project.map.nodes.find(k => k.id === project.scenes[i].id); if (q) return q; const n = project.scenes.length, per = Math.max(3, Math.ceil(Math.sqrt(n * 1.8))), row = Math.floor(i / per), rows = Math.ceil(n / per), col = row % 2 ? per - 1 - i % per : i % per; return { x: 0.1 + 0.8 * (per > 1 ? col / (per - 1) : 0.5), y: rows > 1 ? 0.22 + 0.5 * row / (rows - 1) + (col % 2 ? 0.05 : 0) : 0.45 + (col % 2 ? 0.1 : -0.04) }; }
+  const openLv = i => i <= progress.done || !!(progress.open && progress.open[project.scenes[i].id]);
+  const secretsOf = sc => (sc.objects || []).filter(o => o.role === 'goal' && o.p && o.p.secret);
+  function fillMap() {
+    const M = project.map, s = $('[data-screen="map"]'), cv3 = s.querySelector('canvas'), x = cv3.getContext('2d'), box = s.querySelector('.gds-nodes'), r = s.getBoundingClientRect(); cv3.width = 1920; cv3.height = Math.max(400, Math.round(1920 * (r.height || 9) / (r.width || 16))); const W = cv3.width, H = cv3.height, P = i => { const q = nodeAt(i); return [q.x * W, q.y * H]; }; box.textContent = ''; LASTP.p = project;
+    x.save(); const k = Math.max(W / VW, H / VH); x.scale(k, k); const im = M.pic ? getImage(project, M.pic.slice(4)) : null; if (im && im.complete && im.naturalWidth) { const z = Math.max(W / k / im.naturalWidth, H / k / im.naturalHeight); x.drawImage(im, (W / k - im.naturalWidth * z) / 2, (H / k - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z); } else drawBackdrop(x, { bg: M.bg, bgTop: '#4aa8f0', bgBottom: '#cfeeff', w: VW * 2, h: VH }, 0, 0, 0, true); x.restore();
+    const road = (a, b, ok, secret) => { const A = P(a), C = P(b), mx = (A[0] + C[0]) / 2, my = (A[1] + C[1]) / 2 + (Math.abs(A[0] - C[0]) > Math.abs(A[1] - C[1]) ? 46 : 0) * (a % 2 ? -1 : 1); x.beginPath(); x.moveTo(A[0], A[1]); x.quadraticCurveTo(mx, my, C[0], C[1]); x.lineCap = 'round'; x.setLineDash([]); x.strokeStyle = 'rgba(20,18,30,.6)'; x.lineWidth = 22; x.stroke(); x.setLineDash(secret ? [4, 26] : ok ? [] : [18, 22]); x.strokeStyle = secret ? '#c8a8ff' : ok ? '#ffe9b0' : 'rgba(255,255,255,.55)'; x.lineWidth = 11; x.stroke(); x.setLineDash([]); };
+    project.scenes.forEach((sc, i) => { if (i && !secretsOnly(i)) road(i - 1, i, openLv(i)); for (const g of secretsOf(sc)) { const to = Math.round(+g.p.toLevel || 0) - 1; if (to >= 0 && to < project.scenes.length && progress.secrets[sc.id]) road(i, to, true, true); } });
+    const hero = (project.scenes.find(q => (q.objects || []).some(o => o.role === 'player')) || { objects: [] }).objects.find(o => o.role === 'player');
+    project.scenes.forEach((sc, i) => { if (secretsOnly(i) && !openLv(i)) return; const q = nodeAt(i), b = document.createElement('button'), st = progress.stars[sc.id] || 0; b.type = 'button'; b.className = 'gds-node' + (st ? ' won' : ''); b.dataset.level = String(i); b.disabled = !openLv(i); b.textContent = String(i + 1); b.style.left = q.x * 100 + '%'; b.style.top = q.y * 100 + '%'; b.setAttribute('aria-label', sc.name); if (st) { const t9 = document.createElement('i'); t9.textContent = '★'.repeat(st) + (secretsOf(sc).length ? progress.secrets[sc.id] ? ' ◆' : ' ◇' : ''); b.appendChild(t9); } const tell = () => { setT('mapname', (i + 1) + '. ' + sc.name); setT('mapinfo', (progress.best[sc.id] ? 'Best time ' + fmtTime(progress.best[sc.id]) : openLv(i) ? 'Not finished yet' : 'Locked') + (secretsOf(sc).length ? progress.secrets[sc.id] ? ' · secret exit found' : ' · something is hidden here' : '')); }; b.addEventListener('focus', tell); b.addEventListener('pointerenter', tell); box.appendChild(b); });
+    const at = clamp(mapAt, 0, project.scenes.length - 1), A = P(at); if (hero) { const m = 120 / Math.max(hero.w, hero.h); x.save(); x.translate(A[0], A[1] - 92); drawObject(x, Object.assign({}, hero, { x: 0, y: 0, w: hero.w * m, h: hero.h * m, rot: 0, glow: 0 }), 0, null, project); x.restore(); } const f = box.querySelector('[data-level="' + at + '"]') || box.querySelector('button:not([disabled])'); if (f) f.classList.add('gds-main');
+  }
+  let mapAt = 0; const secretsOnly = i => project.scenes.some((sc, k) => k !== i && secretsOf(sc).some(g => Math.round(+g.p.toLevel || 0) === i + 1)) && !project.scenes.some((sc, k) => (sc.objects || []).some(g => g.role === 'goal' && !(g.p && g.p.secret) && Math.round(+(g.p || {}).toLevel || 0) === i + 1)) && i > 0;     // a level only a secret exit leads to
+  const nextOpen = i => { let j = i + 1; while (j < project.scenes.length && secretsOnly(j)) j++; return j; };
+  function fillAchs() {
+    const box = $('.gds-achs'); box.textContent = ''; for (const a of project.achs) { const got = !!progress.achs[a.id], b = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span'); b.className = 'gds-btn'; b.dataset.got = got ? '1' : '0'; l.textContent = (got ? '★ ' : '☆ ') + a.name; r.textContent = a.text; b.append(l, r); box.appendChild(b); }
+  }
+  function fillTimes() {
+    const box = $('.gds-times'); box.textContent = ''; setT('timehead', project.board && project.board.url ? 'From everyone who plays' : 'On this device'); const row = (a, b) => { const d = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span'); d.className = 'gds-btn'; l.textContent = a; r.textContent = b; d.append(l, r); box.appendChild(d); return d; };
+    project.scenes.forEach((sc, i) => { const d = row(String(i + 1).padStart(2, '0') + '  ' + sc.name, progress.best[sc.id] ? fmtTime(progress.best[sc.id]) : 'No time yet'); if (project.board && project.board.url) boardRead(sc.id).then(L => { if (L && L.length) d.lastChild.textContent = L.slice(0, 3).map(q => q.name + ' ' + fmtTime(q.time)).join(' · ') + (progress.best[sc.id] ? ' · you ' + fmtTime(progress.best[sc.id]) : ''); }); });
+  }
+  /* an online board is the creator's own: an address that gives and takes times. Without one, times stay on this device. */
+  const boardHead = () => { const k = project.board.key; return k ? { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' }; };
+  function boardRead(level) { return fetch(project.board.url + '?select=name,time&game=eq.' + encodeURIComponent(project.id) + '&level=eq.' + encodeURIComponent(level) + '&order=time.asc&limit=10', { headers: boardHead() }).then(r => r.ok ? r.json() : []).catch(() => []); }
+  function boardSend(level, time) { if (!project.board || !project.board.url || !opts.standalone) return; let n = ''; try { n = localStorage.getItem('gds4k.player') || ''; if (!n) { n = (window.prompt && window.prompt('A new best time! Your name for the board, up to 12 letters:', '') || '').slice(0, 12).trim(); if (n) localStorage.setItem('gds4k.player', n); } } catch (e) {} if (!n) return; fetch(project.board.url, { method: 'POST', headers: boardHead(), body: JSON.stringify({ game: project.id, level: level, name: n, time: +time.toFixed(2) }) }).catch(() => {}); }
+  function fillQuests() { const box = $('.gds-quests'), L = project.quests.filter(q => q.auto || quest[q.id]); box.hidden = !L.length; box.textContent = ''; for (const q of L) { const d = document.createElement('div'), b = document.createElement('b'), done = quest[q.id] === 2; d.className = done ? 'ok' : ''; b.textContent = (done ? '✓ ' : '') + q.name; d.append(b, document.createElement('br'), document.createTextNode(q.text + (q.count && !done ? '  ' + Math.min(q.n, count[q.count] || 0) + ' of ' + q.n : ''))); box.appendChild(d); } }
+
   /* ---------- screens ---------- */
   function fillLevels() {
     const box = $('.gds-list'); box.textContent = '';
     project.scenes.forEach(function (sc, i) {
       const b = document.createElement('button'), l = document.createElement('span'), r = document.createElement('span');
-      b.type = 'button'; b.className = 'gds-btn'; b.dataset.level = String(i); b.disabled = i > progress.done;
+      b.type = 'button'; b.className = 'gds-btn'; b.dataset.level = String(i); b.disabled = !openLv(i); if (secretsOnly(i) && !openLv(i)) return;
       l.textContent = String(i + 1).padStart(2, '0') + '  ' + sc.name;
       const st = progress.stars[sc.id] || 0;
-      r.textContent = i > progress.done ? 'Locked' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) + '  ' + fmtTime(progress.best[sc.id] || 0) : 'New';
+      r.textContent = !openLv(i) ? 'Locked' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) + '  ' + fmtTime(progress.best[sc.id] || 0) : 'New'; if (openLv(i) && secretsOf(sc).length) r.textContent += progress.secrets[sc.id] ? '  ◆ secret exit' : '  ◇ hidden exit';
       b.appendChild(l); b.appendChild(r); box.appendChild(b);
     });
   }
   function show(name) {
     if (padSeen) padHints(true);
     if (name === 'title' || name === 'done' || name === 'won' || name === 'over') { audio.quiet(); screenMusic(name); }
-    if (name !== 'settings' && name !== 'levels') prevScreen = name;
-    screen = name; state = name === 'settings' || name === 'levels' ? state : name; root.classList.toggle('gds-live', state === 'play' && !screen);
-    if (name === 'levels') fillLevels();
+    const side9 = ['settings', 'levels', 'achs', 'times'].indexOf(name) >= 0; if (!side9) prevScreen = name;
+    screen = name; state = side9 ? state : name; root.classList.toggle('gds-live', state === 'play' && !screen);
+    if (name === 'levels') fillLevels(); if (name === 'achs') fillAchs(); if (name === 'times') fillTimes(); if (name === 'pause') fillQuests();
     $$('.gds-screen').forEach(s => { s.hidden = s.dataset.screen !== name; });
-    $('.gds-pause').hidden = true;
+    $('.gds-pause').hidden = true; if (name === 'map') fillMap();
     held.clear();
     const s = $('[data-screen="' + name + '"]');
     const b = s && (s.querySelector('.gds-main') || s.querySelector('button'));
     if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
     if (name === 'pause') setT('where', scene.name + ' · level ' + (sceneIx + 1) + ' of ' + project.scenes.length);
-    if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); $('[data-act="two"]').hidden = !project.two; }
+    if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); { const a9 = $('[data-act="achs"]'), n9 = project.achs.filter(a => progress.achs[a.id]).length; a9.hidden = !project.achs.length; a9.textContent = 'Achievements ' + n9 + ' of ' + project.achs.length; $('[data-act="times"]').hidden = !(project.best && opts.standalone && Object.keys(progress.best).length); } $('[data-act="two"]').hidden = !project.two; }
   }
   function keysHelp() {
     if (project.scenes[0].kind === '3d') return 'Move: W A S D · Jump: Space · Look: mouse · Each level shows its own keys · Pause: Esc · Gamepad and touch work too';
@@ -6537,10 +6903,14 @@ function createGame(host, projectIn, opts) {
   function act(a) {
     audio.wake(); sfx('menu');
     if (a === 'two') { twoOn = true; a = 'play'; } else if (a === 'play') twoOn = false;
+    if (a === 'play' && mapOn()) { score = 0; score0 = 0; totalTime = 0; startHearts(); countReset(); mapAt = clamp(progress.done, 0, project.scenes.length - 1); show('map'); return; }
+    if (a === 'title') { loadLevel(0); iris = 0; if (opts.standalone) show('title'); else if (opts.onExit) opts.onExit(); return; }
+    if (a === 'achs' || a === 'times') { show(a); return; }
     if (a === 'play') { const at = progress.done > 0 && progress.done < project.scenes.length ? progress.done : 0; startLevel(at, true); }
     else if (a === 'resume') { play(); soundStep(1); }
     else if (a === 'restart' || a === 'retry') { score = score0; count = Object.assign({}, count0); if (a === 'retry') startHearts(); else lives = Math.max(lives, 1); startLevel(sceneIx, false); score = score0; }
-    else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : sceneIx + 1, false);
+    else if (a === 'next' && mapOn()) { mapAt = jumpTo >= 0 ? jumpTo : Math.min(nextOpen(sceneIx), project.scenes.length - 1); show('map'); }
+    else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : nextOpen(sceneIx) < project.scenes.length ? nextOpen(sceneIx) : sceneIx + 1, false);
     else if (a === 'again') startLevel(0, true);
     else if (a === 'settings') { labels(); show('settings'); }
     else if (a === 'zoom') { const L = [0.5, 0.75, 1, 1.5, 2], i = L.findIndex(v => v > uz + 0.01); uz = i < 0 ? L[0] : L[i]; if (g3) g3.uz = uz; zoomName(); }
@@ -6606,7 +6976,7 @@ function createGame(host, projectIn, opts) {
     } else if (screen) {
       if (k === 'ArrowDown' || k === 'ArrowRight') { moveFocus(1); e.preventDefault(); }
       else if (k === 'ArrowUp' || k === 'ArrowLeft') { moveFocus(-1); e.preventDefault(); }
-      else if (k === 'Escape') { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); }
+      else if (k === 'Escape') { if (['settings', 'levels', 'achs', 'times'].indexOf(screen) >= 0) act('back'); else if (screen === 'map') act('title'); else if (screen === 'pause') act('resume'); }
     }
   }
   function onKeyUp(e) { held.delete(e.code); }
@@ -6709,7 +7079,7 @@ function createGame(host, projectIn, opts) {
   root.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('button') : null; if (!b || b.disabled) return;
     if (b.classList.contains('gds-pause')) pause();
-    else if (b.dataset.level != null) { audio.wake(); startLevel(+b.dataset.level, true); }
+    else if (b.dataset.level != null) { audio.wake(); const onMap = screen === 'map'; startLevel(+b.dataset.level, !onMap); }
     else if (b.dataset.act) act(b.dataset.act);
     else if (b.dataset.set) setting(b.dataset.set);
   });
@@ -6758,7 +7128,7 @@ function createGame(host, projectIn, opts) {
     },
     destroy: function () {
       if (wx3) { wx3.done(); wx3 = null; }
-      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
+      destroyed = true; cancelAnimationFrame(raf); if (sty2) sty2.done(); if (sty3) sty3.done(); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (root.parentNode) root.parentNode.removeChild(root);
@@ -6788,7 +7158,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
   c.save(); c.translate(-camX, -camY);
   for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
   c.restore(); if (scene.light && scene.light !== 'none') { lightOver(c, scene.light); c.save(); c.translate(-camX, -camY); lampsOver(c, scene, t || 0); c.restore(); } if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'front');
-  c.setTransform(1, 0, 0, 1, 0, 0); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
+  c.setTransform(1, 0, 0, 1, 0, 0); if (scene.style && !canvas._plain) styleCanvas(canvas, scene.style, 0, 0, 0, 0, { x: camX / 2, y: camY / 2, t: t || 0 }); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
 }
 
 /* Build a self-contained playable web page: this runtime plus the project. */
@@ -6814,8 +7184,9 @@ return {
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, WX: WX, WXG: WXG, WXO: WXO, normWx: normWx, weatherData: weatherData, weather3: weather3, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
   LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
+  STYLES: STYLES, STYLE_GROUPS: STYLE_GROUPS, normStyle: normStyle, styleCode: styleCode, styleCanvas: styleCanvas, stylist: stylist, wearStyle: wearStyle,
   FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
-  SHOTS: SHOTS, shotPic: shotPic, talkOf: talkOf, normStory: normStory, joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
+  getImage: getImage, SHOTS: SHOTS, shotPic: shotPic, talkOf: talkOf, normStory: normStory, joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
   has3: has3, level3: level3, stage3: stage3, norm3: norm3,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };
@@ -7024,15 +7395,21 @@ func _draw() -> void:
 		var c := Color(str(q.col))
 		c.a = clampf(q.life * 2, 0, 1)
 		say(str(q.text), Vector2(q.x, q.y), 54, c)
-	if not game.get_node("Look/Filter").visible:
+	if not (game.get_node("Look/Filter").visible or game.get_node("Look/Style").visible):
 		signs(self)
 
 
 ## What the signs near the hero say. Under a filter the score draws them instead, so the words stay sharp.
 func signs(on: CanvasItem) -> void:
 	for e in game.R.ents:
-		if e.alive and e.role == "sign" and e.s.get("near"):
-			_sign(game.R, e, on)
+		if e.alive and game.R.N(e.get("sayT")) > 0.0 and e.get("saying"):
+			_sign(game.R, e, on, str(e.saying))
+		elif e.alive and e.role == "sign" and e.s.get("near") and not game.talk.open:
+			if e.p.get("talk"):
+				if e.told or str(e.p.get("auto", "")) == "press":
+					_sign(game.R, e, on, "Press up to talk")
+			else:
+				_sign(game.R, e, on)
 
 
 func _piece(R, e, t: float) -> void:
@@ -7102,8 +7479,8 @@ func _hero(R, p, t: float) -> void:
 		draw_line(at - Vector2(0, 30), Vector2(p.zip.x, p.zip.y + p.hh), Color("c98b4e"), 9)
 
 
-func _sign(R, e, on: CanvasItem) -> void:
-	var words := str(e.p.get("text") if e.p.get("text") else e.o.get("text", "")).split(" ", false)
+func _sign(R, e, on: CanvasItem, other := "") -> void:
+	var words := (other if other != "" else str(e.p.get("text") if e.p.get("text") else e.o.get("text", ""))).split(" ", false)
 	var lines := []
 	var cur := ""
 	for w in words:
@@ -7114,7 +7491,7 @@ func _sign(R, e, on: CanvasItem) -> void:
 			cur = (cur + " " + w).strip_edges()
 	if cur != "":
 		lines.append(cur)
-	lines = lines.slice(0, 5)
+	lines = lines.slice(0, 9)
 	if lines.is_empty():
 		return
 	var f := ThemeDB.fallback_font
@@ -7307,6 +7684,9 @@ var god: bool:
 	set(v): R.cheat.god = v
 
 const Talk = preload("res://scripts/talk.gd")
+const WorldMap = preload("res://scripts/map.gd")
+var world_map = null
+var saved := {"done": 0, "open": {}}                     ## how far this player got
 var talk = null                                         ## the conversation on the screen
 var notes := []                                         ## notes that slide in: a quest, an achievement
 var won_ach := {}                                       ## achievements this player has
@@ -7361,13 +7741,22 @@ func _ready() -> void:
 	R.noted.connect(func(head, name): notes.append([head, name, 4.0]))
 	R.happened.connect(achievements)
 	_read_progress()
+	if data.get("map") is Dictionary and data.map.get("on", false):
+		world_map = WorldMap.new()
+		world_map.game = self
+		world_map.visible = false
+		var on_top := CanvasLayer.new()
+		on_top.layer = 9
+		add_child(on_top)
+		on_top.add_child(world_map)
+		world_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	R.countReset()
 	R.lives = float(data.lives)
 	R.heard.connect(func(sound, own): if state == "play": snd.play(own if own != "" else str(data.audio.get("sounds", {}).get(sound, sound))))
 	R.hushed.connect(func(all): snd.quiet() if all else snd.stop_music())
 	R.rumbled.connect(func(ms, power): for j in Input.get_connected_joypads(): Input.start_joy_vibration(j, power * 0.6, power, ms / 1000.0))
 	R.ended.connect(func(kind): show_menu(kind))
-	for n in [hud, fx, $Sky/Picture, $Sky/Weather, $Over/Weather, $Over/Dark, $Look/Filter, $Touch/Buttons]:
+	for n in [hud, fx, $Sky/Picture, $Sky/Weather, $Over/Weather, $Over/Dark, $Look/Filter, $Look/Style, $Touch/Buttons]:
 		n.game = self
 	if run and run.come_back(self):
 		return
@@ -7389,9 +7778,9 @@ func show_menu(kind: String) -> void:
 			menu_text.text = "%d level%s\n\n%s" % [data.levels.size(), "" if data.levels.size() == 1 else "s", data.credits]
 			if str(data.get("story", "")) != "":
 				menu_text.text = str(data.story) + "\n\n" + menu_text.text
-			list = [["Play", func(): two = false; start(0, true)], ["Quit", func(): get_tree().quit()]]
+			list = [["Play", func(): two = false; begin_run()], ["Quit", func(): get_tree().quit()]]
 			if data.get("two", false):
-				list.insert(1, ["Two players", func(): two = true; start(0, true)])
+				list.insert(1, ["Two players", func(): two = true; begin_run()])
 		"pause":
 			menu_title.text = "Paused"
 			menu_text.text = level.title
@@ -7402,7 +7791,12 @@ func show_menu(kind: String) -> void:
 			menu_title.text = "Level complete"
 			R.storyEvent("level", str(level_ix), 1)
 			menu_text.text = "Score %d   Time %s   Collected %d of %d" % [int(score), clock_text(level_time), coins, coins_total]
-			list = [["Next level", func(): start(next_ix if next_ix >= 0 else int(R.jumpTo) if R.jumpTo >= 0 else level_ix + 1, false)]]
+			var to: int = next_ix if next_ix >= 0 else int(R.jumpTo) if R.jumpTo >= 0 else int(R.nextIx(level_ix))
+			saved.done = maxi(int(saved.get("done", 0)), int(R.nextIx(level_ix)))
+			if R.jumpTo >= 0:
+				saved.open[str(to)] = true
+			_keep()
+			list = [["To the map" if world_map else "Next level", func(): show_map(to) if world_map else start(to, false)]]
 		"won":
 			var end := {"title": "You win", "text": ""}
 			for q in data.get("endings", []):
@@ -7433,6 +7827,29 @@ func show_menu(kind: String) -> void:
 			snd.music(song, kind != "title")
 		else:
 			snd.stop_music()
+
+
+func begin_run() -> void:
+	if world_map:
+		score = 0.0
+		R.totalTime = 0.0
+		R.countReset()
+		lives = int(R.startMax())
+		show_map(mini(int(saved.get("done", 0)), data.levels.size() - 1))
+	else:
+		start(0, true)
+
+
+func show_map(i: int) -> void:
+	menu.get_parent().visible = false
+	state = "map"
+	world_map.open_map(clampi(i, 0, data.levels.size() - 1))
+
+
+func _keep() -> void:
+	var f := FileAccess.open("user://progress.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(saved))
 
 
 func to_title() -> void:
@@ -7537,6 +7954,11 @@ func _fire_as(q) -> void:
 
 ## Achievements: kept for this player between games.
 func _read_progress() -> void:
+	var g := FileAccess.open("user://progress.json", FileAccess.READ)
+	if g:
+		var k = JSON.parse_string(g.get_as_text())
+		if k is Dictionary:
+			saved.merge(k, true)
 	var f := FileAccess.open("user://achievements.json", FileAccess.READ)
 	if f:
 		var q = JSON.parse_string(f.get_as_text())
@@ -7891,6 +8313,81 @@ func _ready() -> void:
 		var tint := CanvasModulate.new()
 		tint.color = Color(str(options.light))
 		add_child(tint)
+</script>
+<script type="text/plain" id="godot-map">
+extends Control
+## The world map between levels: pick where to go.
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+var at := 0
+
+
+func spot(i: int) -> Vector2:
+	var ids: Array = game.data.get("ids", [])
+	for q in game.data.map.nodes:
+		if i < ids.size() and str(q.id) == str(ids[i]):
+			return Vector2(float(q.x) * size.x, float(q.y) * size.y)
+	var n: int = game.data.levels.size()
+	var per := maxi(3, ceili(sqrt(n * 1.8)))
+	var row := i / per
+	var rows := ceili(n / float(per))
+	var col := per - 1 - i % per if row % 2 else i % per
+	return Vector2((0.1 + 0.8 * (col / float(per - 1) if per > 1 else 0.5)) * size.x, ((0.22 + 0.5 * row / float(rows - 1) + (0.05 if col % 2 else 0.0)) if rows > 1 else 0.45 + (0.1 if col % 2 else -0.04)) * size.y)
+
+
+func is_open(i: int) -> bool:
+	return i <= int(game.saved.get("done", 0)) or game.saved.get("open", {}).has(str(i))
+
+
+func open_map(i: int) -> void:
+	at = i
+	visible = true
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	var first: Button = null
+	for k in game.data.levels.size():
+		if game.data.map.get("hidden", []).has(float(k)) and not is_open(k):
+			continue
+		var b := Button.new()
+		b.text = str(k + 1)
+		b.tooltip_text = str(game.data.names[k])
+		b.custom_minimum_size = Vector2(190, 190)
+		b.size = b.custom_minimum_size
+		b.position = spot(k) - b.size / 2.0
+		b.disabled = not is_open(k)
+		b.add_theme_font_size_override("font_size", 90)
+		b.pressed.connect(func(): visible = false; game.start(k, false))
+		add_child(b)
+		if not b.disabled and (first == null or k == at):
+			first = b
+	if first:
+		first.grab_focus.call_deferred()
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.055, 0.07))
+	if game.data.map.get("art", "") != "":
+		draw_texture_rect(load("res://" + str(game.data.map.art)), Rect2(Vector2.ZERO, size), false)
+	for k in range(1, game.data.levels.size()):
+		if game.data.map.get("hidden", []).has(float(k)):
+			continue
+		draw_line(spot(k - 1), spot(k), Color(0.08, 0.07, 0.12, 0.6), 40)
+		draw_line(spot(k - 1), spot(k), Color("ffe9b0") if is_open(k) else Color(1, 1, 1, 0.5), 20)
+	var f := ThemeDB.fallback_font
+	draw_string_outline(f, Vector2(120, size.y - 90), "%d. %s" % [at + 1, game.data.names[at]], HORIZONTAL_ALIGNMENT_LEFT, -1, 90, 20, Color(0, 0, 0, 0.8))
+	draw_string(f, Vector2(120, size.y - 90), "%d. %s" % [at + 1, game.data.names[at]], HORIZONTAL_ALIGNMENT_LEFT, -1, 90)
+
+
+func _process(_dt: float) -> void:
+	if not visible:
+		return
+	for c in get_children():
+		if c is Button and c.has_focus() and int(c.text) - 1 != at:
+			at = int(c.text) - 1
+			queue_redraw()
 </script>
 <script type="text/plain" id="godot-piece">
 @tool
@@ -11443,11 +11940,10 @@ func givePower(k, secs, e):
 	pop(e.x, e.y - 40.0, "+" + S(secs) + " seconds" if k == "time" else PNAME.get(k) if PNAME.get(k) else "Power", e.o.get("color"))
 
 
-## What happens when the player touches things
 func finishLevel(x, y, to = null):
 	jumpTo = N(to) - 1.0 if N(to) > 0.0 and N(to) <= project.get("scenes").size() and (N(to) - 1.0) != sceneIx else -1.0
 	ending = 1.1
-	endKind = "won" if jumpTo < 0.0 and sceneIx >= (project.get("scenes").size() - 1.0) else "done"
+	endKind = "won" if jumpTo < 0.0 and nextIx(sceneIx) >= project.get("scenes").size() else "done"
 	audio_stopMusic()
 	sfx("win")
 	burst(x, y, project.get("accent"), 26.0, 900.0)
@@ -11466,6 +11962,19 @@ func finishLevel(x, y, to = null):
 	if RU.get("bonusNoHit") and hits == 0.0:
 		addScore(300.0)
 		pop(player.x, player.y - 340.0, "No hits +300", "#57c27a")
+
+
+## What happens when the player touches things
+func nextIx(i):
+	var j = i + 1.0
+	while j < project.get("scenes").size() and onlySecret(j):
+		j += 1.0
+	return j
+
+
+func onlySecret(j):
+	var to = func(sc, secret): return (sc.objects if sc.objects else []).any(func(g): return rnd(N(g.p.get("toLevel"))) == (j + 1.0) if g.role == "goal" and g.p and T(g.p.get("secret")) == secret else (T(g.p.get("secret")) == secret if g.role == "goal" and g.p else (g.p if g.role == "goal" else false)))
+	return project.get("scenes").any(func(sc): return to.call(sc, true)) and not project.get("scenes").any(func(sc): return to.call(sc, false))
 
 
 func rulesStep(dt):
@@ -12539,6 +13048,7 @@ var bag := {}                    ## Items kept between 3D levels of the same gam
 var bag_from := ""
 var had := {}
 var result := {}                 ## How the last 3D level ended.
+var styles := []                 ## The art style of every level, or null.
 var filters := []                ## The filter of every level, or null.
 var free := []                   ## Whether the player may zoom, for every level.
 var weathers := []               ## The weather over every 3D level, or null.
@@ -12571,6 +13081,7 @@ func go(ix: int, two: Node) -> bool:
 	if not worlds.has(str(ix)):
 		return false
 	filters = two.data.get("filters", [])
+	styles = two.data.get("styles", [])
 	free = two.data.get("free", [])
 	weathers = two.data.get("weathers", [])
 	effects = two.data.get("weather", {})
@@ -12595,6 +13106,17 @@ func begun() -> void:
 	near = Game.main.camera_distance
 	if at < weathers.size() and weathers[at] != null:
 		weather(weathers[at])
+	if at < styles.size() and styles[at] != null:
+		var under := CanvasLayer.new()
+		under.layer = 0
+		var s := ColorRect.new()
+		s.set_script(load("res://scripts/style.gd"))
+		under.add_child(s)
+		var again := BackBufferCopy.new()
+		again.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		under.add_child(again)
+		Game.main.add_child(under)
+		s.look(styles[at])
 	if at < filters.size() and filters[at] != null:
 		var layer := CanvasLayer.new()
 		layer.layer = 0
@@ -12784,7 +13306,7 @@ func _draw() -> void:
 	if game == null or game.R == null or game.state == "title" or game.level == null:
 		return
 	var R = game.R
-	if game.get_node("Look/Filter").visible:
+	if game.get_node("Look/Filter").visible or game.get_node("Look/Style").visible:
 		var view: Rect2 = game.view_box()
 		var k: float = 3840.0 / view.size.x
 		draw_set_transform(-view.position * k, 0.0, Vector2(k, k))
@@ -13072,6 +13594,46 @@ func quiet() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	spots.clear()
+</script>
+<script type="text/plain" id="godot-style">
+extends ColorRect
+## The art style of a level: watercolor, toy bricks, neon tubes and the rest. It redraws the finished picture, under the score.
+## Each style used in the game is a shader in the shaders folder. game.json says which level wears which one, under "styles".
+## Made with 4K Game Dev Studio. Produced by Jack Orville Rose Jr.
+
+var game = null
+var seen := -1
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _process(_dt: float) -> void:
+	if game and game.level_ix != seen:
+		seen = game.level_ix
+		var all: Array = game.data.get("styles", [])
+		look(all[seen] if seen < all.size() else null)
+	if not visible or material == null:
+		return
+	material.set_shader_parameter("area", Vector2(1920.0, 1920.0 * size.y / maxf(1.0, size.x)))
+	material.set_shader_parameter("clock", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
+	if game and game.has_method("view_box"):
+		var view: Rect2 = game.view_box()
+		material.set_shader_parameter("shift", (view.position * 1920.0 / maxf(1.0, view.size.x)).posmod(100000.0))
+
+
+## Puts a style on ({ id, k }, k is the strength), or takes it off with null.
+func look(f) -> void:
+	visible = f != null
+	if f == null:
+		material = null
+		return
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/style_" + str(f.id).replace("-", "_") + ".gdshader")
+	m.set_shader_parameter("amount", float(f.k))
+	material = m
 </script>
 <script type="text/plain" id="godot-talk">
 extends Control
@@ -13362,6 +13924,7 @@ var mute = false
 var n = null
 var name = null
 var o = {}
+var objects = null
 var on = null
 var open = false
 var opened = false
@@ -14410,6 +14973,7 @@ function draw() {
   }
   if (s.light && s.light !== 'none') { G.lightOver(c, s.light, 0, 0, s.w, s.h); G.lampsOver(c, s, et); }
   if (ptr.ghost) { c.save(); c.globalAlpha = 0.6; G.drawObject(c, ptr.ghost, 0, null, project); c.restore(); }
+  if (s.style && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.styleCanvas(stage, s.style, x0, y0, x1 - x0, y1 - y0, { wide: (x1 - x0) / (z * dpr) / 2, x: Math.max(0, view.x) / 2, y: Math.max(0, view.y) / 2, t: 1 }); }
   if (s.filter && showFilter) { const x0 = Math.max(0, Math.floor(-view.x * z * dpr)), y0 = Math.max(0, Math.floor(-view.y * z * dpr)), x1 = Math.min(bw, Math.ceil((s.w - view.x) * z * dpr)), y1 = Math.min(bh, Math.ceil((s.h - view.y) * z * dpr)); if (x1 > x0 && y1 > y0) G.filterCanvas(stage, s.filter, x0, y0, x1 - x0, y1 - y0, z * dpr, true); }
   if (showBoxes) {
     c.lineWidth = 2 / z;
@@ -17408,12 +17972,14 @@ if (!sky) { const n = skies.size + 1, q = await backdrop(s, s.w * (s.zoom < 1 ? 
   /* the faces people speak with, and what the shots look like */
   const faces = {}, shotsArt = {}, face9 = async function (a, like) { if (!a || faces[a]) return; const d = G.CAT_BY_ID[a], as = p.assets[String(a).slice(4)]; if (!d && !as) return; const w = as ? as.dw || as.w : d.w, hh = as ? as.dh || as.h : d.h, k = 380 / Math.max(w, hh), cv = document.createElement('canvas'); cv.width = cv.height = 400; const c = cv.getContext('2d'); c.translate(200, 200); G.drawObject(c, Object.assign({}, G.makeObject(d ? a : 'sh-rect', 0, 0, { a: a }), like ? { color: like.color, color2: like.color2 } : {}, { w: w * k, h: hh * k }), 0, null, p); const f = 'art/face-' + (Object.keys(faces).length + 1) + '.png'; add(f, await canvasBytes(cv)); faces[a] = f; };
   for (const s of p.scenes) for (const o of s.objects || []) { if (o.p && o.p.talk) { await face9(o.a, o); const t = G.talkOf(o.p.talk); if (t) for (const q of t.sets) for (const l of q.lines) await face9(l.a); } if (o.role === 'player') { await face9(o.a, o); const look9 = o.p && o.p.shotLook; if (look9 && look9 !== 'bar' || o.p && o.p.shotColor) { const col9 = o.p.shotColor || '', key = (look9 || 'bar') + '|' + col9; if (!shotsArt[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); c.scale(2, 2); G.shotPic(c, look9 || 'bar', 64, 64, 1, 0, col9 || { bubble: '#8fe0ff', star: '#ffd23f', fire: '#ff6a2f', arrow: '#e5372b', laser: '#ff4d6d', leaf: '#57c27a', note: '#8e7bff', heart: '#ff4d6d', bolt: '#ffe14a', rock: '#9a938a', feather: '#dfeaf5', ball: '#35c3e8' }[look9] || '#ffb13b', 1, 0); const f = 'art/shot-' + (Object.keys(shotsArt).length + 1) + '.png'; add(f, await canvasBytes(cv)); shotsArt[key] = f; } } } }
-  add('game.json', JSON.stringify({ counters: p.counters, quests: p.quests, achs: p.achs, endings: p.endings, hud: p.hud, two: p.two, story: p.story, ids: p.scenes.map(s => s.id), faces: faces, shots: shotsArt, worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, accent: p.accent, lives: p.lives, levels: levels, music: p.scenes.map(s => s.music || 'none'), filters: p.scenes.map(s => G.filterOf(s.filter)), weather: G.weatherData(p.scenes.map(s => s.weather)), weathers: p.scenes.map(s => s.kind === '3d' && s.weather && s.weather !== 'none' ? { id: s.weather, wx: s.wx || {} } : null), free: p.scenes.map(s => !!((s.d3 && s.d3.cam) || {}).free), kit: kit, roles: roles, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay == null ? 3 : A.stay, events: G.EVENTS, own_events: A.events || {}, sounds: sounds, files: files } }, null, 1));
-  for (const k of ['game', 'rules', 'rules_base', 'thing', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'filter', 'touch', 'talk']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
+  const map9 = p.map && p.map.on ? Object.assign({}, p.map, { hidden: p.scenes.map((s, i) => i).filter(i => { const to = (q, sec) => (q.objects || []).some(g => g.role === 'goal' && g.p && !!g.p.secret === sec && Math.round(+g.p.toLevel || 0) === i + 1); return i && p.scenes.some(q => to(q, true)) && !p.scenes.some(q => to(q, false)); }) }) : undefined; if (map9) { const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; const c = cv.getContext('2d'), im = p.map.pic ? G.getImage(p, p.map.pic.slice(4)) : null; if (im && im.naturalWidth) { const z = Math.max(1920 / im.naturalWidth, 1080 / im.naturalHeight); c.drawImage(im, (1920 - im.naturalWidth * z) / 2, (1080 - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z); } else { c.scale(0.5, 0.5); G.drawBackdrop(c, { bg: p.map.bg, bgTop: '#4aa8f0', bgBottom: '#cfeeff', w: VW * 2, h: VH }, 0, 0, 0, true); } map9.art = 'art/worldmap.png'; add(map9.art, await canvasBytes(cv)); }
+  for (const k of new Set(p.scenes.map(s => (G.normStyle(s.style) || {}).id).filter(Boolean))) add('shaders/style_' + k.replace(/-/g, '_') + '.gdshader', G.styleCode(k, true));
+  add('game.json', JSON.stringify({ map: map9, names: p.scenes.map(s => s.name), counters: p.counters, quests: p.quests, achs: p.achs, endings: p.endings, hud: p.hud, two: p.two, story: p.story, ids: p.scenes.map(s => s.id), faces: faces, shots: shotsArt, worlds: three ? three.worlds : undefined, name: p.name, credits: p.credits, accent: p.accent, lives: p.lives, levels: levels, music: p.scenes.map(s => s.music || 'none'), filters: p.scenes.map(s => G.filterOf(s.filter)), styles: p.scenes.map(s => G.normStyle(s.style)), weather: G.weatherData(p.scenes.map(s => s.weather)), weathers: p.scenes.map(s => s.kind === '3d' && s.weather && s.weather !== 'none' ? { id: s.weather, wx: s.wx || {} } : null), free: p.scenes.map(s => !!((s.d3 && s.d3.cam) || {}).free), kit: kit, roles: roles, audio: { musicVol: A.musicVol, soundVol: A.soundVol, fade: A.fade, resume: A.resume, steps: A.steps, stay: A.stay == null ? 3 : A.stay, events: G.EVENTS, own_events: A.events || {}, sounds: sounds, files: files } }, null, 1));
+  for (const k of ['game', 'rules', 'rules_base', 'thing', 'piece', 'level', 'sound', 'screen', 'effects', 'sky', 'weather', 'dark', 'filter', 'style', 'touch', 'talk', 'map']) add('scripts/' + k + '.gd', $('godot-' + k).textContent.replace(/^\n/, ''));
   const col = 'Color(' + [1, 3, 5].map(i => gdNum(parseInt(p.accent.slice(i, i + 2), 16) / 255)).join(', ') + ', 1)';
-  const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch', 'filter'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
+  const full = 'anchors_preset = 15\nanchor_right = 1.0\nanchor_bottom = 1.0\nmouse_filter = 2\n', ids = ['game', 'sound', 'effects', 'screen', 'sky', 'weather', 'dark', 'touch', 'filter', 'style'], sc = k => 'script = ExtResource("' + (ids.indexOf(k) + 1) + '")\n', node = (name, type, parent, body) => '\n[node name="' + name + '" type="' + type + '"' + (parent ? ' parent="' + parent + '"' : '') + ']\n' + (body || '');
   add('main.tscn', '[gd_scene load_steps=' + (ids.length + 1) + ' format=3]\n\n' + ids.map((k, i) => '[ext_resource type="Script" path="res://scripts/' + k + '.gd" id="' + (i + 1) + '"]').join('\n') + '\n' + node('Game', 'Node2D', '', sc('game')) + node('Camera', 'Camera2D', '.') + node('Effects', 'Node2D', '.', 'z_index = 50\n' + sc('effects')) + node('Sound', 'Node', '.', sc('sound')) +
-    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Weather', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('weather') + 'back = true\n') + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Look', 'CanvasLayer', '.', 'layer = 3\n') + node('Filter', 'ColorRect', 'Look', 'visible = false\n' + full + sc('filter')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
+    node('Sky', 'CanvasLayer', '.', 'layer = -10\n') + node('Picture', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('sky')) + node('Weather', 'Control', 'Sky', 'layout_mode = 3\n' + full + sc('weather') + 'back = true\n') + node('Over', 'CanvasLayer', '.', 'layer = 2\n') + node('Weather', 'Control', 'Over', 'layout_mode = 3\n' + full + sc('weather')) + node('Dark', 'ColorRect', 'Over', 'visible = false\n' + full + sc('dark')) + node('Look', 'CanvasLayer', '.', 'layer = 3\n') + node('Style', 'ColorRect', 'Look', 'visible = false\n' + full + sc('style')) + node('Again', 'BackBufferCopy', 'Look', 'copy_mode = 2\n') + node('Filter', 'ColorRect', 'Look', 'visible = false\n' + full + sc('filter')) + node('Hud', 'CanvasLayer', '.', 'layer = 5\n') + node('Screen', 'Control', 'Hud', 'layout_mode = 3\n' + full + sc('screen')) + node('Touch', 'CanvasLayer', '.', 'layer = 6\n') + node('Buttons', 'Control', 'Touch', 'visible = false\nlayout_mode = 3\n' + full + sc('touch')) +
     node('Menu', 'CanvasLayer', '.', 'layer = 10\n') + node('Panel', 'ColorRect', 'Menu', full.replace('mouse_filter = 2\n', '') + 'color = Color(0.05, 0.055, 0.07, 0.78)\n') + node('Box', 'VBoxContainer', 'Menu/Panel', 'layout_mode = 1\n' + full.replace('mouse_filter = 2\n', '') + 'alignment = 1\ntheme_override_constants/separation = 48\n') + node('Title', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 200\ntheme_override_colors/font_color = ' + col + '\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Text', 'Label', 'Menu/Panel/Box', 'layout_mode = 2\ntheme_override_font_sizes/font_size = 64\nhorizontal_alignment = 1\nautowrap_mode = 3\n') + node('Buttons', 'VBoxContainer', 'Menu/Panel/Box', 'layout_mode = 2\nsize_flags_horizontal = 4\ntheme_override_constants/separation = 24\n'));
   add('project.godot', '; Godot 4 project made with 4K Game Dev Studio. ' + p.credits.replace(/[\r\n]+/g, ' ') + '\n\nconfig_version=5\n\n[application]\n\nconfig/name=' + gdText(p.name) + '\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("4.2")\nboot_splash/bg_color=Color(0, 0, 0, 1)\nconfig/icon="res://icon.png"\n\n[display]\n\nwindow/size/viewport_width=3840\nwindow/size/viewport_height=2160\nwindow/size/window_width_override=1600\nwindow/size/window_height_override=900\nwindow/stretch/mode="canvas_items"\nwindow/stretch/aspect="keep"\n\n[physics]\n\ncommon/physics_ticks_per_second=120\n\n[rendering]\n\ntextures/canvas_textures/default_texture_filter=2\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n');
   const ib = await iconBlob(512, p); add('icon.png', new Uint8Array(await ib.arrayBuffer())); add('.gitignore', '.godot/\n');
@@ -17439,7 +18005,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '7.7';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '7.8';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   let once = ''; try { once = sessionStorage.getItem('gds.fresh') || ''; if (once !== BUILD9) sessionStorage.setItem('gds.fresh', BUILD9); } catch (e) { once = BUILD9; }
@@ -18263,6 +18829,7 @@ function steps2(m, G2) {
   { const wx = WX9[m.id] || (G2.was.weather !== 'none' && G2.was.weather) || 'breeze'; out.push(pickStep('Add weather', 'There are ' + Object.keys(G.WX).length + ' effects, from rain to confetti. Try "' + G.WX[wx].n + '". "See all" shows every one of them moving, and the sliders set the amount, speed, wind and size.', 'levels', 'lv-weather', () => S().weather || 'none', wx)); }
   for (const q of gameSteps2(S().gravity && ['swim', 'shmup'].indexOf(m.id) < 0)) out.push(q);
   out.push({ t: 'Give it a look', say: 'A filter changes the colors of the whole level. Pick any of the 31. "None" takes it off again, and I take it off after this step so you see your own colors.', enter: function () { open9('levels'); S().filter = null; const b = document.querySelector('#pane-levels .ftile[data-f="sepia"]'); if (b) b.scrollIntoView({ block: 'center' }); }, at: () => el9('#pane-levels .ftile[data-f="sepia"]'), done: () => !!S().filter, auto: () => { const b = document.querySelector('#pane-levels .ftile[data-f="sepia"]'); if (b) b.click(); }, after: function () { setTimeout(function () { if (!guide) return; setFilter(null); refreshLevels(); }, 1200); } });
+  out.push({ t: 'Draw it in an art style', say: 'This drop-down redraws the whole level: watercolor, toy bricks, neon tubes, stained glass and 95 more. Try one. I take it off after this step.', enter: function () { S().style = null; styleSync(); }, at: () => el9('#styleTop'), done: () => !!S().style, auto: () => setStyle({ id: 'watercolor', k: 1 }), after: function () { setTimeout(function () { if (!guide) return; setStyle(null); refreshLevels(); }, 2600); } });
   { let z0; out.push({ t: 'Set the zoom', say: 'Zoom decides how much of the level the player sees. Drag the slider and watch the dashed frame. Normal is 100%.', enter: function () { open9('levels'); z0 = S().zoom || 1; const e = $('lv-zoom'); if (e) e.scrollIntoView({ block: 'center' }); }, at: () => el9('#lv-zoom'), done: () => (S().zoom || 1) !== z0, auto: () => { const e = $('lv-zoom'); if (e) { e.value = -0.25; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } } }); }
   if (m.id === 'boss' || m.id === 'explore') out.push(pickStep('Set the camera', 'Choose "Screen by screen": the camera holds still and jumps when the hero walks out of the picture.', 'levels', 'cm-how', () => (S().cam || {}).follow || 'smooth', 'screens'));
   else out.push({ t: 'Add a camera', say: 'Press "Opening shot". The level starts there, then glides to the hero. The Cameras group in the Library has eight more.', enter: function () { see9(lose.x, lose.y); open9('levels'); const b = txt9('#pane-levels button', 'Opening shot'); if (b) b.scrollIntoView({ block: 'center' }); }, at: () => txt9('#pane-levels button', 'Opening shot'), done: () => S().objects.some(o => o.role === 'camera' && o.p && o.p.shot === 'start'), auto: () => addCamera('start') });
@@ -18797,6 +19364,67 @@ const TAKEN = ['coin', 'life', 'key', 'powerup', 'enemy', 'switch', 'checkpoint'
   if (o.role !== 'none' && o.role !== 'hill' && o.role !== 'camera') { const own = P.sw || P.sh || P.sy, b = h('details', { class: 'more' }, h('summary', { text: 'Solid area' + (own ? ' (your own)' : '') }), h('p', { class: 'note', text: 'The part that can be stood on or touched. Turn on Hit boxes to see it.' }), slide9('Width', P.sw || 100, 5, 200, 1, (v, f) => f && set('sw', v === 100 ? '' : v), '%'), slide9('Height', P.sh || 100, 2, 200, 1, (v, f) => f && set('sh', v === 100 ? '' : v), '%'), slide9('Up or down', P.sy || 0, -60, 60, 1, (v, f) => f && set('sy', v), '%'), own ? h('button', { class: 'wide', type: 'button', text: 'As drawn', onclick: () => { for (const q of selected()) if (q.p) { delete q.p.sw; delete q.p.sh; delete q.p.sy; } commit(); renderInspector(); } }) : null); if (own) b.open = true; parts.push(b); }
   if (parts.length) { const ex = [...box.querySelectorAll('.sec h3')].find(q => q.textContent === 'Extras'); if (ex) for (const q of parts) ex.closest('.sec').appendChild(q); else box.appendChild(sec('Extras', ...parts)); }
 }; }
+
+/* ---------- the world map: drag the levels where they belong ---------- */
+function mapDialog9() {
+  const M = project.map = Object.assign({ on: false, bg: 'day', pic: '', nodes: [] }, project.map), n = project.scenes.length, W = 960, H = 540, cv = h('canvas', { width: W, height: H, class: 'mapcv', 'aria-label': 'World map. Drag a number to move a level' }), c = cv.getContext('2d');
+  const auto = i => { const per = Math.max(3, Math.ceil(Math.sqrt(n * 1.8))), row = Math.floor(i / per), rows = Math.ceil(n / per), col = row % 2 ? per - 1 - i % per : i % per; return { x: 0.1 + 0.8 * (per > 1 ? col / (per - 1) : 0.5), y: rows > 1 ? 0.22 + 0.5 * row / (rows - 1) + (col % 2 ? 0.05 : 0) : 0.45 + (col % 2 ? 0.1 : -0.04) }; }, at = i => M.nodes.find(q => q.id === project.scenes[i].id) || auto(i);
+  const paint = function () { c.setTransform(1, 0, 0, 1, 0, 0); const im = M.pic && G.getImage ? G.getImage(project, M.pic.slice(4)) : null; c.save(); c.scale(W / VW, H / VH); if (im && im.complete && im.naturalWidth) { const z = Math.max(VW / im.naturalWidth, VH / im.naturalHeight); c.drawImage(im, (VW - im.naturalWidth * z) / 2, (VH - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z); } else G.drawBackdrop(c, { bg: M.bg, bgTop: '#4aa8f0', bgBottom: '#cfeeff', w: VW * 2, h: VH }, 0, 0, 0, true); c.restore();
+    for (let i = 1; i < n; i++) { const a = at(i - 1), b = at(i); c.beginPath(); c.moveTo(a.x * W, a.y * H); c.lineTo(b.x * W, b.y * H); c.strokeStyle = 'rgba(20,18,30,.6)'; c.lineWidth = 11; c.stroke(); c.strokeStyle = '#ffe9b0'; c.lineWidth = 5; c.stroke(); }
+    project.scenes.forEach((s, i) => { if (is3d(s)) return; for (const g of s.objects) if (g.role === 'goal' && g.p && g.p.secret && g.p.toLevel > 0 && g.p.toLevel <= n) { const a = at(i), b = at(g.p.toLevel - 1); c.beginPath(); c.moveTo(a.x * W, a.y * H); c.lineTo(b.x * W, b.y * H); c.setLineDash([3, 12]); c.strokeStyle = '#c8a8ff'; c.lineWidth = 5; c.stroke(); c.setLineDash([]); } });
+    for (let i = 0; i < n; i++) { const q = at(i); c.beginPath(); c.arc(q.x * W, q.y * H, 19, 0, 7); c.fillStyle = project.accent; c.fill(); c.strokeStyle = '#17181a'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#17181a'; c.font = '800 18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), q.x * W, q.y * H + 1); } };
+  let drag = -1; const pos = e => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0.03, 0.97), clamp((e.clientY - r.top) / r.height, 0.06, 0.88)]; };
+  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); drag = -1; for (let i = 0; i < n; i++) { const q = at(i); if (Math.hypot((q.x - x) * W, (q.y - y) * H) < 30) drag = i; } if (drag >= 0) cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointermove', e => { if (drag < 0) return; const [x, y] = pos(e), id = project.scenes[drag].id; let q = M.nodes.find(k => k.id === id); if (!q) M.nodes.push(q = { id: id }); q.x = +x.toFixed(3); q.y = +y.toFixed(3); paint(); }); cv.addEventListener('pointerup', () => { if (drag >= 0) commit(); drag = -1; });
+  dialog('World map', [h('p', { text: 'Between levels the player walks from number to number and picks where to go. Drag the numbers. A level that only a secret exit leads to stays hidden until somebody finds that exit.' }), checkIn('wm-on', 'This game has a world map', M.on, v => { M.on = v; commit(); }), cv, kv(field('wm-bg', 'Background', selIn('wm-bg', M.pic || M.bg, G.BACKDROPS.map(b => [b.id, b.name]).concat(ownPics().map(a => ['img:' + a.id, 'My picture: ' + a.name])), v => { if (/^img:/.test(v)) M.pic = v; else { M.pic = ''; M.bg = v; } commit(); paint(); setTimeout(paint, 300); }))), n < 2 ? h('p', { class: 'note', text: 'Add a second level first.' }) : null], [['Lay it out again', () => { M.nodes = []; commit(); mapDialog9(); }], ['Done', null, 'primary']]); $('dlg').classList.add('big'); paint(); setTimeout(paint, 300);
+}
+function boardDialog() {
+  const q = project.board || { url: '', key: '' }; dialog('Best times', [h('p', { text: 'Every level remembers the best time on the player’s own device, and shows it on the title screen.' }), checkIn('bd-on', 'Show best times on the title screen', project.best !== false, v => { project.best = v; commit(); }), h('h3', { text: 'A board for everyone, online' }), h('p', { class: 'note', text: 'This needs a small table of your own on the internet, for example a free Supabase project. Make a table called best_times with the columns game, level, name (text) and time (number), and let anyone add and read rows. Then paste its address here.' }), kv(field('bd-url', 'Address', h('input', { id: 'bd-url', type: 'text', value: q.url, placeholder: 'https://yours.supabase.co/rest/v1/best_times', maxlength: 300, onchange: function () { q.url = this.value.trim(); if (q.url && !/^https:\/\//.test(q.url)) { toast('It starts with https://'); return; } project.board = q.url ? q : undefined; commit(); } })), field('bd-key', 'Public key', h('input', { id: 'bd-key', type: 'text', value: q.key, placeholder: 'the publishable key, never a secret one', maxlength: 400, onchange: function () { if (/secret|service_role/i.test(this.value)) { this.value = ''; return toast('That is a secret key. Use the public one: everyone who plays can read it.', 5000); } q.key = this.value.trim(); if (q.url) project.board = q; commit(); } })))], [['Done']]);
+}
+STORY9.push('board');
+MENUS.Game = (old => () => old().concat([['World map…', mapDialog9, project.map && project.map.on ? 'on' : ''], ['Best times…', boardDialog]]))(MENUS.Game);
+/* =====================================================================
+   ART STYLES IN THE EDITOR: the drop-down in the bar, the drop-down and the pictures in the Level pane and the 3D World tab,
+   the strength, one style on every level, and the preview while building. Produced by Jack Orville Rose Jr.
+   ===================================================================== */
+const STYLE_CREDIT = 'The set of styles and their names follow Lemo-Opuscar by Lemomo (LemoLab). The looks are drawn by this studio\'s own code.';
+function setStyle(f, all, quiet) { f = G.normStyle(f); for (const s of all ? project.scenes : [S()]) if (f) s.style = copyOf(f); else delete s.style; commit(); redraw(); look3(); queueSave(); if (!quiet) styleSync(); }
+function styleOptions(sel) {                         // all 99 in their 15 groups
+  sel.appendChild(h('option', { value: '', text: 'No art style' })); G.STYLE_GROUPS.forEach((g, i) => { const og = h('optgroup', { label: g }); for (const k in G.STYLES) if (G.STYLES[k].g === i) og.appendChild(h('option', { value: k, text: G.STYLES[k].n })); sel.appendChild(og); }); return sel;
+}
+const styleSels = new Set();
+function stylePick(extra) { const s = styleOptions(h('select', Object.assign({ 'aria-label': 'Art style of this level', title: 'Draw this whole level in an art style', onchange: function () { const was = S().style; setStyle(this.value ? { id: this.value, k: was ? was.k : 1 } : null); if (this.value && !showFilter) toast('The look shows in the game. Turn on Options, "Show the filter while building" to see it here too.'); } }, extra || {}))); if (project) s.value = (S().style || {}).id || ''; styleSels.add(s); return s; }
+function styleSync() { const v = (S() && S().style || {}).id || ''; for (const s of styleSels) { if (!s.isConnected) { styleSels.delete(s); continue; } if (s.value !== v) s.value = v; s.classList.toggle('on', !!v); } for (const q of document.querySelectorAll('.stylebox')) if (q._sync) q._sync(); }
+function styleBox(three) {
+  const box = h('div', { class: 'stylebox' }), more = h('div', {}); box.append(stylePick(), more); let wait = 0;
+  const side = function () { const f = S().style; more.textContent = ''; if (f) { const out = h('b', { text: Math.round(f.k * 100) }), put = (v, done) => { clearTimeout(wait); if (done) setStyle({ id: S().style.id, k: v / 100 }, false, true); else { S().style.k = v / 100; wait = setTimeout(function () { redraw(); look3(); }, 30); } }; more.appendChild(h('label', { class: 'fsl' }, h('span', { text: 'Strength' }), h('input', { type: 'range', min: 5, max: 100, step: 5, value: Math.round(f.k * 100), 'aria-label': 'Strength of the art style', oninput: function () { out.textContent = this.value; put(+this.value, false); }, onchange: function () { put(+this.value, true); } }), out)); }
+    more.appendChild(h('div', { class: three ? 'btns' : 'row' }, h('button', { class: three ? '' : 'wide', type: 'button', text: 'See all 99 on this level', onclick: styleGallery }), f ? h('button', { class: three ? '' : 'wide', type: 'button', text: 'Use on every level', onclick: function () { setStyle(S().style, true); toast(G.STYLES[S().style.id].n + ' is on all ' + project.scenes.length + ' levels'); } }) : null)); };
+  box._sync = side; side(); return box;
+}
+function styleGallery() {                            // a picture of the open level in every style
+  const base = stylePic(), list = h('div', { class: 'sgrid' }), find = h('input', { type: 'search', placeholder: 'Search styles', 'aria-label': 'Search styles' }), tiles = [], k0 = S().style ? S().style.id : ''; let run = true;
+  const tile = function (id) { const c = h('canvas', { width: 320, height: 180 }), b = h('button', { type: 'button', class: 'ftile', 'data-s': id, 'aria-pressed': String(k0 === id), onclick: function () { const was = S().style; setStyle(id ? { id: id, k: was ? was.k : 1 } : null); for (const t of tiles) t.b.setAttribute('aria-pressed', String(t.id === id)); toast(id ? G.STYLES[id].n + ' is on this level' : 'No art style on this level'); } }, c, h('span', { text: id ? G.STYLES[id].n : 'No art style' })); const t = { id: id, b: b, c: c, done: false, words: id ? (G.STYLES[id].n + ' ' + G.STYLE_GROUPS[G.STYLES[id].g]).toLowerCase() : 'none' }; tiles.push(t); return b; };
+  list.appendChild(h('div', { class: 'sgrid2' }, tile(''))); const parts = [];
+  G.STYLE_GROUPS.forEach((g, i) => { const d = h('div', { class: 'sgrid2' }); for (const k in G.STYLES) if (G.STYLES[k].g === i) d.appendChild(tile(k)); const q = h('div', {}, h('h3', { text: g }), d); parts.push(q); list.appendChild(q); });
+  find.addEventListener('input', function () { const w = this.value.trim().toLowerCase().split(/\s+/).filter(Boolean); for (const t of tiles) t.b.hidden = !w.every(x => t.words.includes(x)); for (const q of parts) q.hidden = !q.querySelector('.ftile:not([hidden])'); });
+  const paint = function () { if (!run || $('veil').hidden) { run = false; return; } const see = list.getBoundingClientRect(), t0 = performance.now(); let n = 0; for (const t of tiles) { if (t.done || t.b.hidden) continue; n++; const r = t.b.getBoundingClientRect(); if (r.bottom < see.top - 200 || r.top > see.bottom + 200) continue; t.done = true; const x = t.c.getContext('2d'); x.drawImage(base, 0, 0, 320, 180); if (t.id) { const big = h('canvas', { width: 960, height: 540 }); big.getContext('2d').drawImage(base, 0, 0, 960, 540); G.styleCanvas(big, { id: t.id, k: 1 }, 0, 0, 0, 0, { t: 1 }); x.drawImage(big, 0, 0, 320, 180); } if (performance.now() - t0 > 24) break; } if (n) requestAnimationFrame(paint); else run = false; };
+  dialog('Art styles', [h('p', { class: 'note', text: 'Your open level in each of the 99 styles. Click one to use it. The score and the menus stay as they are.' }), find, list, h('p', { class: 'note', text: STYLE_CREDIT })], [['Done', function () { run = false; refreshAll(); }]]); $('dlg').classList.add('big'); base.ready.then(function () { for (const t of tiles) t.done = false; requestAnimationFrame(paint); }); requestAnimationFrame(paint);
+}
+function stylePic() {                                // the open level as it is, 960 wide
+  const s = S(), c = h('canvas', { width: 960, height: 540 }), x = c.getContext('2d'); c.ready = Promise.resolve();
+  if (is3d(s)) { const u = PIC3.get(s.id); if (u) c.ready = new Promise(function (ok) { const im = new Image(); im.onload = function () { x.drawImage(im, 0, 0, 960, 540); ok(); }; im.onerror = ok; im.src = u; }); try { const g = $('c3'); if (in3d() && ed3 && g && g.width) { ed3.world.screen.render(); const r = Math.max(960 / g.width, 540 / g.height); x.drawImage(g, (960 - g.width * r) / 2, (540 - g.height * r) / 2, g.width * r, g.height * r); c.ready = Promise.resolve(); } } catch (e) { /* the saved picture is used */ } return c; }
+  const v = viewBox(), z = Math.max(1, s.zoom || 1), w = VW / z, hh = VH / z, big = h('canvas', { width: Math.round(960 * z), height: Math.round(540 * z) }); big._plain = true; G.renderStill(big, project, s, clamp(v.cx - w / 2, 0, Math.max(0, s.w - w)), clamp(v.cy - hh / 2, 0, Math.max(0, s.h - hh)), 0); x.drawImage(big, 0, 0, 960, 540, 0, 0, 960, 540); return c;
+}
+/* the drop-down in the bar, the section in the Level pane, the 3D World tab and the menu */
+{ const s = stylePick({ id: 'styleTop', class: 'edit-only styletop' }); const at = $('zoom100'); at.after(h('span', { class: 'sep edit-only' }), s); const s3 = stylePick({ class: 'tx styletop' }); const q = document.querySelector('#strip3 .sp'); if (q) q.before(s3); styleSels.add(s3); }
+const styleSection = () => sec('Art style', h('p', { class: 'note', text: 'Draws the whole level as watercolor, toy bricks, neon tubes and 96 more. Works in 2D and 3D, in web games and in Godot.' }), styleBox());
+{ const lv0 = refreshLevels; refreshLevels = function () { lv0(); styleSync(); if (is3d(S())) return; const p = $('pane-levels'), f = [...p.querySelectorAll('.sec h3')].find(q => q.textContent === 'Filter'); p.insertBefore(styleSection(), f ? f.closest('.sec') : p.lastElementChild); }; }
+Object.assign(SHELL3, { styleBox: () => styleBox(true) });
+{ const sy0 = sync3; sync3 = function () { sy0(); styleSync(); }; }
+MENUS.Level = (old => () => { const L = old(), c = (S().style || {}).id || '', at = L.findIndex(q => q && q[0] === 'Filter'); L.splice(at < 0 ? L.length : at, 0, ['Art style', () => {}, c ? G.STYLES[c].n : '', { sub: () => [['See all 99 on this level…', styleGallery], ['No art style', () => { setStyle(null); refreshAll(); }, '', { on: !c }], null].concat(Object.keys(G.STYLES).map(k => [G.STYLES[k].n, () => { setStyle({ id: k, k: 1 }); refreshAll(); }, '', { on: c === k }])) }]); return L; })(MENUS.Level);
+/* the 3D view while building: painted over right after each frame */
+let worn3 = null;
+function style3() { if (!ed3 || !ed3.world) return; ed3.world.screen.after = function () { if (game) { if (worn3) worn3.off(); return; } const f = in3d() && showFilter ? S().style : null; if (!f) { if (worn3) worn3.off(); return; } if (!worn3) worn3 = G.wearStyle($('c3')); worn3.draw(f, { t: 1, max: 1920, css: 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none', filter: $('c3').style.filter }); }; }
+{ const l0 = look3; look3 = function () { l0(); style3(); if (in3d() && !game && ed3 && ed3.wake) ed3.wake(); }; }
 /* =====================================================================
    START. If the page is republished while open, the work in hand comes back.
    ===================================================================== */
@@ -18807,7 +19435,7 @@ function start(data) {
     if (data.assetsFrom === 'saved') { const sv = loadSaved(); if (sv) raw.assets = sv.assets; }   // pictures were left in browser storage
     project = G.normProject(raw);
   } else project = loadSaved();
-  if (!project) { project = tplPlatformer(); fresh = true; }
+  if (!project) { project = demoProject('platformer'); fresh = true; }
   setProject(project, true);
   if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
   back3(); refreshAll(); findClips();

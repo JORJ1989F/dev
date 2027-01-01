@@ -2,7 +2,7 @@
    Produced by Jack Orville Rose Jr. */
 'use strict';
 (() => {
-const T = THREE, G = window.GDS3 = window.GDS3 || {}; G.BUILD = '7.7';
+const T = THREE, G = window.GDS3 = window.GDS3 || {}; G.BUILD = '7.8';
 const V3 = T.Vector3;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -371,7 +371,7 @@ class Screen {
     if (cw) { this.cssW = cw; this.cssH = ch; } const long = Math.max(this.cssW, this.cssH), k = Math.min(G.RES[this.target()] / long, this.max / long); const w = Math.max(2, Math.round(this.cssW * k)), h = Math.max(2, Math.round(this.cssH * k));
     if (this.comp && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.r.setSize(w, h, false); this.comp.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   }
-  render(dt = .016) { this.r.info.reset(); this.bp.strength = this.bloom; this.bp.enabled = this.bloom > .01; this.comp.render(dt); }
+  render(dt = .016) { this.r.info.reset(); this.bp.strength = this.bloom; this.bp.enabled = this.bloom > .01; this.comp.render(dt); if (this.after) this.after(dt); }
   /* keep it smooth: step the pixel count down when frames take too long */
   pace(ms) { if (!this.auto) return false; this.acc = (this.acc || 0) + ms; this.cnt = (this.cnt || 0) + 1; if (this.acc < 1400) return false; const a = this.acc / this.cnt; this.acc = this.cnt = 0; const m = 3 - ['4K', '1440p', '1080p', '720p'].indexOf(this.res); if (a > 30 && this.drop < m) { this.drop++; this.size(); return true; } return false; }
   shot(w, h, cam) {

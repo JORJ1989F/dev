@@ -42,7 +42,7 @@ function createGame(host, projectIn, opts) {
   const cheat = { god: !!opts.god, slow: !!opts.slow, boxes: !!opts.boxes };
   const PKEY = 'gds4k.progress.' + project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
   let progress = { done: 0, best: {}, stars: {}, achs: {}, secrets: {}, foes: 0 };
-  try { const j = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (j && typeof j.done === 'number') progress = { done: j.done | 0, best: j.best || {}, stars: j.stars || {}, achs: j.achs || {}, secrets: j.secrets || {}, foes: j.foes || 0 }; } catch (e) {}
+  try { const j = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (j && typeof j.done === 'number') progress = { done: j.done | 0, best: j.best || {}, stars: j.stars || {}, open: j.open || {}, achs: j.achs || {}, secrets: j.secrets || {}, foes: j.foes || 0 }; } catch (e) {}
   const saveProgress = () => { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch (e) {} };
 
   setT('name', project.name); setT('credits', project.credits);
@@ -50,15 +50,22 @@ function createGame(host, projectIn, opts) {
   $$('[data-act="quit"]').forEach(b => { b.textContent = opts.standalone ? 'Quit to title' : 'Back to editor'; });
 
   /* ---------- the filter of the level: on the picture, under the score and the menus ---------- */
-  let fil = null, fil3 = null, hudCv = null;
+  let fil = null, fil3 = null, hudCv = null, sty2 = null, sty3 = null; const dressed = () => !!(scene.filter || scene.style);
   function lookOf() {
     const f = scene.filter; if (!fil) { fil = document.createElement('div'); fil.className = 'gds-fil'; root.insertBefore(fil, cv.nextSibling); }
-    const on = !!f && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
-    if (on && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; root.insertBefore(hudCv, fil.nextSibling); } if (hudCv) { hudCv.hidden = !on; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
-    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } if (fil3.previousSibling !== st3.cv) st3.cv.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+    const on = !!f && !is3, lay9 = dressed() && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
+    if (lay9 && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; fil.after(hudCv); } if (hudCv) { hudCv.hidden = !lay9; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
+    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } const over9 = sty3 && sty3.on ? sty3.cv : st3.cv; if (fil3.previousSibling !== over9) over9.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+  }
+  const reach9 = () => settings.quality === '2160' || settings.quality === '1440' || settings.quality === 2160 || settings.quality === 1440 ? 2560 : 1920;
+  function styleOf() {                               // the art style of a 2D level, painted over the finished picture
+    if (!scene.style || is3) { if (sty2) sty2.off(); return; } if (!sty2) sty2 = wearStyle(cv); sty2.draw(scene.style, { t: tGame, x: camX * zoom / 2, y: camY * zoom / 2, max: reach9(), css: 'pointer-events:none;width:' + cv.style.width + ';height:' + cv.style.height, filter: cv.style.filter });
+  }
+  function styleOf3() {                              // the same in 3D, right after the frame
+    if (!scene.style || !is3 || !st3) { if (sty3) sty3.off(); return; } if (!sty3) sty3 = wearStyle(st3.cv); sty3.draw(scene.style, { t: tGame, max: reach9(), css: 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none', filter: st3.cv.style.filter });
   }
   function hudLayer() {                              // with a filter on, the score has a layer of its own
-    if (!scene.filter || !hudCv) return drawHUD(); if (hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv.width = cv.width; hudCv.height = cv.height; } const c0 = c; c = hudCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hudCv.width, hudCv.height); c.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); try { if (!is3) { c.save(); c.scale(zoom, zoom); c.translate(-camX, -camY); drawSigns(); c.restore(); } drawHUD(); } finally { c = c0; }
+    if (!dressed() || !hudCv) return drawHUD(); if (hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv.width = cv.width; hudCv.height = cv.height; } const c0 = c; c = hudCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, hudCv.width, hudCv.height); c.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); try { if (!is3) { c.save(); c.scale(zoom, zoom); c.translate(-camX, -camY); drawSigns(); c.restore(); } drawHUD(); } finally { c = c0; }
   }
 
   /* ---------- 3D levels: same run, same menus, drawn by the 3D engine ---------- */
@@ -79,7 +86,7 @@ function createGame(host, projectIn, opts) {
     const P = g3.pl, full = startMax(); if (P && P.maxHp > 0 && lives < full) P.hp = Math.max(1, Math.round(P.maxHp * lives / full)); if (settings.difficulty === 'hard' && P && P.maxHp > 1 && P.maxHp <= 10) P.hp = 1;
     if (state === 'play') { g3.startMusic(); music3(); g3.hud.say(scene.name + '. ' + g3.keys().map(k => k[0] + ': ' + k[1].toLowerCase()).join(', '), 6); } else st3.world.tick(0.1, P ? P.p : { x: 0, y: 0, z: 0 });
   }
-  function leave3() { is3 = false; if (wx3) { wx3.done(); wx3 = null; } if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (st3) st3.cv.style.filter = ''; }
+  function leave3() { is3 = false; if (wx3) { wx3.done(); wx3 = null; } if (g3) { bag3 = g3.carry().items; g3.dispose(); g3 = null; } root.classList.remove('gds-is3'); if (sty3) sty3.off(); if (st3) st3.cv.style.filter = ''; }
   function music3() { if (st3) { st3.sfx.musicOff = !settings.music; if (st3.sfx.mb) st3.sfx.vols(); } }
   function size3() { const r = root.getBoundingClientRect(), s = st3.screen, q = String(settings.quality); if (st3.res0 == null) { st3.res0 = s.res; st3.auto0 = s.auto; } s.res = q === 'auto' ? st3.res0 : ({ 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' })[q] || st3.res0; s.auto = q === 'auto' ? st3.auto0 : false; if (r.width > 1) s.size(r.width, r.height); }
   function over3(win, text, to) {                    // a 3D level ended: hand everything back to the run
@@ -90,7 +97,7 @@ function createGame(host, projectIn, opts) {
   function frame3(dt) {
     if (!g3) return; if (state === 'play') { if (cheat.slow) dt *= 0.35; g3.tick(dt); if (cheat.god && g3 && g3.pl && g3.pl.maxHp) g3.pl.hp = g3.pl.maxHp; } else st3.world.tick(dt, g3.pl ? g3.pl.p : { x: 0, y: 0, z: 0 });
     if (g3 && box3) { if (settings.effects && scene.weather !== 'none') { if (!wx3) wx3 = weather3(box3, st3.world); wx3.draw(scene.weather, scene.wx, tGame, st3.cv.style.filter); } else if (wx3) wx3.hide(); }
-    if (g3) { st3.screen.render(dt); st3.screen.pace(dt * 1000); }
+    if (g3) { st3.screen.render(dt); styleOf3(); st3.screen.pace(dt * 1000); }
   }
 
   /* ---------- entities ---------- */
@@ -816,9 +823,11 @@ function createGame(host, projectIn, opts) {
   }
 
   /* ---------- what happens when the player touches things ---------- */
+  function nextIx(i) { let j = i + 1; while (j < project.scenes.length && onlySecret(j)) j++; return j; }
+  function onlySecret(j) { const to = (sc, secret) => (sc.objects || []).some(g => g.role === 'goal' && g.p && !!g.p.secret === secret && Math.round(+g.p.toLevel || 0) === j + 1); return project.scenes.some(sc => to(sc, true)) && !project.scenes.some(sc => to(sc, false)); }
   function finishLevel(x, y, to) {
     jumpTo = to > 0 && to <= project.scenes.length && to - 1 !== sceneIx ? to - 1 : -1;
-    ending = 1.1; endKind = jumpTo < 0 && sceneIx >= project.scenes.length - 1 ? 'won' : 'done'; audio.stopMusic(); sfx('win'); burst(x, y, project.accent, 26, 900); burst(player.x, player.y, '#ffffff', 12, 700); addScore(100, x, y);
+    ending = 1.1; endKind = jumpTo < 0 && nextIx(sceneIx) >= project.scenes.length ? 'won' : 'done'; audio.stopMusic(); sfx('win'); burst(x, y, project.accent, 26, 900); burst(player.x, player.y, '#ffffff', 12, 700); addScore(100, x, y);
     if (RU.timeBonus > 0 && scene.timeLimit > 0 && timeLeft > 0) { const n = Math.round(timeLeft * RU.timeBonus); addScore(n); pop(player.x, player.y - 410, 'Time left +' + n, '#ffe08a'); }
     if (RU.par > 0 && levelTime <= RU.par) { addScore(500); pop(player.x, player.y - 200, 'Under par +500', '#ffd23f'); }
     if (RU.bonusAll && coinsTotal > 0 && coinsGot >= coinsTotal) { addScore(300); pop(player.x, player.y - 270, 'Perfect +300', '#7be3ff'); }
@@ -1212,7 +1221,9 @@ function createGame(host, projectIn, opts) {
       progress.foes = (progress.foes || 0) + kills; kills = 0; if (secretOut) { progress.secrets[scene.id] = 1; storyEvent('secret', scene.id, 1); } secretOut = false; storyEvent('level', scene.id, 1); if (endKind === 'won') storyEvent('finish', '', 1); setT('donetext', scene.doneText || '');
       const st = 1 + (coinsTotal === 0 || coinsGot >= coinsTotal ? 1 : 0) + (hits === 0 ? 1 : 0), id = scene.id;
       setT('stars', '★'.repeat(st) + '☆'.repeat(3 - st));
-      if (opts.standalone) { progress.done = Math.max(progress.done, sceneIx + 1, jumpTo); if (!(progress.best[id] < levelTime)) progress.best[id] = +levelTime.toFixed(1); progress.stars[id] = Math.max(progress.stars[id] || 0, st); saveProgress(); }
+      const newBest = !(progress.best[id] <= levelTime); setT('record', newBest && progress.best[id] ? 'A new best time! It was ' + fmtTime(progress.best[id]) : ''); progress.open = progress.open || {}; if (jumpTo >= 0) progress.open[project.scenes[jumpTo].id] = 1; if (newBest) boardSend(id, levelTime);
+      if (!opts.standalone && (mapOn() || project.achs.length)) { progress.done = Math.max(progress.done, nextIx(sceneIx)); progress.best[id] = Math.min(progress.best[id] || 1e9, +levelTime.toFixed(1)); progress.stars[id] = Math.max(progress.stars[id] || 0, st); }
+      if (opts.standalone) { progress.done = Math.max(progress.done, nextIx(sceneIx)); if (!(progress.best[id] < levelTime)) progress.best[id] = +levelTime.toFixed(1); progress.stars[id] = Math.max(progress.stars[id] || 0, st); saveProgress(); }
     }
     const stats = 'Score ' + score + ' · Time ' + fmtTime(endKind === 'won' ? totalTime : levelTime) + (coinsTotal ? ' · Collected ' + coinsGot + ' of ' + coinsTotal : '');
     setT('stats', (msg3 ? msg3 + ' · ' : '') + (endKind === 'over' ? 'You reached ' + scene.name + ' with ' + score0 + ' points.' : stats));
@@ -1398,7 +1409,7 @@ function createGame(host, projectIn, opts) {
     for (const q of pops) { c.globalAlpha = clamp(q.life * 2, 0, 1); text(q.text, q.x, q.y, 54, 'center', q.col, 800); }
     c.globalAlpha = 1;
     if (cheat.boxes) { c.lineWidth = 4; for (const e of ents) { if (!e.alive || e.role === 'none') continue; c.strokeStyle = e === player ? '#ffffff' : e.role === 'enemy' || e.role === 'hazard' ? '#ff5a4d' : blocks(e) && solids.indexOf(e) >= 0 ? '#57c27a' : '#f2b233'; c.strokeRect(e.x - e.hw, e.y + e.hoy - e.hh, e.hw * 2, e.hh * 2); } }
-    if (!scene.filter) drawSigns();
+    if (!dressed()) drawSigns();
     c.restore();
     if (fx && scene.weather !== 'none') drawWeather(c, scene.weather, tGame, camX, camY, scene.wx, 'front');
     if (isDark()) {                                // darkness with holes cut by every light
@@ -1421,6 +1432,7 @@ function createGame(host, projectIn, opts) {
       const k = clamp(iris, 0, 1), r = (1 - k * k) * 2500, px = (lerp(player.px, player.x, a) - camX) * zoom, py = (lerp(player.py, player.y, a) - camY) * zoom;
       c.fillStyle = '#05060a'; c.beginPath(); c.rect(0, 0, VW, VH); c.arc(px, py, Math.max(0, r), 0, TAU, true); c.fill('evenodd');
     }
+    styleOf();
     if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
   }
   function sayBox(e, str, prompt) {                  // words by a piece, kept off the hero and off whoever is fighting
@@ -1494,32 +1506,61 @@ function createGame(host, projectIn, opts) {
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
   }
 
+  /* ---------- the world map, achievements and best times ---------- */
+  const mapOn = () => !!(project.map && project.map.on && project.scenes.length > 1);
+  function nodeAt(i) { const q = project.map.nodes.find(k => k.id === project.scenes[i].id); if (q) return q; const n = project.scenes.length, per = Math.max(3, Math.ceil(Math.sqrt(n * 1.8))), row = Math.floor(i / per), rows = Math.ceil(n / per), col = row % 2 ? per - 1 - i % per : i % per; return { x: 0.1 + 0.8 * (per > 1 ? col / (per - 1) : 0.5), y: rows > 1 ? 0.22 + 0.5 * row / (rows - 1) + (col % 2 ? 0.05 : 0) : 0.45 + (col % 2 ? 0.1 : -0.04) }; }
+  const openLv = i => i <= progress.done || !!(progress.open && progress.open[project.scenes[i].id]);
+  const secretsOf = sc => (sc.objects || []).filter(o => o.role === 'goal' && o.p && o.p.secret);
+  function fillMap() {
+    const M = project.map, s = $('[data-screen="map"]'), cv3 = s.querySelector('canvas'), x = cv3.getContext('2d'), box = s.querySelector('.gds-nodes'), r = s.getBoundingClientRect(); cv3.width = 1920; cv3.height = Math.max(400, Math.round(1920 * (r.height || 9) / (r.width || 16))); const W = cv3.width, H = cv3.height, P = i => { const q = nodeAt(i); return [q.x * W, q.y * H]; }; box.textContent = ''; LASTP.p = project;
+    x.save(); const k = Math.max(W / VW, H / VH); x.scale(k, k); const im = M.pic ? getImage(project, M.pic.slice(4)) : null; if (im && im.complete && im.naturalWidth) { const z = Math.max(W / k / im.naturalWidth, H / k / im.naturalHeight); x.drawImage(im, (W / k - im.naturalWidth * z) / 2, (H / k - im.naturalHeight * z) / 2, im.naturalWidth * z, im.naturalHeight * z); } else drawBackdrop(x, { bg: M.bg, bgTop: '#4aa8f0', bgBottom: '#cfeeff', w: VW * 2, h: VH }, 0, 0, 0, true); x.restore();
+    const road = (a, b, ok, secret) => { const A = P(a), C = P(b), mx = (A[0] + C[0]) / 2, my = (A[1] + C[1]) / 2 + (Math.abs(A[0] - C[0]) > Math.abs(A[1] - C[1]) ? 46 : 0) * (a % 2 ? -1 : 1); x.beginPath(); x.moveTo(A[0], A[1]); x.quadraticCurveTo(mx, my, C[0], C[1]); x.lineCap = 'round'; x.setLineDash([]); x.strokeStyle = 'rgba(20,18,30,.6)'; x.lineWidth = 22; x.stroke(); x.setLineDash(secret ? [4, 26] : ok ? [] : [18, 22]); x.strokeStyle = secret ? '#c8a8ff' : ok ? '#ffe9b0' : 'rgba(255,255,255,.55)'; x.lineWidth = 11; x.stroke(); x.setLineDash([]); };
+    project.scenes.forEach((sc, i) => { if (i && !secretsOnly(i)) road(i - 1, i, openLv(i)); for (const g of secretsOf(sc)) { const to = Math.round(+g.p.toLevel || 0) - 1; if (to >= 0 && to < project.scenes.length && progress.secrets[sc.id]) road(i, to, true, true); } });
+    const hero = (project.scenes.find(q => (q.objects || []).some(o => o.role === 'player')) || { objects: [] }).objects.find(o => o.role === 'player');
+    project.scenes.forEach((sc, i) => { if (secretsOnly(i) && !openLv(i)) return; const q = nodeAt(i), b = document.createElement('button'), st = progress.stars[sc.id] || 0; b.type = 'button'; b.className = 'gds-node' + (st ? ' won' : ''); b.dataset.level = String(i); b.disabled = !openLv(i); b.textContent = String(i + 1); b.style.left = q.x * 100 + '%'; b.style.top = q.y * 100 + '%'; b.setAttribute('aria-label', sc.name); if (st) { const t9 = document.createElement('i'); t9.textContent = '★'.repeat(st) + (secretsOf(sc).length ? progress.secrets[sc.id] ? ' ◆' : ' ◇' : ''); b.appendChild(t9); } const tell = () => { setT('mapname', (i + 1) + '. ' + sc.name); setT('mapinfo', (progress.best[sc.id] ? 'Best time ' + fmtTime(progress.best[sc.id]) : openLv(i) ? 'Not finished yet' : 'Locked') + (secretsOf(sc).length ? progress.secrets[sc.id] ? ' · secret exit found' : ' · something is hidden here' : '')); }; b.addEventListener('focus', tell); b.addEventListener('pointerenter', tell); box.appendChild(b); });
+    const at = clamp(mapAt, 0, project.scenes.length - 1), A = P(at); if (hero) { const m = 120 / Math.max(hero.w, hero.h); x.save(); x.translate(A[0], A[1] - 92); drawObject(x, Object.assign({}, hero, { x: 0, y: 0, w: hero.w * m, h: hero.h * m, rot: 0, glow: 0 }), 0, null, project); x.restore(); } const f = box.querySelector('[data-level="' + at + '"]') || box.querySelector('button:not([disabled])'); if (f) f.classList.add('gds-main');
+  }
+  let mapAt = 0; const secretsOnly = i => project.scenes.some((sc, k) => k !== i && secretsOf(sc).some(g => Math.round(+g.p.toLevel || 0) === i + 1)) && !project.scenes.some((sc, k) => (sc.objects || []).some(g => g.role === 'goal' && !(g.p && g.p.secret) && Math.round(+(g.p || {}).toLevel || 0) === i + 1)) && i > 0;     // a level only a secret exit leads to
+  const nextOpen = i => { let j = i + 1; while (j < project.scenes.length && secretsOnly(j)) j++; return j; };
+  function fillAchs() {
+    const box = $('.gds-achs'); box.textContent = ''; for (const a of project.achs) { const got = !!progress.achs[a.id], b = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span'); b.className = 'gds-btn'; b.dataset.got = got ? '1' : '0'; l.textContent = (got ? '★ ' : '☆ ') + a.name; r.textContent = a.text; b.append(l, r); box.appendChild(b); }
+  }
+  function fillTimes() {
+    const box = $('.gds-times'); box.textContent = ''; setT('timehead', project.board && project.board.url ? 'From everyone who plays' : 'On this device'); const row = (a, b) => { const d = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span'); d.className = 'gds-btn'; l.textContent = a; r.textContent = b; d.append(l, r); box.appendChild(d); return d; };
+    project.scenes.forEach((sc, i) => { const d = row(String(i + 1).padStart(2, '0') + '  ' + sc.name, progress.best[sc.id] ? fmtTime(progress.best[sc.id]) : 'No time yet'); if (project.board && project.board.url) boardRead(sc.id).then(L => { if (L && L.length) d.lastChild.textContent = L.slice(0, 3).map(q => q.name + ' ' + fmtTime(q.time)).join(' · ') + (progress.best[sc.id] ? ' · you ' + fmtTime(progress.best[sc.id]) : ''); }); });
+  }
+  /* an online board is the creator's own: an address that gives and takes times. Without one, times stay on this device. */
+  const boardHead = () => { const k = project.board.key; return k ? { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' }; };
+  function boardRead(level) { return fetch(project.board.url + '?select=name,time&game=eq.' + encodeURIComponent(project.id) + '&level=eq.' + encodeURIComponent(level) + '&order=time.asc&limit=10', { headers: boardHead() }).then(r => r.ok ? r.json() : []).catch(() => []); }
+  function boardSend(level, time) { if (!project.board || !project.board.url || !opts.standalone) return; let n = ''; try { n = localStorage.getItem('gds4k.player') || ''; if (!n) { n = (window.prompt && window.prompt('A new best time! Your name for the board, up to 12 letters:', '') || '').slice(0, 12).trim(); if (n) localStorage.setItem('gds4k.player', n); } } catch (e) {} if (!n) return; fetch(project.board.url, { method: 'POST', headers: boardHead(), body: JSON.stringify({ game: project.id, level: level, name: n, time: +time.toFixed(2) }) }).catch(() => {}); }
+  function fillQuests() { const box = $('.gds-quests'), L = project.quests.filter(q => q.auto || quest[q.id]); box.hidden = !L.length; box.textContent = ''; for (const q of L) { const d = document.createElement('div'), b = document.createElement('b'), done = quest[q.id] === 2; d.className = done ? 'ok' : ''; b.textContent = (done ? '✓ ' : '') + q.name; d.append(b, document.createElement('br'), document.createTextNode(q.text + (q.count && !done ? '  ' + Math.min(q.n, count[q.count] || 0) + ' of ' + q.n : ''))); box.appendChild(d); } }
+
   /* ---------- screens ---------- */
   function fillLevels() {
     const box = $('.gds-list'); box.textContent = '';
     project.scenes.forEach(function (sc, i) {
       const b = document.createElement('button'), l = document.createElement('span'), r = document.createElement('span');
-      b.type = 'button'; b.className = 'gds-btn'; b.dataset.level = String(i); b.disabled = i > progress.done;
+      b.type = 'button'; b.className = 'gds-btn'; b.dataset.level = String(i); b.disabled = !openLv(i); if (secretsOnly(i) && !openLv(i)) return;
       l.textContent = String(i + 1).padStart(2, '0') + '  ' + sc.name;
       const st = progress.stars[sc.id] || 0;
-      r.textContent = i > progress.done ? 'Locked' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) + '  ' + fmtTime(progress.best[sc.id] || 0) : 'New';
+      r.textContent = !openLv(i) ? 'Locked' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) + '  ' + fmtTime(progress.best[sc.id] || 0) : 'New'; if (openLv(i) && secretsOf(sc).length) r.textContent += progress.secrets[sc.id] ? '  ◆ secret exit' : '  ◇ hidden exit';
       b.appendChild(l); b.appendChild(r); box.appendChild(b);
     });
   }
   function show(name) {
     if (padSeen) padHints(true);
     if (name === 'title' || name === 'done' || name === 'won' || name === 'over') { audio.quiet(); screenMusic(name); }
-    if (name !== 'settings' && name !== 'levels') prevScreen = name;
-    screen = name; state = name === 'settings' || name === 'levels' ? state : name; root.classList.toggle('gds-live', state === 'play' && !screen);
-    if (name === 'levels') fillLevels();
+    const side9 = ['settings', 'levels', 'achs', 'times'].indexOf(name) >= 0; if (!side9) prevScreen = name;
+    screen = name; state = side9 ? state : name; root.classList.toggle('gds-live', state === 'play' && !screen);
+    if (name === 'levels') fillLevels(); if (name === 'achs') fillAchs(); if (name === 'times') fillTimes(); if (name === 'pause') fillQuests();
     $$('.gds-screen').forEach(s => { s.hidden = s.dataset.screen !== name; });
-    $('.gds-pause').hidden = true;
+    $('.gds-pause').hidden = true; if (name === 'map') fillMap();
     held.clear();
     const s = $('[data-screen="' + name + '"]');
     const b = s && (s.querySelector('.gds-main') || s.querySelector('button'));
     if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
     if (name === 'pause') setT('where', scene.name + ' · level ' + (sceneIx + 1) + ' of ' + project.scenes.length);
-    if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); $('[data-act="two"]').hidden = !project.two; }
+    if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); { const a9 = $('[data-act="achs"]'), n9 = project.achs.filter(a => progress.achs[a.id]).length; a9.hidden = !project.achs.length; a9.textContent = 'Achievements ' + n9 + ' of ' + project.achs.length; $('[data-act="times"]').hidden = !(project.best && opts.standalone && Object.keys(progress.best).length); } $('[data-act="two"]').hidden = !project.two; }
   }
   function keysHelp() {
     if (project.scenes[0].kind === '3d') return 'Move: W A S D · Jump: Space · Look: mouse · Each level shows its own keys · Pause: Esc · Gamepad and touch work too';
@@ -1545,10 +1586,14 @@ function createGame(host, projectIn, opts) {
   function act(a) {
     audio.wake(); sfx('menu');
     if (a === 'two') { twoOn = true; a = 'play'; } else if (a === 'play') twoOn = false;
+    if (a === 'play' && mapOn()) { score = 0; score0 = 0; totalTime = 0; startHearts(); countReset(); mapAt = clamp(progress.done, 0, project.scenes.length - 1); show('map'); return; }
+    if (a === 'title') { loadLevel(0); iris = 0; if (opts.standalone) show('title'); else if (opts.onExit) opts.onExit(); return; }
+    if (a === 'achs' || a === 'times') { show(a); return; }
     if (a === 'play') { const at = progress.done > 0 && progress.done < project.scenes.length ? progress.done : 0; startLevel(at, true); }
     else if (a === 'resume') { play(); soundStep(1); }
     else if (a === 'restart' || a === 'retry') { score = score0; count = Object.assign({}, count0); if (a === 'retry') startHearts(); else lives = Math.max(lives, 1); startLevel(sceneIx, false); score = score0; }
-    else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : sceneIx + 1, false);
+    else if (a === 'next' && mapOn()) { mapAt = jumpTo >= 0 ? jumpTo : Math.min(nextOpen(sceneIx), project.scenes.length - 1); show('map'); }
+    else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : nextOpen(sceneIx) < project.scenes.length ? nextOpen(sceneIx) : sceneIx + 1, false);
     else if (a === 'again') startLevel(0, true);
     else if (a === 'settings') { labels(); show('settings'); }
     else if (a === 'zoom') { const L = [0.5, 0.75, 1, 1.5, 2], i = L.findIndex(v => v > uz + 0.01); uz = i < 0 ? L[0] : L[i]; if (g3) g3.uz = uz; zoomName(); }
@@ -1614,7 +1659,7 @@ function createGame(host, projectIn, opts) {
     } else if (screen) {
       if (k === 'ArrowDown' || k === 'ArrowRight') { moveFocus(1); e.preventDefault(); }
       else if (k === 'ArrowUp' || k === 'ArrowLeft') { moveFocus(-1); e.preventDefault(); }
-      else if (k === 'Escape') { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); }
+      else if (k === 'Escape') { if (['settings', 'levels', 'achs', 'times'].indexOf(screen) >= 0) act('back'); else if (screen === 'map') act('title'); else if (screen === 'pause') act('resume'); }
     }
   }
   function onKeyUp(e) { held.delete(e.code); }
@@ -1717,7 +1762,7 @@ function createGame(host, projectIn, opts) {
   root.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('button') : null; if (!b || b.disabled) return;
     if (b.classList.contains('gds-pause')) pause();
-    else if (b.dataset.level != null) { audio.wake(); startLevel(+b.dataset.level, true); }
+    else if (b.dataset.level != null) { audio.wake(); const onMap = screen === 'map'; startLevel(+b.dataset.level, !onMap); }
     else if (b.dataset.act) act(b.dataset.act);
     else if (b.dataset.set) setting(b.dataset.set);
   });
@@ -1766,7 +1811,7 @@ function createGame(host, projectIn, opts) {
     },
     destroy: function () {
       if (wx3) { wx3.done(); wx3 = null; }
-      destroyed = true; cancelAnimationFrame(raf); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
+      destroyed = true; cancelAnimationFrame(raf); if (sty2) sty2.done(); if (sty3) sty3.done(); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (root.parentNode) root.parentNode.removeChild(root);

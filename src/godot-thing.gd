@@ -146,6 +146,7 @@ var mute = false
 var n = null
 var name = null
 var o = {}
+var objects = null
 var on = null
 var open = false
 var opened = false

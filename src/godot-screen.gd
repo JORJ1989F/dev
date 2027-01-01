@@ -25,7 +25,7 @@ func _draw() -> void:
 	if game == null or game.R == null or game.state == "title" or game.level == null:
 		return
 	var R = game.R
-	if game.get_node("Look/Filter").visible:
+	if game.get_node("Look/Filter").visible or game.get_node("Look/Style").visible:
 		var view: Rect2 = game.view_box()
 		var k: float = 3840.0 / view.size.x
 		draw_set_transform(-view.position * k, 0.0, Vector2(k, k))

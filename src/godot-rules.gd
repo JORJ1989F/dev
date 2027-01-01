@@ -3379,11 +3379,10 @@ func givePower(k, secs, e):
 	pop(e.x, e.y - 40.0, "+" + S(secs) + " seconds" if k == "time" else PNAME.get(k) if PNAME.get(k) else "Power", e.o.get("color"))
 
 
-## What happens when the player touches things
 func finishLevel(x, y, to = null):
 	jumpTo = N(to) - 1.0 if N(to) > 0.0 and N(to) <= project.get("scenes").size() and (N(to) - 1.0) != sceneIx else -1.0
 	ending = 1.1
-	endKind = "won" if jumpTo < 0.0 and sceneIx >= (project.get("scenes").size() - 1.0) else "done"
+	endKind = "won" if jumpTo < 0.0 and nextIx(sceneIx) >= project.get("scenes").size() else "done"
 	audio_stopMusic()
 	sfx("win")
 	burst(x, y, project.get("accent"), 26.0, 900.0)
@@ -3402,6 +3401,19 @@ func finishLevel(x, y, to = null):
 	if RU.get("bonusNoHit") and hits == 0.0:
 		addScore(300.0)
 		pop(player.x, player.y - 340.0, "No hits +300", "#57c27a")
+
+
+## What happens when the player touches things
+func nextIx(i):
+	var j = i + 1.0
+	while j < project.get("scenes").size() and onlySecret(j):
+		j += 1.0
+	return j
+
+
+func onlySecret(j):
+	var to = func(sc, secret): return (sc.objects if sc.objects else []).any(func(g): return rnd(N(g.p.get("toLevel"))) == (j + 1.0) if g.role == "goal" and g.p and T(g.p.get("secret")) == secret else (T(g.p.get("secret")) == secret if g.role == "goal" and g.p else (g.p if g.role == "goal" else false)))
+	return project.get("scenes").any(func(sc): return to.call(sc, true)) and not project.get("scenes").any(func(sc): return to.call(sc, false))
 
 
 func rulesStep(dt):

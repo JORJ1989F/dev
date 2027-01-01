@@ -140,15 +140,21 @@ func _draw() -> void:
 		var c := Color(str(q.col))
 		c.a = clampf(q.life * 2, 0, 1)
 		say(str(q.text), Vector2(q.x, q.y), 54, c)
-	if not game.get_node("Look/Filter").visible:
+	if not (game.get_node("Look/Filter").visible or game.get_node("Look/Style").visible):
 		signs(self)
 
 
 ## What the signs near the hero say. Under a filter the score draws them instead, so the words stay sharp.
 func signs(on: CanvasItem) -> void:
 	for e in game.R.ents:
-		if e.alive and e.role == "sign" and e.s.get("near"):
-			_sign(game.R, e, on)
+		if e.alive and game.R.N(e.get("sayT")) > 0.0 and e.get("saying"):
+			_sign(game.R, e, on, str(e.saying))
+		elif e.alive and e.role == "sign" and e.s.get("near") and not game.talk.open:
+			if e.p.get("talk"):
+				if e.told or str(e.p.get("auto", "")) == "press":
+					_sign(game.R, e, on, "Press up to talk")
+			else:
+				_sign(game.R, e, on)
 
 
 func _piece(R, e, t: float) -> void:
@@ -218,8 +224,8 @@ func _hero(R, p, t: float) -> void:
 		draw_line(at - Vector2(0, 30), Vector2(p.zip.x, p.zip.y + p.hh), Color("c98b4e"), 9)
 
 
-func _sign(R, e, on: CanvasItem) -> void:
-	var words := str(e.p.get("text") if e.p.get("text") else e.o.get("text", "")).split(" ", false)
+func _sign(R, e, on: CanvasItem, other := "") -> void:
+	var words := (other if other != "" else str(e.p.get("text") if e.p.get("text") else e.o.get("text", ""))).split(" ", false)
 	var lines := []
 	var cur := ""
 	for w in words:
@@ -230,7 +236,7 @@ func _sign(R, e, on: CanvasItem) -> void:
 			cur = (cur + " " + w).strip_edges()
 	if cur != "":
 		lines.append(cur)
-	lines = lines.slice(0, 5)
+	lines = lines.slice(0, 9)
 	if lines.is_empty():
 		return
 	var f := ThemeDB.fallback_font

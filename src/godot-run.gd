@@ -15,6 +15,7 @@ var bag := {}                    ## Items kept between 3D levels of the same gam
 var bag_from := ""
 var had := {}
 var result := {}                 ## How the last 3D level ended.
+var styles := []                 ## The art style of every level, or null.
 var filters := []                ## The filter of every level, or null.
 var free := []                   ## Whether the player may zoom, for every level.
 var weathers := []               ## The weather over every 3D level, or null.
@@ -47,6 +48,7 @@ func go(ix: int, two: Node) -> bool:
 	if not worlds.has(str(ix)):
 		return false
 	filters = two.data.get("filters", [])
+	styles = two.data.get("styles", [])
 	free = two.data.get("free", [])
 	weathers = two.data.get("weathers", [])
 	effects = two.data.get("weather", {})
@@ -71,6 +73,17 @@ func begun() -> void:
 	near = Game.main.camera_distance
 	if at < weathers.size() and weathers[at] != null:
 		weather(weathers[at])
+	if at < styles.size() and styles[at] != null:
+		var under := CanvasLayer.new()
+		under.layer = 0
+		var s := ColorRect.new()
+		s.set_script(load("res://scripts/style.gd"))
+		under.add_child(s)
+		var again := BackBufferCopy.new()
+		again.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		under.add_child(again)
+		Game.main.add_child(under)
+		s.look(styles[at])
 	if at < filters.size() and filters[at] != null:
 		var layer := CanvasLayer.new()
 		layer.layer = 0

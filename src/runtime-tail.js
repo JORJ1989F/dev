@@ -6,7 +6,7 @@ function renderStill(canvas, project, scene, camX, camY, t) {
   c.save(); c.translate(-camX, -camY);
   for (const pass of [0, 1, 2]) for (const o of scene.objects) { if (o.role === 'camera' || (o.role === 'music' || o.role === 'sound') && !(o.p && o.p.seen)) continue; const d = o.depth == null ? 1 : o.depth; if ((d < 1 ? 0 : d > 1 ? 2 : 1) === pass) drawObject(c, o, t || 0, null, project); }
   c.restore(); if (scene.light && scene.light !== 'none') { lightOver(c, scene.light); c.save(); c.translate(-camX, -camY); lampsOver(c, scene, t || 0); c.restore(); } if (wx) drawWeather(c, scene.weather, (t || 0) + 3.2, camX, camY, scene.wx, 'front');
-  c.setTransform(1, 0, 0, 1, 0, 0); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
+  c.setTransform(1, 0, 0, 1, 0, 0); if (scene.style && !canvas._plain) styleCanvas(canvas, scene.style, 0, 0, 0, 0, { x: camX / 2, y: camY / 2, t: t || 0 }); if (scene.filter && !canvas._plain) filterCanvas(canvas, scene.filter);
 }
 
 /* Build a self-contained playable web page: this runtime plus the project. */
@@ -32,8 +32,9 @@ return {
   uid: uid, makeObject: makeObject, hitboxOf: hitboxOf, CH: CH, WEATHER: WEATHER, drawWeather: drawWeather, WX: WX, WXG: WXG, WXO: WXO, normWx: normWx, weatherData: weatherData, weather3: weather3, normProject: normProject, normObject: normObject,
   drawObject: drawObject, drawBackdrop: drawBackdrop, renderStill: renderStill, preload: preload,
   LIGHTS: LIGHTS, PPQ: PPQ, SYN: SYN, SYN0: SYN0, KITS: KITS, WAVES: WAVES, DRUMS: DRUMS, synOf: synOf, gmSyn: gmSyn, SFXD: SFXD, SFXX: SFXX, AMB: AMB, EVENTS: EVENTS, AUD_SRC: AUD_SRC, normSong: normSong, normAudio: normAudio, tempoMap: tempoMap, builtinSong: builtinSong, songPlayer: songPlayer, synthEngine: synthEngine, playLayers: playLayers, sfxLen: sfxLen, renderSong: renderSong, renderSfx: renderSfx, ambSamples: ambSamples, wavBytes: wavBytes, sfxLayers: sfxLayers, audioRefs: audioRefs, pruneAudio: pruneAudio, makeAudio: makeAudio, loadSettings: loadSettings, dataBytes: dataBytes,
+  STYLES: STYLES, STYLE_GROUPS: STYLE_GROUPS, normStyle: normStyle, styleCode: styleCode, styleCanvas: styleCanvas, stylist: stylist, wearStyle: wearStyle,
   FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
-  SHOTS: SHOTS, shotPic: shotPic, talkOf: talkOf, normStory: normStory, joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
+  getImage: getImage, SHOTS: SHOTS, shotPic: shotPic, talkOf: talkOf, normStory: normStory, joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
   has3: has3, level3: level3, stage3: stage3, norm3: norm3,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };

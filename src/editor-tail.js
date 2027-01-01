@@ -8,7 +8,7 @@ function start(data) {
     if (data.assetsFrom === 'saved') { const sv = loadSaved(); if (sv) raw.assets = sv.assets; }   // pictures were left in browser storage
     project = G.normProject(raw);
   } else project = loadSaved();
-  if (!project) { project = tplPlatformer(); fresh = true; }
+  if (!project) { project = demoProject('platformer'); fresh = true; }
   setProject(project, true);
   if (data && typeof data.sceneIx === 'number') sceneIx = clamp(data.sceneIx | 0, 0, project.scenes.length - 1);
   back3(); refreshAll(); findClips();
