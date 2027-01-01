@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>4K Game Dev Studio</title>
+<meta name="claude:search" content="A 3D game maker that runs in the browser and draws at up to 4K. You place models, sculpt land, lay roads, give objects abilities, write game rules without code, press Play, and export a web page, a Godot project, OBJ and GLB models or 4K pictures. Opens on a large 3D view with a model library and settings either side. Also called a game engine, game editor or level editor. Comes with a platformer, a racer, a farm game and an arena fighter.">
+<meta name="author" content="Produced by Jack Orville Rose Jr.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<!-- 4K Game Dev Studio. Produced by Jack Orville Rose Jr. -->
+<header id="bar">
+  <button id="bProj" class="proj" aria-haspopup="dialog"><b id="pName">4K Game Dev Studio</b><span id="pState">Opening</span></button>
+  <div class="grp" id="gEdit"><button id="bUndo" class="ic" title="Undo (Ctrl+Z)" aria-label="Undo"></button><button id="bRedo" class="ic" title="Redo (Ctrl+Y)" aria-label="Redo"></button></div>
+  <div class="grp seg" id="tools" role="toolbar" aria-label="Tools"></div>
+  <button id="bPlay" class="play"><span></span></button><button id="bHere" class="tx" title="Start playing where you are looking">Play here</button>
+  <div class="grp" id="gPlay" hidden><button id="bRestart" class="tx">Restart</button><button id="bMute" class="tx">Mute</button><button id="bRec" class="tx" title="Film the game">Record</button><button id="bFull" class="tx">Full screen</button></div>
+  <span class="sp"></span>
+  <button id="bRes" class="tx res" aria-haspopup="menu" title="Picture size"></button>
+  <button id="bPhoto" class="ic" title="Take a 4K picture" aria-label="Take a 4K picture"></button>
+  <button id="bExport" class="tx strong">Export</button>
+  <claude-share><button class="tx" id="bShare">Share</button></claude-share>
+  <button id="bHelp" class="ic" title="Shortcuts" aria-label="Shortcuts"></button>
+</header>
+<main id="main">
+  <section id="left" class="panel" aria-label="Library and settings"><nav id="tabs" role="tablist"></nav><div id="lbody" class="scr"></div></section>
+  <div id="view"><canvas id="c" tabindex="0" aria-label="3D view"></canvas><div id="load"><b>Building the studio</b><div class="pb"><i id="lp"></i></div><span id="lt">Loading the 3D engine</span></div><div id="hint" role="status"></div><div id="grid2"></div></div>
+  <section id="right" class="panel" aria-label="Selected"><div id="rbody" class="scr"></div></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="openFile" accept=".json" hidden>
+<script src="vendor/engine-libs.min.js"></script>
+<script src="vendor/editor-libs.min.js"></script>
+<script src="rt-core.js"></script>
+<script src="rt-kit.js"></script>
+<script src="rt-kit2.js"></script><script src="skies.js"></script>
+<script src="rt-kit3.js"></script>
+<script src="rt-kit4.js"></script>
+<script src="rt-kit5.js"></script>
+<script src="rt-kit6.js"></script>
+<script src="rt-kit7.js"></script>
+<script src="rt-kit8.js"></script>
+<script src="rt-kit9.js"></script>
+<script src="rt-kit10.js"></script><script src="rt-kit11.js"></script><script src="rt-kit12.js"></script>
+<script src="rt-world.js"></script>
+<script src="rt-game.js"></script><script src="rt-game2.js"></script><script src="rt-acts.js"></script><script src="rt-audio.js"></script><script src="rt-moves.js"></script><script src="rt-brawl.js"></script><script src="rt-kart.js"></script><script src="sounds.js"></script><script src="tabs.js"></script><script src="songed.js"></script>
+<script src="starters.js"></script>
+<script src="maps.js"></script>
+<script src="starters2.js"></script><script src="biomes.js"></script><script src="levelgen.js"></script><script src="starters3.js"></script><script src="karts.js"></script>
+<script src="export.js"></script>
+<script src="godot-files.js"></script>
+<script src="godot.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

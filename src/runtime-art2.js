@@ -3,7 +3,7 @@
    MORE ART: second and third helpings of the library.
    Produced by Jack Orville Rose Jr.
    ===================================================================== */
-const CH = { A: '#f2b233', B: '#35c3e8', C: '#e85fd0', D: '#57c27a' };          // switch and gate channel colours
+const CH = { A: '#f2b233', B: '#35c3e8', C: '#e85fd0', D: '#57c27a', E: '#ff7a4d', F: '#8e7bff', G: '#c6e04a', H: '#ff5a6e', I: '#4ad9b6', J: '#c9a27a', K: '#9fb4c8', L: '#f7f2e4' };          // switch and gate channel colours
 const chan = o => CH[(o.p && o.p.channel) || 'A'] || CH.A;
 function badge(c, x, y, r, o) {                 // channel letter on switches, gates, teleporters
   el(c, x, y, r, r); fs(c, '#17181a', chan(o), Math.max(3, r * 0.22));

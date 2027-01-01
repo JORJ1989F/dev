@@ -47,6 +47,12 @@ var god: bool:
 	get: return R.cheat.god
 	set(v): R.cheat.god = v
 
+const Talk = preload("res://scripts/talk.gd")
+var talk = null                                         ## the conversation on the screen
+var notes := []                                         ## notes that slide in: a quest, an achievement
+var won_ach := {}                                       ## achievements this player has
+var two := false                                        ## a second player joined on the title screen
+
 @onready var snd := $Sound
 @onready var cam := $Camera
 @onready var fx := $Effects
@@ -86,6 +92,17 @@ func _ready() -> void:
 	R.EVENTS = data.audio.events
 	R.settings.difficulty = data.get("difficulty", "normal")
 	R.project = {"accent": str(data.get("accent", "#f2b233")), "lives": float(data.lives), "scenes": data.music.map(func(m): return {"music": m}), "audio": {"events": data.audio.get("own_events", {}), "stay": float(data.audio.get("stay", 3))}}
+	for k in ["counters", "quests", "achs", "endings", "hud"]:
+		if data.has(k):
+			R.project[k] = data[k]
+	talk = Talk.new()
+	talk.game = self
+	$Hud.add_child(talk)
+	R.spoke.connect(func(e, lines): talk.begin(e, lines))
+	R.noted.connect(func(head, name): notes.append([head, name, 4.0]))
+	R.happened.connect(achievements)
+	_read_progress()
+	R.countReset()
 	R.lives = float(data.lives)
 	R.heard.connect(func(sound, own): if state == "play": snd.play(own if own != "" else str(data.audio.get("sounds", {}).get(sound, sound))))
 	R.hushed.connect(func(all): snd.quiet() if all else snd.stop_music())
@@ -111,7 +128,11 @@ func show_menu(kind: String) -> void:
 		"title":
 			menu_title.text = data.name
 			menu_text.text = "%d level%s\n\n%s" % [data.levels.size(), "" if data.levels.size() == 1 else "s", data.credits]
-			list = [["Play", func(): start(0, true)], ["Quit", func(): get_tree().quit()]]
+			if str(data.get("story", "")) != "":
+				menu_text.text = str(data.story) + "\n\n" + menu_text.text
+			list = [["Play", func(): two = false; start(0, true)], ["Quit", func(): get_tree().quit()]]
+			if data.get("two", false):
+				list.insert(1, ["Two players", func(): two = true; start(0, true)])
 		"pause":
 			menu_title.text = "Paused"
 			menu_text.text = level.title
@@ -120,11 +141,17 @@ func show_menu(kind: String) -> void:
 				list.insert(2, ["Zoom: %d%%" % roundi(R.uz * 100), func(): R.uz = {0.5: 0.75, 0.75: 1.0, 1.0: 1.5, 1.5: 2.0}.get(snappedf(R.uz, 0.25), 0.5); show_menu("pause")])
 		"done":
 			menu_title.text = "Level complete"
+			R.storyEvent("level", str(level_ix), 1)
 			menu_text.text = "Score %d   Time %s   Collected %d of %d" % [int(score), clock_text(level_time), coins, coins_total]
 			list = [["Next level", func(): start(next_ix if next_ix >= 0 else int(R.jumpTo) if R.jumpTo >= 0 else level_ix + 1, false)]]
 		"won":
-			menu_title.text = "You win"
-			menu_text.text = "Score %d\n\n%s" % [int(score), data.credits]
+			var end := {"title": "You win", "text": ""}
+			for q in data.get("endings", []):
+				if str(q.get("count", "")) == "" or R.enough(str(q.count), str(q.get("op", "least")), float(q.get("n", 1))):
+					end = q
+					break
+			menu_title.text = str(end.title) if str(end.title) != "" else "You win"
+			menu_text.text = (str(end.text) + "\n\n" if str(end.text) != "" else "") + "Score %d\n\n%s" % [int(score), data.credits]
 			list = [["Play again", func(): start(0, true)], ["Quit to title", to_title]]
 		"over":
 			menu_title.text = "Game over"
@@ -166,6 +193,7 @@ func start(ix: int, fresh: bool) -> void:
 	if fresh:
 		score = 0.0
 		R.totalTime = 0.0
+		R.countReset()
 		lives = int(R.startMax())
 	next_ix = -1
 	if run and run.go(ix, self):
@@ -190,6 +218,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		toggle_pause()
 	if state != "play":
 		return
+	if talk.open:
+		if e.is_action_pressed("jump") or e.is_action_pressed("fire"):
+			talk.hurry()
+		return
+	if R.mateMode == "swap" and (e is InputEventKey and e.pressed and e.physical_keycode in [KEY_TAB, KEY_Q, KEY_E] or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y):
+		R.swapHero()
+		return
+	if R.mateMode == "two" and R.mates.size() > 0 and _second(e):
+		return
 	if can_zoom():
 		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			zoom_by(1.1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)
@@ -207,6 +244,69 @@ func _unhandled_input(e: InputEvent) -> void:
 		R.player.wantDash = true
 	if e.is_action_pressed("up") and side and R.player and not R.player.climb and not R.ladderAt(R.player):
 		R.pressJump()
+
+
+## The second player's keys: arrow keys, Enter to fire, right Shift to dash. With two controllers, the last one.
+func _second(e: InputEvent) -> bool:
+	var q = R.mates[0]
+	if e is InputEventKey and e.physical_keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ENTER, KEY_KP_ENTER, KEY_SLASH] or e is InputEventKey and e.physical_keycode == KEY_SHIFT and e.location == KEY_LOCATION_RIGHT:
+		if e.pressed:
+			if e.physical_keycode == KEY_UP and side:
+				q.sincePress = 0.0
+			elif e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SLASH]:
+				_fire_as(q)
+			elif e.physical_keycode == KEY_SHIFT:
+				q.wantDash = true
+		return true
+	var pads := Input.get_connected_joypads()
+	if e is InputEventJoypadButton and pads.size() > 0 and e.device == pads[-1]:
+		if e.pressed:
+			match e.button_index:
+				JOY_BUTTON_A: q.sincePress = 0.0
+				JOY_BUTTON_X: _fire_as(q)
+				JOY_BUTTON_B: q.wantDash = true
+		return true
+	return false
+
+
+func _fire_as(q) -> void:
+	var was = R.player
+	R.player = q
+	R.fire()
+	R.player = was
+
+
+## Achievements: kept for this player between games.
+func _read_progress() -> void:
+	var f := FileAccess.open("user://achievements.json", FileAccess.READ)
+	if f:
+		var q = JSON.parse_string(f.get_as_text())
+		if q is Dictionary:
+			won_ach = q
+
+
+func achievements(kind: String, key: String, n: float) -> void:
+	for a in data.get("achs", []):
+		if won_ach.has(a.id):
+			continue
+		var ok := false
+		var here: bool = str(a.key) == "" or str(a.key) == str(data.get("ids", [])[level_ix] if data.get("ids", []).size() > level_ix else "")
+		match str(a.when):
+			"level": ok = kind == "level" and here and (str(a.key) != "" or level_ix + 1 >= int(a.n))
+			"finish": ok = kind == "finish"
+			"all": ok = kind == "level" and here and coins_total > 0 and coins >= coins_total
+			"nohit": ok = kind == "level" and here and R.hits == 0
+			"time": ok = kind == "level" and here and level_time <= float(a.n)
+			"score": ok = R.score >= float(a.n)
+			"count": ok = kind == "count" and key == str(a.key) and n >= float(a.n)
+			"quest": ok = kind == "quest" and (str(a.key) == "" or str(a.key) == key)
+		if ok:
+			won_ach[a.id] = true
+			notes.append(["Achievement", str(a.name), 4.0])
+			snd.fx("win")
+			var f := FileAccess.open("user://achievements.json", FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify(won_ach))
 
 
 ## Jump on the ground, fire when seen from above.
@@ -236,6 +336,7 @@ func load_level(ix: int) -> void:
 	var s: Dictionary = opts.duplicate(true)
 	s.merge({"id": str(level_ix), "name": level.title, "w": float(level.size.x), "h": float(level.size.y), "objects": pieces.map(func(c): return c.as_placed())}, true)
 	R.project.scenes[level_ix] = s
+	R.twoOn = two
 	R.loadLevel(float(level_ix))
 	for e in R.ents:
 		e.node = e.o.get("node")
@@ -252,8 +353,12 @@ func load_level(ix: int) -> void:
 
 # ---------- every frame ----------
 func _physics_process(dt: float) -> void:
-	if state != "play":
+	if state != "play" or talk.open:
 		return
+	for q in notes:
+		q[2] -= dt
+	while notes.size() > 0 and notes[0][2] <= 0.0:
+		notes.pop_front()
 	if R.freeze > 0:
 		R.freeze -= dt
 		return
@@ -266,12 +371,35 @@ func _physics_process(dt: float) -> void:
 	if side and Input.is_action_pressed("up") and not Input.is_action_pressed("jump"):
 		R.held["ArrowUp"] = true
 		R.stick_y = 0.0
+	if R.mateMode == "two" and R.mates.size() > 0:
+		_two_inputs()
 	left_over += dt
 	while left_over >= R.STEP - 0.0001 and state == "play":
 		left_over -= R.STEP
 		R.step(R.STEP)
 	if state == "play":
 		step_sound(dt)
+
+
+func _two_inputs() -> void:
+	for k in {"KeyA": KEY_A, "KeyD": KEY_D, "KeyW": KEY_W, "KeyS": KEY_S, "ArrowLeft": KEY_LEFT, "ArrowRight": KEY_RIGHT, "ArrowUp": KEY_UP, "ArrowDown": KEY_DOWN}.keys():
+		R.held.erase(k)
+	for k in [["KeyA", KEY_A], ["KeyD", KEY_D], ["KeyW", KEY_W], ["KeyS", KEY_S], ["ArrowLeft", KEY_LEFT], ["ArrowRight", KEY_RIGHT], ["ArrowUp", KEY_UP], ["ArrowDown", KEY_DOWN]]:
+		if Input.is_physical_key_pressed(k[1]):
+			R.held[k[0]] = true
+	var pads := Input.get_connected_joypads()
+	R.stick_x = 0.0
+	R.stick_y = 0.0
+	R.stick2_x = 0.0
+	R.stick2_y = 0.0
+	R.jump2 = false
+	if pads.size() > 0:
+		R.stick2_x = Input.get_joy_axis(pads[-1], JOY_AXIS_LEFT_X)
+		R.stick2_y = Input.get_joy_axis(pads[-1], JOY_AXIS_LEFT_Y)
+		R.jump2 = Input.is_joy_button_pressed(pads[-1], JOY_BUTTON_A)
+	if pads.size() > 1:
+		R.stick_x = Input.get_joy_axis(pads[0], JOY_AXIS_LEFT_X)
+		R.stick_y = Input.get_joy_axis(pads[0], JOY_AXIS_LEFT_Y)
 
 
 func _process(dt: float) -> void:
@@ -343,11 +471,11 @@ func show_piece(e, n: Node2D, at: Vector2, d: float) -> void:
 		at.x += sin(R.tLevel * 70.0) * 5.0
 	n.position = at
 	n.rotation = deg_to_rad(R.N(e.o.get("rot")) + R.N(s.get("spin")))
-	var alpha := 0.6 + d * 0.4 if d < 1.0 else 1.0
+	var alpha := 0.6 + d * 0.4 if d < 1.0 and not e.o.get("clear") else 1.0
 	var facing := -1.0 if e.o.get("flip") else 1.0
 	var frame := 0
 	var turn := 0.0
-	if e == R.player:
+	if e == R.player or R.mates.has(e):
 		if side or not (e.p.get("car") or n.asset == "hero-ship"):
 			facing = e.facing if e.facing != 0 else 1.0
 		else:

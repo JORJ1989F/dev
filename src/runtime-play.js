@@ -41,8 +41,8 @@ function createGame(host, projectIn, opts) {
   const input = { x: 0, y: 0, jumpHeld: false };
   const cheat = { god: !!opts.god, slow: !!opts.slow, boxes: !!opts.boxes };
   const PKEY = 'gds4k.progress.' + project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
-  let progress = { done: 0, best: {}, stars: {} };
-  try { const j = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (j && typeof j.done === 'number') progress = { done: j.done | 0, best: j.best || {}, stars: j.stars || {} }; } catch (e) {}
+  let progress = { done: 0, best: {}, stars: {}, achs: {}, secrets: {}, foes: 0 };
+  try { const j = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (j && typeof j.done === 'number') progress = { done: j.done | 0, best: j.best || {}, stars: j.stars || {}, achs: j.achs || {}, secrets: j.secrets || {}, foes: j.foes || 0 }; } catch (e) {}
   const saveProgress = () => { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch (e) {} };
 
   setT('name', project.name); setT('credits', project.credits);
@@ -120,6 +120,11 @@ function createGame(host, projectIn, opts) {
     hiddenL = ents.filter(e => e.hid2);
     blinkL = ents.filter(e => (e.role === 'solid' || e.role === 'platform') && +e.p.on > 0 && +e.p.off > 0);
   }
+  function readyHero(h) {
+    Object.assign(h, { facing: h.o.flip ? -1 : 1, sinceGround: 9, sincePress: 9, jumping: false, airJumps: 0, airDash: true, inv: 0, kb: 0, cool: 0, walk: 0, aimA: h.p.car && h.p.startAngle ? +h.p.startAngle * Math.PI / 180 : h.o.flip ? Math.PI : 0, gone: false,
+      climb: false, dashT: 0, dashCd: 0, dashDir: 1, wantDash: false, wallT: 0, wallSide: 0, wjLock: 0, sliding: false, pounding: false, inWater: false, swimCd: 0, tpCool: 0, combo: 0, trail: [],
+      shield: false, speedT: 0, magnetT: 0, starT: 0, featherT: 0, blasterT: 0, jetT: 0, swordT: 0, dust: 0, buff: {}, airDashN: 1, hoverLeft: 0, chargeT: 0, armorLeft: Math.max(0, Math.round(+h.p.armor || 0)), bonusJumps: 0, regenT: 0, dashV: false, hh0: h.hh, hoy0: h.hoy, low: false, hist: [], histT: 0, zip: null, hang: null, hangCd: 0, echoT: 0, digT: 0, backT2: 0, cloudsLeft: 0, dropT: 0, dropS: null, grabT: 0, sz: 1, hw0: h.hw, w0: h.w, h0: h.h, useWas: false, runT: 0, stillT: 0, buddyT: 0, usedChance: false, usedChute: false, safeX: h.x, safeY: h.y });
+  }
   function loadLevel(ix) {
     sceneIx = clamp(ix | 0, 0, project.scenes.length - 1);
     scene = project.scenes[sceneIx];
@@ -129,18 +134,20 @@ function createGame(host, projectIn, opts) {
     player = ents.find(e => e.role === 'player') || null;
     noPlayer = !player;
     if (!player) { player = makeEnt({ a: 'sh-rect', x: vw / 2, y: scene.h - vh / 2, w: 40, h: 40, role: 'player', color: '#ffffff', color2: '#ffffff' }); player.ghost = true; }
-    for (const e of ents) if (e.role === 'player' && e !== player) e.role = 'none';
+    mateMode = RU.heroes === 'swap' || RU.heroes === 'two' ? RU.heroes : twoOn ? 'two' : ''; mates = [];
+    if (mateMode && !noPlayer) { for (const e of ents) if (e.role === 'player' && e !== player) mates.push(e); if (mateMode === 'two') mates = mates.slice(0, 1); if (!mates.length) { const k = makeEnt(JSON.parse(JSON.stringify(player.o))); k.x = k.px = k.bx = player.x - 110; k.y = k.py = k.by = player.y; k.tint2 = true; ents.push(k); mates.push(k); } }
+    for (const e of ents) if (e.role === 'player' && e !== player && mates.indexOf(e) < 0) e.role = 'none';
     if (opts.spawn && sceneIx === (opts.startScene || 0)) { player.x = player.bx = opts.spawn.x; player.y = player.by = opts.spawn.y; }
     index();
     coinsTotal = ents.filter(e => e.role === 'coin').length; coinsGot = 0; keys = 0; hits = 0; keyBag = {}; zoomT = zoom; chainQ = []; jumpTo = -1; combo = 0; comboT = 0; quakeT = 0; meteorT = 0; drainT = 0;
     if (RU.startKeys > 0) { keys = clamp(Math.round(RU.startKeys), 0, 9); keyBag[''] = keys; }
     if (ruleLives != null) { lives = ruleLives; ruleLives = null; }
     if (RU.oneHit || RU.hearts > 0) { ruleLives = lives; lives = RU.oneHit ? 1 : clamp(Math.round(RU.hearts), 1, 9); }
+    for (const c of project.counters) if (c.level || count[c.id] == null) count[c.id] = c.start; count0 = Object.assign({}, count); talkNow = null;
     levelLives = lives; jumpsLeft = RU.jumpLimit > 0 ? Math.round(RU.jumpLimit) : -1; ammo = RU.ammo > 0 ? Math.round(RU.ammo) : 0; backX = 0; riseY = scene.h + 260; hungerT = 0; kills = 0; bombs = []; slowT = 0;
     foes0 = ents.filter(e => e.role === 'enemy').length;
-    Object.assign(player, { facing: player.o.flip ? -1 : 1, sinceGround: 9, sincePress: 9, jumping: false, airJumps: 0, airDash: true, inv: 0, kb: 0, cool: 0, walk: 0, aimA: player.p.car && player.p.startAngle ? +player.p.startAngle * Math.PI / 180 : player.o.flip ? Math.PI : 0, gone: false,
-      climb: false, dashT: 0, dashCd: 0, dashDir: 1, wantDash: false, wallT: 0, wallSide: 0, wjLock: 0, sliding: false, pounding: false, inWater: false, swimCd: 0, tpCool: 0, combo: 0, trail: [],
-      shield: false, speedT: 0, magnetT: 0, starT: 0, featherT: 0, blasterT: 0, jetT: 0, swordT: 0, dust: 0, buff: {}, airDashN: 1, hoverLeft: 0, chargeT: 0, armorLeft: Math.max(0, Math.round(+player.p.armor || 0)), bonusJumps: 0, regenT: 0, dashV: false, hh0: player.hh, hoy0: player.hoy, low: false, hist: [], histT: 0, zip: null, hang: null, hangCd: 0, echoT: 0, digT: 0, backT2: 0, cloudsLeft: 0, dropT: 0, dropS: null, grabT: 0, sz: 1, hw0: player.hw, w0: player.w, h0: player.h, useWas: false, runT: 0, stillT: 0, buddyT: 0, usedChance: false, usedChute: false, safeX: player.x, safeY: player.y });
+    for (const q of mates.concat([player])) readyHero(q);
+    for (const q of mates) if (RU.startShield) q.shield = true;
     if (RU.startShield) player.shield = true;
     coinChan = {}; purse = 0; floorT = 0; arriveT = 0; giftT = 0; heroJump = 0; arrived = []; brk0 = ents.filter(e => e.role === 'breakable').length; floodE = null;
     if (RU.flood > 0 && side) { floodE = makeEnt(makeObject('lv-water', scene.w / 2, scene.h + 80, { w: scene.w + 800, h: 160 })); floodE.top = scene.h; ents.push(floodE); index(); }
@@ -162,6 +169,22 @@ function createGame(host, projectIn, opts) {
     if (parts.length > 500) parts.splice(0, parts.length - 500);
   }
   function pop(x, y, text, col) { pops.push({ x: x, y: y, text: text, col: col || '#ffffff', life: 1 }); if (pops.length > 30) pops.shift(); }
+  /* ---------- your own counters, and the pieces that wait for them ---------- */
+  let count = {}, count0 = {}, mates = [], mateMode = '', twoOn = false, quest = {}, talkNow = null, swapT = 0, toasts = [];
+  function counterOf(id) { return project.counters.find(c => c.id === id) || null; }
+  function countReset() { count = {}; for (const c of project.counters) count[c.id] = c.start; quest = {}; }
+  function addCount(id, n, x, y) {
+    const c = counterOf(id); if (!c) return; count[id] = (count[id] || 0) + n;
+    if (x != null && c.show) pop(x, y - 90, (n < 0 ? '' : '+') + n + ' ' + c.name, '#bfe8ff');
+    if (c.goal > 0 && count[id] === c.goal) { say(c.name + ': ' + c.goal + ' of ' + c.goal, 3); sfx('power'); }
+    questCheck(); storyEvent('count', id, count[id]);
+  }
+  function enough(id, op, n) { const v = count[id] || 0; return op === 'below' ? v < n : v >= n; }
+  function tally(e) { if (!e.p.count || e.p.count === 'none' || (e.tallied && !e.p.countAgain)) return; e.tallied = true; addCount(e.p.count, Math.round(+e.p.countBy || 1), e.x, e.y); }
+  function questCheck() {
+    for (const q of project.quests) { const st = quest[q.id]; if (!(q.auto || st === 1) || st === 2 || !q.count || !enough(q.count, 'least', q.n)) continue; quest[q.id] = 2; sfx('win'); storyNote('Quest done', q.name); if (q.score) addScore(q.score, player.x, player.y - 160); if (q.gives !== 'none') give(q.gives, player); storyEvent('quest', q.id, 1); }
+  }
+  function startQuest(id) { const q = project.quests.find(k => k.id === id); if (!q || quest[id]) return; quest[id] = 1; storyNote('New quest', q.name); sfx('power'); questCheck(); }
   function addScore(n, x, y) { n = Math.round(n * (doubleT > 0 ? 2 : 1)); if (!n) return; score += n; if (x != null) pop(x, y, '+' + n, doubleT > 0 ? '#e85fd0' : '#ffe08a'); }
 
   /* ---------- movement and collision (upright boxes; rotation is for looks only) ---------- */
@@ -293,9 +316,9 @@ function createGame(host, projectIn, opts) {
   }
   function nearFoe(x, y, reach) { let best = null, bd = reach; for (const e of ents) if (e.alive && e.role === 'enemy' && !(e.dying > 0) && !e.ghosted) { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } } return best; }
   function volley(a, pw) {                          // one press of the fire button: every shot it sends out
-    const p = player, lob = has('lob'), v = lob ? 1500 : 2500, angs = has('ringShot') ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * TAU / 8) : has('spread') ? [-0.22, 0, 0.22] : [0];
+    const p = player, lob = has('lob'), v = (lob ? 1500 : 2500) * (+p.p.shotSpeed > 0 ? clamp(+p.p.shotSpeed, 20, 300) / 100 : 1), angs = has('ringShot') ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => i * TAU / 8) : has('spread') ? [-0.22, 0, 0.22] : [0];
     if (has('backShot') && !has('ringShot')) angs.push(Math.PI);
-    for (const da of angs) shots.push({ x: p.x + Math.cos(a) * p.hw, y: p.y + Math.sin(a) * p.hh * 0.6, vx: Math.cos(a + da) * v, vy: Math.sin(a + da) * v - (lob ? 900 : 0), life: has('boomerang') ? 1.8 : 1.1, dmg: pw, pierce: has('pierce'), bounce: has('bounce') ? 3 : 0, home: has('homing'), lob: lob, boom: has('boomerang') ? 0.35 : 0, seen: [], blast: has('explosive'), ice: has('freezeShot'), knock: has('knock'), ghost: has('ghostShot'), step: has('stepShot') });
+    for (const da of angs) shots.push({ look: p.p.shotLook || 'bar', col: p.p.shotColor || '', k: +p.p.shotSize > 0 ? clamp(+p.p.shotSize, 30, 500) / 100 : 1, x: p.x + Math.cos(a) * p.hw, y: p.y + Math.sin(a) * p.hh * 0.6, vx: Math.cos(a + da) * v, vy: Math.sin(a + da) * v - (lob ? 900 : 0), life: has('boomerang') ? 1.8 : 1.1, dmg: pw, pierce: has('pierce'), bounce: has('bounce') ? 3 : 0, home: has('homing'), lob: lob, boom: has('boomerang') ? 0.35 : 0, seen: [], blast: has('explosive'), ice: has('freezeShot'), knock: has('knock'), ghost: has('ghostShot'), step: has('stepShot') });
   }
   function grappleTo() {                            // the nearest ledge above, in front first, with room to stand on it
     const p = player; let best = null, bd = 1e9;
@@ -354,7 +377,7 @@ function createGame(host, projectIn, opts) {
     p.mute = fk === 'silence';
     if (fk === 'heal') { fz.healT = (fz.healT || 0) + dt; if (fz.healT >= 2) { fz.healT = 0; if (lives < project.lives) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); sfx('life'); } } }
     else if (fk === 'poison') { p.poisonT = (p.poisonT || 0) + dt; if (p.poisonT >= 1.5) { p.poisonT = 0; hurt(false, p.x, p.y + 100); } } else p.poisonT = 0;
-    if (zones.field.length || zones.camera.length || (scene.cam && scene.cam.zoomable)) { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : camZoom(); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
+    if (zones.field.length || zones.camera.length || (scene.cam && scene.cam.zoomable) || mateMode === 'two') { zoomT = fk === 'zoom' ? clamp(+fz.p.zoom || 1.4, 0.5, 2) : camZoom(); if (Math.abs(zoom - zoomT) > 0.002) { zoom = lerp(zoom, zoomT, 1 - Math.exp(-dt * 4)); vw = VW / zoom; vh = VH / zoom; } }
     for (const k in p.buff) if (p.buff[k] > 0 && !(RU.everPower && BADBUFF.indexOf(k) < 0)) p.buff[k] -= dt;
     if (!p.ghost) setSize(p.buff.tiny > 0 ? 0.5 : p.buff.giant > 0 ? 1.6 : 1);
     if (heroJump > 0) heroJump -= dt;
@@ -465,7 +488,7 @@ function createGame(host, projectIn, opts) {
         let pull = j.g * (p.vy > 0 ? FEEL.fallBoost : (p.jumping && !input.jumpHeld && !has('pogo') ? FEEL.cutBoost : 1)), maxFall = FEEL.maxFall * Math.sqrt(gmul);
         if (inWater) { pull = j.g * 0.22; maxFall = 420; p.vy -= p.vy * 2.2 * dt; }
         else if ((p.jetT > 0 || has('jet')) && input.jumpHeld) { p.vy += clamp(-760 - p.vy, -9000 * dt, 9000 * dt); pull = 0; p.jumping = false; if (Math.random() < 0.5) parts.push({ x: p.x - p.facing * 20, y: p.y + p.hh, vx: 0, vy: 700, life: 0.3, max: 0.3, col: '#ffb13b', size: 16, g: 0 }); }
-        else if (P.glide && input.jumpHeld && p.vy > 0 && !p.grounded) maxFall = 330;
+        else if (P.glide && input.jumpHeld && p.vy > 0 && !p.grounded) maxFall = +P.glideFall > 0 ? clamp(+P.glideFall, 0.3, 20) * TILE : 330;
         if (+P.fallMax > 0) maxFall = Math.min(maxFall, +P.fallMax);
         if (fk === 'lowgrav') pull *= 0.35; else if (fk === 'heavy') pull *= 1.9; else if (fk === 'sand') maxFall = 140; else if (fk === 'antigrav') { pull = -j.g * 0.5; p.jumping = false; if (p.vy < -900) p.vy = -900; }
         if (+P.hover > 0 && input.jumpHeld && !p.grounded && p.vy >= 0 && p.hoverLeft > 0 && !inWater) { p.hoverLeft -= dt; p.vy = 0; pull = 0; }
@@ -586,6 +609,20 @@ function createGame(host, projectIn, opts) {
   }
   function rest(e, dt) { e.px = e.x; e.py = e.y; if (side && !FLYERS.test(e.p.move || '')) { e.vy = Math.min(FEEL.maxFall, e.vy + 5600 * gmul * dt); moveY(e, e.vy * dt, false, false); } }
   const FLYERS = /fly|swoop|chase|dive|circle|sine|rise|rain|updown|blink|shy|bounce|bomber|stalk|slam|pop|ambush|crawl/;
+  /* a boss in phases: each starts at a share of its health and can change how it moves, shoots and calls for help. A pattern goes through several moves in turn. */
+  function newMove(e, m) { if (!m || m === e.p.move) return; e.p.move = m; e.bx = e.x; e.by = e.y; e.st = 0; e.tm = 0; e.wait = 0.4; e.vy = 0; e.s.spin = 0; e.s.sy = 1; }
+  function bossPlan(e, dt) {
+    let n = 1; for (const k of [2, 3, 4]) if (+e.p['ph' + k + 'At'] > 0 && e.hp <= e.hp0 * clamp(+e.p['ph' + k + 'At'], 1, 99) / 100) n = k;
+    if (!e.ph) { e.ph = 1; e.pat0 = e.p.pat || ''; e.secs0 = +e.p.patSecs || 4; e.patT = 0; e.patI = 0; }
+    if (n > e.ph) {
+      e.ph = n; const q = 'ph' + n; e.s.rage = true; e.wakeT = 0.9; e.hurtT = 0.9; e.patT = 0; e.patI = 0;
+      newMove(e, e.p[q + 'Move']); if (+e.p[q + 'Speed'] > 0) e.p.speed = +e.p[q + 'Speed']; if (+e.p[q + 'Rate'] > 0) { e.p.rate = +e.p[q + 'Rate']; e.p.shoots = true; } if (+e.p[q + 'Ring'] > 0) e.p.ring = +e.p[q + 'Ring']; e.p.pat = e.p[q + 'Pat'] || ''; 
+      const call = e.p[q + 'Call']; if (call && call !== 'none') for (const d of [-1, 1]) { const k = makeEnt(makeObject(call, e.x + d * (e.hw + 150), e.y - 60)); k.kid = true; k.dir = d; spawnQ.push(k); }
+      if (e.p[q + 'Say']) { e.saying = String(e.p[q + 'Say']); e.sayT = 3.2; } sfx('bossin'); if (settings.shake) shake = 0.4; burst(e.x, e.y, '#ffb13b', 24, 900);
+    }
+    if (e.sayT > 0) e.sayT -= dt;
+    if (e.p.pat) { const L = String(e.p.pat).split(','); e.patT += dt; if (e.patT >= Math.max(0.5, +e.p.patSecs || 4)) { e.patT = 0; e.patI = (e.patI + 1) % L.length; newMove(e, L[e.patI]); } else if (e.patI === 0 && e.patT <= dt) newMove(e, L[0]); }
+  }
   function stepEnemy(e, dt) {
     if (e.dying > 0) { e.dying -= dt; e.s.sy = Math.max(0.08, e.dying / 0.25); if (e.dying <= 0) { e.alive = false; if (RU.respawnFoes > 0 && !e.kid) e.backT = RU.respawnFoes; else if (+e.p.revive > 0 && !e.revived) { e.revived = true; e.backT = +e.p.revive; e.bx = e.x; e.by = e.y; } } return; }
     if (e.hurtT > 0) e.hurtT -= dt;
@@ -597,6 +634,7 @@ function createGame(host, projectIn, opts) {
     if (zones.field.length) { const z = zoneAt(zones.field, e); e.s.nap = !!(z && z.p.kind === 'calm' && active(z)); if (e.s.nap) { rest(e, dt); return; } }
     if (e.stunT > 0) { e.stunT -= dt; e.s.nap = e.stunT > 0; rest(e, dt); return; }
     if (e.kbx) { e.x0 = e.x; if (moveX(e, e.kbx * dt, false)) e.kbx = 0; else e.kbx *= Math.exp(-dt * 5); if (Math.abs(e.kbx) < 60) e.kbx = 0; }
+    if (e.p.boss || e.p.pat) { bossPlan(e, dt); if (e.wakeT > 0) { e.wakeT -= dt; rest(e, dt); return; } }
     if (+e.p.phase > 0) e.ghosted = Math.floor(tLevel / +e.p.phase) % 2 === 1;
     if (e.arrive) { e.px = e.x; e.py = e.y; }
     const P = e.p, sp = clamp(+P.speed || 0, 0, 3000) * (RU.enemySpeed > 0 ? RU.enemySpeed : 1) * (e.s.rage ? 1.5 : 1), mv = P.move || 'patrol';
@@ -743,7 +781,7 @@ function createGame(host, projectIn, opts) {
     e.s.facing = mv === 'crawl' || mv === 'roll' ? 1 : e.dir;
   }
   function killEnemy(e) {
-    e.dying = 0.25; e.hp = 0; sfx('stomp', e.p.snd); freeze = Math.max(freeze, 0.04);
+    e.dying = 0.25; e.hp = 0; tally(e); sfx('stomp', e.p.snd); freeze = Math.max(freeze, 0.04);
     if (e.p.boom) explode(e.x, e.y, 300, true);
     if (RU.killTime > 0 && scene.timeLimit) { timeLeft += +RU.killTime; pop(e.x, e.y - e.hh - 60, '+' + RU.killTime + ' s', '#ffe08a'); }
     { const kind = { coin: 'it-coin', gem: 'it-gem', heart: 'it-heart', key: 'it-key', star: 'pu-power' }[e.p.drops] || (RU.enemyCoins ? 'it-coin' : null); if (kind) { const k = makeEnt(makeObject(kind, e.x, e.y)); k.hop = 0.4; spawnQ.push(k); if (kind === 'it-coin' || kind === 'it-gem') coinsTotal++; } }
@@ -818,6 +856,7 @@ function createGame(host, projectIn, opts) {
   function rulesStep(dt) {
     const p = player;
     for (let i = bombs.length - 1; i >= 0; i--) { const b = bombs[i]; b.t -= dt; if (b.t <= 0) { bombs.splice(i, 1); if (b.e) b.e.alive = false; explode(b.x, b.y, 340, !!b.e || !!b.bad); } }
+    if (RU.winCount && RU.winCount !== 'none' && enough(RU.winCount, 'least', Math.round(+RU.winN || 1))) return finishLevel(p.x, p.y);
     if (RU.survive > 0 && levelTime >= RU.survive) return finishLevel(p.x, p.y);
     if (RU.goalScore > 0 && score - score0 >= RU.goalScore) return finishLevel(p.x, p.y);
     if (RU.goalCoins > 0 && coinsGot >= RU.goalCoins) return finishLevel(p.x, p.y);
@@ -838,14 +877,30 @@ function createGame(host, projectIn, opts) {
     if (RU.hunger > 0) { hungerT += dt; if (hungerT >= RU.hunger) { hungerT = 0; say('Hungry! Collect something'); hurt(false, p.x - p.facing * 50, p.y); } }
     if (RU.rise > 0 && side) { if (tLevel > 2) riseY -= RU.rise * dt; if (p.y + p.hoy + p.hh > riseY + 20) { hurt(true, p.x); riseY = Math.max(riseY, respawn.y + 1000); } }
   }
-  function touches(dt) {
+  /* ---------- more than one hero: a second player, or two heroes you swap between ---------- */
+  const input2 = { x: 0, y: 0, jumpHeld: false, dashHeld: false };
+  function nearestHero(e) { let b = player, d = player.gone ? 1e9 : Math.abs(player.x - e.x) + Math.abs(player.y - e.y); for (const q of mates) { const k = q.gone ? 1e9 : Math.abs(q.x - e.x) + Math.abs(q.y - e.y); if (k < d) { d = k; b = q; } } return b; }
+  function stepMates(dt) {
+    const was = player, ix = input.x, iy = input.y, jh = input.jumpHeld, dh = input.dashHeld;
+    for (const q of mates) {
+      if (mateMode === 'two') { input.x = input2.x; input.y = input2.y; input.jumpHeld = input2.jumpHeld; input.dashHeld = input2.dashHeld; } else { input.x = 0; input.y = 0; input.jumpHeld = false; input.dashHeld = false; q.sincePress = 9; q.wantDash = false; }
+      player = q; stepPlayer(dt); player = was;
+      if (mateMode === 'two' && !ending) { const far = Math.abs(q.x - was.x) > vw * 0.95 || Math.abs(q.y - was.y) > vh * 1.1; q.farT = far ? (q.farT || 0) + dt : 0; if (q.farT > 0.8 && !was.gone) { q.farT = 0; q.x = q.px = was.x; q.y = q.py = was.y - 60; q.vx = 0; q.vy = -400; q.inv = 1; burst(q.x, q.y, '#8fe0ff', 12, 500); sfx('tele'); } }
+    }
+    input.x = ix; input.y = iy; input.jumpHeld = jh; input.dashHeld = dh; if (swapT > 0) swapT -= dt;
+  }
+  function swapHero() {                              // the next hero takes over, and the camera glides there
+    if (mateMode !== 'swap' || !mates.length || swapT > 0 || ending || player.gone || player.inCannon || player.zip) return; const n = mates.shift(); player.vx = 0; player.dashT = 0; mates.push(player); player = n; swapT = 0.25; camEase = 0.8; sfx('swap'); burst(player.x, player.y - player.hh, project.accent, 10, 420); pop(player.x, player.y - 150, player.o.name || 'Your turn', '#ffffff'); backX = 0;
+  }
+  function touches(dt, extra) {
     const p = player;
+    if (!extra) {
     /* switches and gates work even when nobody is near */
     const now = {};
     for (const sw of switches) {
       if (!sw.alive) continue;
       const mode = sw.p.mode || 'hold', was = sw.on;
-      let down = !p.gone && !p.ghost && ovl(p, sw);
+      let down = !p.gone && !p.ghost && ovl(p, sw); if (!down) for (const q of mates) if (!q.gone && ovl(q, sw)) { down = true; break; }
       if (mode === 'heavy') down = false;
       else if (mode === 'pound') down = down && p.poundHit > 0;
       else if (mode === 'near') down = !p.gone && !p.ghost && Math.hypot(p.x - sw.x, p.y - sw.y) < (+sw.p.radius || 360);
@@ -859,7 +914,7 @@ function createGame(host, projectIn, opts) {
       else if (mode === 'timer') { if (down && !sw.was) sw.left = clamp(+sw.p.secs || 5, 0.5, 120); if (sw.left > 0) sw.left -= dt; sw.on = sw.left > 0; sw.s.left = sw.on ? 1 - sw.left / clamp(+sw.p.secs || 5, 0.5, 120) : 0; }
       else if (down && !sw.was) sw.on = mode === 'toggle' ? !sw.on : true;
       sw.was = down; sw.s.on = sw.on;
-      if (sw.on !== was) sfx('switch', sw.p.snd);
+      if (sw.on !== was) { sfx('switch', sw.p.snd); if (sw.on) tally(sw); }
       if (sw.on) now[sw.p.channel || 'A'] = true;
     }
     for (const k in coinChan) if (coinChan[k]) now[k] = true;
@@ -867,16 +922,18 @@ function createGame(host, projectIn, opts) {
     for (const g of gates) {
       if (!g.alive) continue;
       const need = Math.round(+g.p.need || 0);
-      let open = need > 0 ? coinsGot >= need : g.p.needFoes ? !ents.some(q => q.alive && q.role === 'enemy') : +g.p.needScore > 0 ? score >= +g.p.needScore : (+g.p.on > 0 && +g.p.off > 0) ? (tLevel % (+g.p.on + +g.p.off)) >= +g.p.on : (g.p.all ? switches.filter(q => q.alive && (q.p.channel || 'A') === (g.p.channel || 'A')).every(q => q.on) && !!now[g.p.channel || 'A'] : !!now[g.p.channel || 'A']) !== !!g.p.invert;
+      let open = g.p.needCount && g.p.needCount !== 'none' ? enough(g.p.needCount, 'least', Math.round(+g.p.needN || 1)) : need > 0 ? coinsGot >= need : g.p.needFoes ? !ents.some(q => q.alive && q.role === 'enemy') : +g.p.needScore > 0 ? score >= +g.p.needScore : (+g.p.on > 0 && +g.p.off > 0) ? (tLevel % (+g.p.on + +g.p.off)) >= +g.p.on : (g.p.all ? switches.filter(q => q.alive && (q.p.channel || 'A') === (g.p.channel || 'A')).every(q => q.on) && !!now[g.p.channel || 'A'] : !!now[g.p.channel || 'A']) !== !!g.p.invert;
       if (g.p.latch && g.wasOpen) open = true; if (open) g.wasOpen = true;
       if (open !== !!g.open) { g.open = open; sfx('gate', g.p.snd); }
       g.s.open = clamp((g.s.open || 0) + (open ? dt : -dt) * 4, 0, 1);
     }
+    }
     if (p.gone || p.ghost) return;
     for (const e of live()) {
-      if (!e.alive || e === p) continue;
+      if (!e.alive || e === p || e.role === 'player') continue;
       const r = e.role;
       if (e.p.wireMode && e.p.wire && e.p.wire !== 'none' && r !== 'crumble') { const on = !!chanOn[e.p.wire]; e.gone = (e.p.wireMode === 'show' ? !on : on) ? 1e9 : 0; }
+      if (e.p.ifCount && e.p.ifCount !== 'none' && r !== 'crumble') e.gone = enough(e.p.ifCount, e.p.ifOp || 'least', Math.round(+e.p.ifN || 1)) ? 0 : 1e9;
       if (e.gone > 0 && r !== 'crumble') continue;
       if (e.ghosted || (r === 'enemy' && (e.s.nap || e.iceT > 0) && !(p.vy > 100 && side) && !(p.dashT > 0) && p.sz <= 1)) continue;
       if (r === 'shop' && e.inside && !ovl(p, e)) e.inside = false;
@@ -884,6 +941,7 @@ function createGame(host, projectIn, opts) {
       if (r === 'crumble') { if (e.crT > 0) { e.crT -= dt; e.s.shake = 1; if (e.crT <= 0) { e.gone = clamp(+e.p.back || 0, 0, 120) || 1e9; e.s.shake = 0; burst(e.x, e.y, e.o.color, 8, 300); } } else if (e.gone > 0) { e.gone -= dt; if (e.gone <= 0) { if (ovl(p, e)) e.gone = 0.2; else { e.gone = 0; e.crT = 0; } } } e.s.gone = e.gone > 0; continue; }
       if (r === 'door' && +e.p.toll > 0) { if (p.x + p.hw + 14 > e.x - e.hw && p.x - p.hw - 14 < e.x + e.hw && p.y + p.hoy + p.hh + 14 > e.y - e.hh && p.y + p.hoy - p.hh - 14 < e.y + e.hh) { const c0 = Math.round(+e.p.toll); if (score >= c0) { score -= c0; e.alive = false; sfx('door', e.p.snd); burst(e.x, e.y, e.o.color, 14, 500); pop(e.x, e.y - e.hh, '-' + c0, '#ffc93c'); } else if (hintT <= 0) say('Opens for ' + c0 + ' points. You have ' + score); } continue; }
       if (r === 'door') { if (keys > 0 && p.x + p.hw + 14 > e.x - e.hw && p.x - p.hw - 14 < e.x + e.hw && p.y + p.hoy + p.hh + 14 > e.y - e.hh && p.y + p.hoy - p.hh - 14 < e.y + e.hh && useKey(e.p.lock)) { e.alive = false; sfx('door', e.p.snd); burst(e.x, e.y, e.o.color, 14, 500); } continue; }
+      if (r === 'sign' && e.p.talk) { const was = e.s.near; e.s.near = Math.abs(p.x - e.x) < e.w / 2 + 170 && Math.abs(p.y - e.y) < e.h / 2 + 200; if (e.s.near && !was && e.p.auto !== 'press' && !(e.p.onceOnly && e.told)) startTalk(e); else if (e.s.near && input.y < -0.5 && !e.useWas && p.grounded) startTalk(e); e.useWas = input.y < -0.5; if (!e.s.near) e.useWas = true; continue; }
       if (r === 'sign') { const was = e.s.near; e.s.near = Math.abs(p.x - e.x) < e.w / 2 + 260 && Math.abs(p.y - e.y) < e.h / 2 + 300; if (e.s.near && !was) sfx('talk'); if (e.p.gift && e.p.gift !== 'none' && !e.gave && ovl(p, e)) { e.gave = true; give(e.p.gift, e); } continue; }
       if (r === 'enemy' && e.dying > 0) continue;
       if (r === 'coin') {
@@ -901,6 +959,7 @@ function createGame(host, projectIn, opts) {
       if (!ovl(p, e)) continue;
       if (r === 'coin' && +e.p.seq > 0) { let next = 1e9; for (const q of ents) if (q.alive && q.role === 'coin' && +q.p.seq > 0) next = Math.min(next, +q.p.seq); if (+e.p.seq > next) { if (hintT <= 0) say('Number ' + next + ' comes first'); continue; } }
       if (r === 'coin' && e.p.trigger && e.p.trigger !== 'none' && !ents.some(q => q !== e && q.alive && q.role === 'coin' && q.p.trigger === e.p.trigger)) { coinChan[e.p.trigger] = true; sfx('switch'); pop(e.x, e.y - 90, 'Channel ' + e.p.trigger + ' is on', '#7be3ff'); }
+      if (r === 'coin' || r === 'life' || r === 'key' || r === 'powerup') tally(e);
       if (r === 'coin') { e.alive = false; coinsGot++; purse++; coinPop = 0.25; hungerT = 0; if (RU.heartEvery > 0 && coinsGot % Math.round(RU.heartEvery) === 0 && lives < 9) { lives++; pop(p.x, p.y - 120, '+1 heart', '#ff8da3'); } if (RU.coinTime > 0 && scene.timeLimit) timeLeft += +RU.coinTime; combo = comboT > 0 ? Math.min(5, combo + 1) : 1; comboT = 1; addScore(Math.round(+e.p.points || 0) * (has('lucky') ? 2 : 1) * (RU.coinCombo ? combo : 1), e.x, e.y - 30); sfx('coin', e.p.snd); burst(e.x, e.y, e.o.color, 6, 420); }
       else if (r === 'life') { e.alive = false; lives = Math.min(9, lives + 1); sfx('life', e.p.snd); burst(e.x, e.y, e.o.color, 8, 420); pop(e.x, e.y - 30, '+1 heart', '#ff8da3'); }
       else if (r === 'key') { e.alive = false; keys++; { const kc = e.p.lock && e.p.lock !== 'any' ? e.p.lock : ''; keyBag[kc] = (keyBag[kc] || 0) + 1; } sfx('key', e.p.snd); burst(e.x, e.y, e.o.color, 8, 420); }
@@ -931,14 +990,14 @@ function createGame(host, projectIn, opts) {
           e.cd = 0.15; e.s.squash = 1; sfx('spring', e.p.snd);
         }
       } else if (r === 'checkpoint') {
-        if (!e.s.on) { if (e.p.heal) lives = Math.max(lives, project.lives); for (const o of ents) if (o.role === 'checkpoint') o.s.on = false; e.s.on = true; respawn = { x: e.x, y: e.y + e.h / 2 - p.hh - p.hoy - 2 }; sfx('check', e.p.snd); burst(e.x, e.y - e.h / 2, e.o.color2, 8, 420); pop(e.x, e.y - e.h / 2 - 30, 'Checkpoint', e.o.color2); }
+        if (!e.s.on) { tally(e); if (e.p.heal) lives = Math.max(lives, project.lives); for (const o of ents) if (o.role === 'checkpoint') o.s.on = false; e.s.on = true; respawn = { x: e.x, y: e.y + e.h / 2 - p.hh - p.hoy - 2 }; sfx('check', e.p.snd); burst(e.x, e.y - e.h / 2, e.o.color2, 8, 420); pop(e.x, e.y - e.h / 2 - 30, 'Checkpoint', e.o.color2); }
       } else if (r === 'teleport') {
         if (p.tpCool > 0 || e.p.exit || !active(e) || (e.p.enter && !(input.y < -0.5))) continue;
         const list = zones.tele.filter(t => t.alive && (t.p.channel || 'A') === (e.p.channel || 'A')), others = list.filter(t => t !== e), to = e.p.random && others.length ? others[Math.floor(Math.random() * others.length)] : list[(list.indexOf(e) + 1) % list.length];
         if (to && to !== e) { burst(p.x, p.y, CH[e.p.channel] || CH.A, 14, 600); p.x = to.x; p.y = side ? to.y + to.h / 2 - p.hh - p.hoy - 2 : to.y; p.px = p.x; p.py = p.y; if (!e.p.keep) p.vy = 0; else p.kb = Math.max(p.kb, 0.25); p.tpCool = 1; sfx('tele', e.p.snd); burst(p.x, p.y, CH[e.p.channel] || CH.A, 14, 600); if (Math.abs(p.x - camX - vw / 2) > vw * 0.7 || Math.abs(p.y - camY - vh / 2) > vh * 0.7) { iris = 0.6; updateCamera(0, true); } }
       } else if (r === 'chest') {
         if (e.opened) continue;
-        if (!e.p.locked || useKey(e.p.lock)) { e.opened = true; e.s.on = true; e.s.squash = 1; const n = clamp(Math.round(+e.p.coins == null ? 5 : +e.p.coins || 0), 0, 99); if (n) addScore(n * 10, e.x, e.y - 60); if (e.p.gives && e.p.gives !== 'none') give(e.p.gives, e); sfx('power', e.p.snd); burst(e.x, e.y, '#ffc93c', 16, 700); }
+        if (!e.p.locked || useKey(e.p.lock)) { tally(e); e.opened = true; e.s.on = true; e.s.squash = 1; const n = clamp(Math.round(+e.p.coins == null ? 5 : +e.p.coins || 0), 0, 99); if (n) addScore(n * 10, e.x, e.y - 60); if (e.p.gives && e.p.gives !== 'none') give(e.p.gives, e); sfx('power', e.p.snd); burst(e.x, e.y, '#ffc93c', 16, 700); }
         else if (hintT <= 0) say('Locked. Find a key.');
       } else if (r === 'shop') {
         if (e.inside) continue; e.inside = true;
@@ -953,8 +1012,9 @@ function createGame(host, projectIn, opts) {
         else if (e.p.needAll && coinsGot < coinsTotal) { if (hintT <= 0) say('Collect everything first: ' + (coinsTotal - coinsGot) + ' left'); }
         else if (e.p.needChan && e.p.needChan !== 'none' && !chanOn[e.p.needChan]) { if (hintT <= 0) say('Not open yet: find the switch'); }
         else if (foes > 0) { if (hintT <= 0) say('Defeat every enemy first: ' + foes + ' left'); }
+        else if (e.p.needCount && e.p.needCount !== 'none' && !enough(e.p.needCount, 'least', Math.round(+e.p.needN || 1))) { if (hintT <= 0) { const q = counterOf(e.p.needCount); say((q ? q.name : 'Not yet') + ': ' + (count[e.p.needCount] || 0) + ' of ' + Math.round(+e.p.needN || 1)); } }
         else if (needS > 0 && score < needS) { if (hintT <= 0) say('Score ' + needS + ' to finish. You have ' + score); }
-        else finishLevel(e.x, e.y, Math.round(+e.p.toLevel || 0));
+        else { tally(e); secretOut = !!e.p.secret; finishLevel(e.x, e.y, Math.round(+e.p.toLevel || 0)); }
       }
     }
   }
@@ -1030,8 +1090,8 @@ function createGame(host, projectIn, opts) {
     updateMovers(dt);
     stepCrates(dt);
     if (scene.scroll > 0 && side && !ending) scrollX = clamp(scrollX + scene.scroll * dt, 0, Math.max(0, scene.w - vw));
-    if (!ending || endKind === 'over') stepPlayer(dt);
-    else { player.px = player.x; player.py = player.y; }
+    if (!ending || endKind === 'over') { stepPlayer(dt); if (mates.length) stepMates(dt); }
+    else { player.px = player.x; player.py = player.y; for (const q of mates) { q.px = q.x; q.py = q.y; } }
     if (slowT > 0) slowT -= dt;
     for (const e of live()) {
       if (!e.alive) { if (e.backT > 0 && (e.backT -= dt) <= 0) { if (e.role !== 'enemy' && ovl(player, e)) { e.backT = 0.2; continue; } e.alive = true; e.dying = 0; e.dropping = false; e.fallT = 0; e.vyF = 0; e.mdy = 0; e.hp = Math.round(clamp(+e.p.hp || 1, 1, 50)); e.x = e.px = e.bx; e.y = e.py = e.by; e.vy = 0; e.s.sy = 1; burst(e.x, e.y, e.o.color, 8, 300); } continue; }
@@ -1041,14 +1101,14 @@ function createGame(host, projectIn, opts) {
       else if (e.p.sinks && e !== player) { const ny = clamp(e.y + (player.ground === e ? 160 : -120) * dt, e.by, e.by + (+e.p.sinkBy || 480)); e.px = e.x; e.py = e.y; e.mdy = ny - e.y; e.y = ny; }
       if (e.dropIn) { e.vy = Math.min(1100, e.vy + 1500 * dt); e.px = e.x; e.py = e.y; e.y += e.vy * dt; if (standing(e.x, e.y + e.hh + 10)) { e.dropIn = false; e.py = e.y; } }
       if (+e.p.swell > 1 && e.role === 'hazard') { if (!e.sw0) e.sw0 = [e.w, e.h, e.hw, e.hh, e.hoy]; const k = 1 + (clamp(+e.p.swell, 1, 5) - 1) * (0.5 - 0.5 * Math.cos(tLevel * TAU / 3)), q = e.sw0; e.o.w = e.w = q[0] * k; e.o.h = e.h = q[1] * k; e.hw = q[2] * k; e.hh = q[3] * k; e.hoy = q[4] * k; }
-      if (e.role === 'enemy') stepEnemy(e, dt * foeTime());
+      if (e.role === 'enemy') { if (mates.length && mateMode === 'two') { const was = player; player = nearestHero(e); stepEnemy(e, dt * foeTime()); player = was; } else stepEnemy(e, dt * foeTime()); }
       else if (e.role === 'spawner') stepSpawner(e, dt);
       if (e.s.squash > 0) e.s.squash = Math.max(0, e.s.squash - dt * 5);
       if (e.cd > 0) e.cd -= dt;
       if (e.hop > 0) { e.hop -= dt; e.y -= 500 * dt * (e.hop / 0.4); e.px = e.x; e.py = e.y; }
       if (e.kid && e.vy < 0 && e.role === 'enemy' && (e.p.move === 'still' || e.p.move === 'fly')) { e.y += e.vy * dt; e.vy += 3000 * dt; e.by = e.y; }
     }
-    if (!ending) touches(dt);
+    if (!ending) { touches(dt, false); if (mates.length && mateMode === 'two') { const was = player; for (const q of mates) { if (ending) break; player = q; touches(dt, true); } player = was; } }
     if (!ending && !player.gone) rulesStep(dt);
     stepShots(dt);
     if (spawnQ.length) { for (const e of spawnQ) ents.push(e); spawnQ = []; index(); }
@@ -1065,6 +1125,44 @@ function createGame(host, projectIn, opts) {
     if (scene.timeLimit > 0 && !ending && !player.gone) { timeLeft -= dt; if (timeLeft <= 0) { say('Out of time'); hurt(true, player.x); timeLeft = scene.timeLimit; } }
     if (ending) { ending -= dt; if (ending <= 0) { ending = 0; finish(); } }
     soundStep(dt);
+  }
+  /* ---------- talking: the world waits while somebody speaks ---------- */
+  let secretOut = false; const talkBox = $('.gds-talk');
+  function effectOf(q, e) {                          // what a line or a choice does besides talking
+    if (q.count) addCount(q.count, Math.round(q.by || 1), e.x, e.y); if (q.on) coinChan[q.on] = true; if (q.give && q.give !== 'none') give(q.give, e); if (q.quest) startQuest(q.quest);
+  }
+  function talkSet(e) { const t = talkOf(e.p.talk); if (!t) return null; return t.sets.find(q => (!q.count && !q.on) || ((!q.count || enough(q.count, q.op, q.n)) && (!q.on || chanOn[q.on]))) || t.sets[t.sets.length - 1]; }
+  function startTalk(e) {
+    const q = talkSet(e); if (!q || talkNow) return; talkNow = { e: e, lines: q.lines, i: 0, t: 0, did: -1 }; held.clear(); touch.jump = false; player.vx = 0; if (!e.told) tally(e); sfx('talk'); showLine();
+  }
+  function endTalk() { const e = talkNow && talkNow.e; talkNow = null; talkBox.hidden = true; if (e) { e.told = true; e.useWas = true; if (e.p.gift && e.p.gift !== 'none' && !e.gave) { e.gave = true; give(e.p.gift, e); } storyEvent('talk', e.o.id, 1); } held.clear(); last = 0; player.sincePress = 9; try { root.focus({ preventScroll: true }); } catch (x) {} }
+  function showLine() {
+    const T = talkNow, l = T.lines[T.i]; if (!l) return endTalk(); T.t = 0; T.full = false; talkBox.hidden = false; const who = talkBox.querySelector('b'), cv2 = talkBox.querySelector('canvas'), say9 = talkBox.querySelector('.gds-say'); who.textContent = l.w; who.hidden = !l.w; say9.textContent = '';
+    talkBox.style.setProperty('--ts', String(project.hud.text * ({ small: 0.85, normal: 1, large: 1.25, huge: 1.5 })[settings.size]));
+    const x = cv2.getContext('2d'), me = /^(you|me|hero)$/i.test(l.w), a = l.a || (me ? player.o.a : T.e.o.a), src = a === T.e.o.a ? T.e.o : a === player.o.a ? player.o : makeObject(CAT_BY_ID[a] ? a : 'sh-rect', 0, 0, { a: a }); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 220, 220);
+    const as = project.assets[String(a).slice(4)], w = as && as.dw ? as.dw : src.w, hh = as && as.dh ? as.dh : src.h, k = 190 / Math.max(w, hh); x.translate(110, 112); drawObject(x, Object.assign({}, src, { x: 0, y: 0, w: w * k, h: hh * k, rot: 0, flip: !me, glow: 0, op: 1 }), 0, null, project); talkBox.classList.toggle('me', me);
+    if (T.did !== T.i) { T.did = T.i; effectOf(l, T.e); } typeLine(0);
+  }
+  function typeLine(dt) {
+    const T = talkNow, l = T.lines[T.i], p9 = talkBox.querySelector('p'), say9 = talkBox.querySelector('.gds-say'); T.t += dt; const n = Math.min(l.t.length, Math.floor(T.t * 55)); if (T.full) return; if (n >= l.t.length || !settings.effects) T.full = true; p9.textContent = T.full ? l.t : l.t.slice(0, n);
+    if (!T.full) return; const L = l.c.length ? l.c : [{ t: l.go === 'end' || (l.go === '' && T.i >= T.lines.length - 1) ? 'Bye' : 'Next', go: l.go, plain: true }];
+    L.forEach((q, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = q.plain ? 'gds-next' : 'gds-btn'; b.textContent = q.t; b.addEventListener('click', function (ev) { ev.stopPropagation(); pickLine(q); }); say9.appendChild(b); if (!i) try { b.focus({ preventScroll: true }); } catch (x) {} });
+  }
+  function pickLine(q) { const T = talkNow; if (!T) return; sfx('menu'); if (!q.plain) effectOf(q, T.e); if (talkNow !== T) return; if (q.go === 'end') return endTalk(); T.i = q.go !== '' && q.go != null && isFinite(+q.go) ? Math.max(0, +q.go - 1) : T.i + 1; if (T.i >= T.lines.length) return endTalk(); showLine(); }
+  function talkKey(go) {                             // jump, fire or Enter: show the whole line first, then go on
+    const T = talkNow; if (!T) return; if (!T.full) { T.t = 999; typeLine(0); return; } if (go) { const b = document.activeElement && talkBox.contains(document.activeElement) ? document.activeElement : talkBox.querySelector('button'); if (b) b.click(); }
+  }
+  function talkMove(d) { const L = [...talkBox.querySelectorAll('button')]; if (!L.length) return; const i = L.indexOf(document.activeElement); L[(i + d + L.length) % L.length].focus({ preventScroll: true }); }
+  /* notes that slide in at the side: a new quest, an achievement */
+  function storyNote(head, name, icon) { toasts.push({ head: head, name: name, icon: icon || '', t: 4 }); if (toasts.length > 4) toasts.shift(); }
+  function storyEvent(kind, key, n) { achCheck(kind, key, n); }
+  function achCheck(kind, key, n) {
+    for (const a of project.achs) {
+      if (progress.achs[a.id]) continue; let ok = false;
+      if (a.when === 'level') ok = kind === 'level' && (a.key === scene.id || (!a.key && sceneIx + 1 >= a.n)); else if (a.when === 'finish') ok = kind === 'finish'; else if (a.when === 'all') ok = kind === 'level' && coinsTotal > 0 && coinsGot >= coinsTotal && (!a.key || a.key === scene.id); else if (a.when === 'nohit') ok = kind === 'level' && hits === 0 && (!a.key || a.key === scene.id); else if (a.when === 'time') ok = kind === 'level' && levelTime <= a.n && (!a.key || a.key === scene.id);
+      else if (a.when === 'score') ok = score >= a.n; else if (a.when === 'count') ok = kind === 'count' && key === a.key && n >= a.n; else if (a.when === 'foes') ok = (progress.foes || 0) + kills >= a.n; else if (a.when === 'secret') ok = kind === 'secret' && Object.keys(progress.secrets).length >= Math.max(1, a.n); else if (a.when === 'quest') ok = kind === 'quest' && (!a.key || a.key === key); else if (a.when === 'stars') ok = kind === 'level' && project.scenes.every(s => (progress.stars[s.id] || 0) >= 3);
+      if (ok) { progress.achs[a.id] = Date.now(); if (opts.standalone || opts.keep) saveProgress(); storyNote('Achievement', a.name, a.icon); sfx('win'); }
+    }
   }
   /* ---------- sound: which music fits this moment. The most pressing reason wins. ---------- */
   const AU = project.audio; let muT = 0, muWhy = 'level', muHold = {}, muKeep = '', stepT = 0, warnT = 0, bossSeen = false, lowSaid = false;
@@ -1111,12 +1209,14 @@ function createGame(host, projectIn, opts) {
   function fmtTime(t) { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
   function finish() {
     if (endKind !== 'over') {
+      progress.foes = (progress.foes || 0) + kills; kills = 0; if (secretOut) { progress.secrets[scene.id] = 1; storyEvent('secret', scene.id, 1); } secretOut = false; storyEvent('level', scene.id, 1); if (endKind === 'won') storyEvent('finish', '', 1); setT('donetext', scene.doneText || '');
       const st = 1 + (coinsTotal === 0 || coinsGot >= coinsTotal ? 1 : 0) + (hits === 0 ? 1 : 0), id = scene.id;
       setT('stars', '★'.repeat(st) + '☆'.repeat(3 - st));
       if (opts.standalone) { progress.done = Math.max(progress.done, sceneIx + 1, jumpTo); if (!(progress.best[id] < levelTime)) progress.best[id] = +levelTime.toFixed(1); progress.stars[id] = Math.max(progress.stars[id] || 0, st); saveProgress(); }
     }
     const stats = 'Score ' + score + ' · Time ' + fmtTime(endKind === 'won' ? totalTime : levelTime) + (coinsTotal ? ' · Collected ' + coinsGot + ' of ' + coinsTotal : '');
     setT('stats', (msg3 ? msg3 + ' · ' : '') + (endKind === 'over' ? 'You reached ' + scene.name + ' with ' + score0 + ' points.' : stats));
+    if (endKind === 'won') { const e = project.endings.find(q => !q.count || enough(q.count, q.op, q.n)); setT('endtitle', (e && e.title) || 'You win'); setT('endtext', (e && e.text) || ''); }
     show(endKind);
     if (opts.onEvent) opts.onEvent(endKind, { level: sceneIx, score: score, time: levelTime });
   }
@@ -1127,7 +1227,8 @@ function createGame(host, projectIn, opts) {
     for (const z of zones.camera) if (z.alive && (z.p.shot || 'room') !== 'start' && z.p.shot !== 'wall' && z.p.shot !== 'look' && Math.abs(x - z.x) <= z.w / 2 && Math.abs(y - z.y) <= z.h / 2 && active(z) && (!best || z.w * z.h < best.w * best.h)) best = z;
     return best;
   }
-  function camZoom() {
+  function camZoom() { return camZoom1() * (mateMode === 'two' && mates.length ? clamp(vw * 0.62 / Math.max(vw * 0.62, Math.abs(player.x - mates[0].x) + 200), 0.55, 1) : 1); }
+  function camZoom1() {
     if (camShot && camShot.p.zoom > 0) return clamp(+camShot.p.zoom, 0.25, 4);
     const z = zones.camera.length ? areaAt(player.x, player.y) : null, by = scene.cam && scene.cam.zoomable ? uz : 1;
     if (z && z.p.fit) return clamp(Math.max(VW / z.w, VH / z.h) * by, 0.2, 6);
@@ -1136,7 +1237,7 @@ function createGame(host, projectIn, opts) {
   function updateCamera(dt, snap, a) {
     const p = player; if (!p) return;
     a = a == null ? 1 : a;
-    const px = lerp(p.px, p.x, a), py = lerp(p.py, p.y, a), CM = scene.cam || {}, how = CM.follow || 'smooth', high = CM.high > 0 ? +CM.high : 0.6, quick = CM.speed > 0 ? +CM.speed : how === 'tight' ? 2.6 : 1;
+    const mt = mateMode === 'two' && mates.length && !mates[0].gone ? mates[0] : null, px = lerp(p.px, p.x, a) * (mt ? 0.5 : 1) + (mt ? lerp(mt.px, mt.x, a) * 0.5 : 0), py = lerp(p.py, p.y, a) * (mt ? 0.5 : 1) + (mt ? lerp(mt.py, mt.y, a) * 0.5 : 0), CM = scene.cam || {}, how = CM.follow || 'smooth', high = CM.high > 0 ? +CM.high : 0.6, quick = CM.speed > 0 ? +CM.speed : how === 'tight' ? 2.6 : 1;
     const wantLead = side ? p.facing * (Math.abs(p.vx) > 120 ? 300 : 90) / zoom * (CM.ahead == null ? how === 'tight' ? 0 : 1 : +CM.ahead) : 0;
     lead = snap ? wantLead : lerp(lead, wantLead, 1 - Math.exp(-dt * 2.2));
     let tx = px + lead - vw / 2;
@@ -1205,7 +1306,7 @@ function createGame(host, projectIn, opts) {
     const words = String(str).split(/\s+/), lines = []; let cur = '';
     for (const w of words) { if ((cur + ' ' + w).trim().length > max && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
     if (cur) lines.push(cur);
-    return lines.slice(0, 5);
+    return lines.slice(0, 9);
   }
   function groundBelow(x, y) {
     let best = 1e9;
@@ -1218,7 +1319,7 @@ function createGame(host, projectIn, opts) {
     const s = e.s;
     s.dx = lerp(e.px, e.x, a); s.dy = lerp(e.py, e.y, a);
     if (s.shake) s.dx += Math.sin(tLevel * 70) * 5;
-    if (e === player) {
+    if (e === player || (mates.length && mates.indexOf(e) >= 0)) {
       s.vx = e.vx; s.vy = side ? e.vy : 0; s.grounded = side ? (e.grounded || e.climb) : true; s.walk = e.walk;
       s.blink = e.inv > 0 && Math.floor(e.inv * 12) % 2 === 0; s.hurt = e.kb > 0; s.act = e.swordT > 0;
       const steer = !side && e.p.car || !side && (CAT_BY_ID[e.o.a] || {}).steer || (!side && e.o.a === 'hero-ship');
@@ -1261,7 +1362,7 @@ function createGame(host, projectIn, opts) {
       }
     }
     for (const e of ents) {
-      if (!e.alive || e === player || !onScreen(e)) continue;
+      if (!e.alive || e === player || !onScreen(e)) continue; if (e.role === 'player' && e.gone) continue;
       const d = e.o.depth; if (d != null && d !== 1) continue;
       drawEnt(e, a);
     }
@@ -1280,7 +1381,7 @@ function createGame(host, projectIn, opts) {
     }
     if (player.zip) { c.strokeStyle = '#c98b4e'; c.lineWidth = 9; c.beginPath(); c.moveTo(player.s.dx, player.s.dy - 30); c.lineTo(player.zip.x, player.zip.y + player.hh); c.stroke(); }
     if (player.ghost) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 6; c.strokeRect(lerp(player.px, player.x, a) - 30, lerp(player.py, player.y, a) - 30, 60, 60); }
-    for (const s of shots) { c.fillStyle = '#fff3b0'; c.fillRect(s.x - 22, s.y - 9, 44, 18); c.fillStyle = '#ffb13b'; c.fillRect(s.x - 22 - Math.sign(s.vx || 1) * 16, s.y - 5, 16, 10); }
+    for (const s of shots) if (s.look && (s.look !== 'bar' || s.col || s.k !== 1)) shotPic(c, s.look, s.x, s.y, s.vx, s.vy, s.col || { bubble: '#8fe0ff', star: '#ffd23f', fire: '#ff6a2f', arrow: '#e5372b', laser: '#ff4d6d', leaf: '#57c27a', note: '#8e7bff', heart: '#ff4d6d', bolt: '#ffe14a', rock: '#9a938a', feather: '#dfeaf5', ball: '#35c3e8' }[s.look] || '#ffb13b', s.k, tGame); else { c.fillStyle = '#fff3b0'; c.fillRect(s.x - 22, s.y - 9, 44, 18); c.fillStyle = '#ffb13b'; c.fillRect(s.x - 22 - Math.sign(s.vx || 1) * 16, s.y - 5, 16, 10); }
     for (const s of ebul) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(s.x, s.y, 18, 0, TAU); c.fill(); c.fillStyle = '#ffd0d0'; c.beginPath(); c.arc(s.x - 4, s.y - 4, 8, 0, TAU); c.fill(); }
     for (const b of bombs) { if (b.e || b.bad) continue; c.fillStyle = '#17181a'; c.beginPath(); c.arc(b.x, b.y, 30, 0, TAU); c.fill(); c.fillStyle = Math.floor(b.t * 10) % 2 ? '#ffb13b' : '#ff4d4d'; c.beginPath(); c.arc(b.x + 18, b.y - 30, 9, 0, TAU); c.fill(); }
     if (RU.rise > 0 && side) { c.fillStyle = '#e5471f'; c.fillRect(camX - 50, riseY, vw + 100, scene.h - riseY + 900); c.fillStyle = '#ffb13b'; for (let x = Math.floor(camX / 160) * 160; x < camX + vw + 160; x += 160) { c.beginPath(); c.arc(x + 80, riseY + Math.sin(tGame * 3 + x) * 8, 60, Math.PI, 0); c.fill(); } }
@@ -1291,7 +1392,7 @@ function createGame(host, projectIn, opts) {
     if (fx) {                                        // glow pass
       c.globalCompositeOperation = 'lighter';
       for (const e of ents) { if (!e.alive || !onScreen(e)) continue; const L = lightOf(e); if (!L || !L[2]) continue; c.globalAlpha = Math.min(1, L[2] * lamp) * (0.85 + Math.sin(tGame * 6 + e.bx) * 0.15); if (e.o.a === 'lv-lava' || e.o.a === 'mc-laser') c.drawImage(glowTex(L[1]), e.x - e.w / 2 - 120, e.y - e.h / 2 - 160, e.w + 240, e.h + 320); else c.drawImage(glowTex(L[1]), e.x - L[0], e.y - L[0], L[0] * 2, L[0] * 2); }
-      c.globalAlpha = 0.6; for (const s of ebul) c.drawImage(glowTex('#ff4d4d'), s.x - 70, s.y - 70, 140, 140); for (const s of shots) c.drawImage(glowTex('#ffd27a'), s.x - 70, s.y - 70, 140, 140);
+      c.globalAlpha = 0.6; for (const s of ebul) c.drawImage(glowTex('#ff4d4d'), s.x - 70, s.y - 70, 140, 140); for (const s of shots) if (!s.look || ['bar', 'fire', 'laser', 'bolt', 'star'].indexOf(s.look) >= 0) c.drawImage(glowTex('#ffd27a'), s.x - 70, s.y - 70, 140, 140);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     for (const q of pops) { c.globalAlpha = clamp(q.life * 2, 0, 1); text(q.text, q.x, q.y, 54, 'center', q.col, 800); }
@@ -1322,25 +1423,26 @@ function createGame(host, projectIn, opts) {
     }
     if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
   }
+  function sayBox(e, str, prompt) {                  // words by a piece, kept off the hero and off whoever is fighting
+    const K = project.hud.text * ({ small: 0.85, normal: 1, large: 1.25, huge: 1.5 })[settings.size], fs9 = 58 * K, lh = 74 * K, lines = wrap(str, 26); if (!lines.length) return; c.font = '600 ' + fs9 + 'px ' + FONT;
+    let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width); const bw2 = w + 96, bh2 = lines.length * lh + 56, bx = clamp(e.x - bw2 / 2, camX + 30, Math.max(camX + 30, camX + vw - bw2 - 30)), how = project.hud.says;
+    const hits2 = y => ents.some(q => q !== e && q.alive && (q === player || (q.role === 'enemy' && !(q.dying > 0))) && q.x + q.hw > bx - 20 && q.x - q.hw < bx + bw2 + 20 && q.y + q.hh > y - 20 && q.y - q.hh < y + bh2 + 20); let by = how === 'top' ? camY + 40 / zoom : how === 'bottom' ? camY + vh - bh2 - 50 : e.y - e.h / 2 - bh2 - 40;
+    if (by < camY + 20) by = camY + 20; if (how !== 'bottom' && hits2(by)) { const top2 = camY + 20, low2 = camY + vh - bh2 - 30; if (!hits2(top2)) by = top2; else if (!hits2(low2)) by = low2; }
+    c.fillStyle = 'rgba(12,13,16,.9)'; c.fillRect(bx, by, bw2, bh2); c.fillStyle = project.accent; c.fillRect(bx, by, bw2, 10); c.fillStyle = prompt ? '#bfe8ff' : '#f4f1ea'; c.textAlign = 'left'; c.textBaseline = 'middle'; lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 * K + i * lh));
+  }
   function drawSigns() {                             // under a filter they go on the clear layer, so the words stay sharp
-    for (const e of ents) {                          // sign messages
-      if (!e.alive || e.role !== 'sign' || !e.s.near) continue;
-      const lines = wrap(e.p.text || e.o.text || '', 26);
-      if (!lines.length) continue;
-      c.font = '600 58px ' + FONT;
-      let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width);
-      const bw2 = w + 96, bh2 = lines.length * 74 + 56, bx = clamp(e.x - bw2 / 2, camX + 30, camX + vw - bw2 - 30), by = e.y - e.h / 2 - bh2 - 40;
-      c.fillStyle = 'rgba(12,13,16,.9)'; c.fillRect(bx, by, bw2, bh2);
-      c.fillStyle = project.accent; c.fillRect(bx, by, bw2, 10);
-      c.fillStyle = '#f4f1ea'; c.textAlign = 'left'; c.textBaseline = 'middle';
-      lines.forEach((l, i) => c.fillText(l, bx + 48, by + 70 + i * 74));
+    for (const e of ents) {
+      if (!e.alive || e.gone > 0) continue; if (e.sayT > 0 && e.saying) { sayBox(e, e.saying); continue; } if (e.role !== 'sign' || !e.s.near || talkNow) continue;
+      if (e.p.talk) { if (e.p.auto === 'press' || e.told) sayBox(e, 'Press up to talk', true); } else sayBox(e, e.p.text || e.o.text || '');
     }
   }
-  const WVW = VW, WVH = VH, HS = 1.3;                // the score, hearts and notes are drawn this much larger
-  function drawHUD() { const VW = WVW / HS, VH = WVH / HS; c.save(); c.scale(HS, HS);
+  const WVW = VW, WVH = VH, HS0 = 1.3;
+  let HS = 1.3, hudPic = null;                // the score, hearts and notes are drawn this much larger
+  function drawHUD() { HS = HS0 * project.hud.size * ({ small: 0.8, normal: 1, large: 1.25, huge: 1.5 })[settings.size]; const VW = WVW / HS, VH = WVH / HS; c.save(); c.scale(HS, HS);
     for (let i = 0; i < Math.max(lives, 0); i++) { c.save(); c.translate(110 + i * 96, 110); if (player.inv > 0 && i === lives - 1) c.scale(1 + Math.sin(tGame * 20) * 0.08, 1 + Math.sin(tGame * 20) * 0.08); heartPath(c, 78, 74); fs(c, '#ff4d6d', 'rgba(12,13,16,.85)', 9); c.restore(); }
     let y = 220;
-    if (coinsTotal) { const k = 1 + Math.max(0, coinPop) * 1.4; el(c, 110, y, 32 * k, 32 * k); fs(c, '#ffc93c', 'rgba(12,13,16,.85)', 9); text(coinsGot + ' / ' + coinsTotal, 164, y + 2, 62 * (1 + Math.max(0, coinPop) * 0.5), 'left'); y += 100; }
+    if (coinsTotal) { const k = 1 + Math.max(0, coinPop) * 1.4, own = project.hud.icon === 'own' ? scene.objects.find(o => o.role === 'coin') : null; if (own) { const m = 74 * k / Math.max(own.w, own.h); drawObject(c, Object.assign({}, own, { x: 110, y: y, w: own.w * m, h: own.h * m, rot: 0, snow: 0, glow: 0, op: 1, depth: 1 }), 0, null, project); } else { el(c, 110, y, 32 * k, 32 * k); fs(c, '#ffc93c', 'rgba(12,13,16,.85)', 9); } text(coinsGot + ' / ' + coinsTotal, 164, y + 2, 62 * (1 + Math.max(0, coinPop) * 0.5), 'left'); y += 100; }
+    for (const q of project.counters) { if (!q.show || (q.level && !(count[q.id] > 0) && !q.goal)) continue; if (q.icon) { const d = CAT_BY_ID[q.icon] || { w: 100, h: 100 }, a = project.assets[q.icon.slice(4)], w = (a && a.dw) || d.w, hh = (a && a.dh) || d.h, m = 70 / Math.max(w, hh); drawObject(c, makeObject(CAT_BY_ID[q.icon] ? q.icon : 'sh-rect', 110, y, { a: q.icon, w: w * m, h: hh * m }), 0, null, project); } text((q.icon ? '' : q.name + ' ') + (count[q.id] || 0) + (q.goal ? ' / ' + q.goal : ''), q.icon ? 164 : 74, y + 2, 56, 'left'); y += 92; }
     for (let i = 0; i < keys; i++) { c.save(); c.translate(104 + i * 70, y); ART['it-key'](c, 48, 80, { color: '#ffc93c', color2: '#ffffff' }, 0); c.restore(); }
     if (keys) y += 100;
     const p = player, chips = [[p.shield ? 1 : 0, 'Shield', '#3f9bff', 1], [p.starT, 'Star', '#ffd23f', 8], [p.speedT, 'Speed', '#ff8a3c', 8], [p.magnetT, 'Magnet', '#e5372b', 10], [p.featherT, 'High jump', '#7be3ff', 10], [p.blasterT, 'Blaster', '#57c27a', 12], [p.jetT, 'Jet', '#c9d1d9', 6], [frozenT, 'Freeze', '#35c3e8', 6], [doubleT, '×2', '#e85fd0', 15]];
@@ -1361,6 +1463,7 @@ function createGame(host, projectIn, opts) {
       text('LEVEL ' + (sceneIx + 1) + ' OF ' + project.scenes.length, VW / 2 - slide, VH * 0.26 + 130, 54, 'center', project.accent, 700);
       c.globalAlpha = 1;
     }
+    toasts.forEach((q, i) => { const k = clamp(Math.min(q.t, 4 - q.t) / 0.3, 0, 1), w9 = 760, x9 = VW - w9 * k - 20, y9 = 300 + i * 150; c.fillStyle = 'rgba(12,13,16,.92)'; c.fillRect(x9, y9, w9, 130); c.fillStyle = project.accent; c.fillRect(x9, y9, 12, 130); if (q.icon) { const d = CAT_BY_ID[q.icon] || { w: 100, h: 100 }, m = 90 / Math.max(d.w, d.h); drawObject(c, makeObject(CAT_BY_ID[q.icon] ? q.icon : 'sh-rect', x9 + 75, y9 + 65, { a: q.icon, w: d.w * m, h: d.h * m }), 0, null, project); } const tx9 = x9 + (q.icon ? 140 : 40); text(q.head, tx9, y9 + 38, 36, 'left', project.accent, 700); text(q.name, tx9, y9 + 88, Math.min(52, 52 * 18 / Math.max(18, q.name.length)), 'left', '#ffffff', 800); });
     if (hintT > 0 && hint) { c.globalAlpha = clamp(hintT / 0.4, 0, 1); text(hint, VW / 2, VH * 0.14, 64, 'center', '#ffffff', 700); c.globalAlpha = 1; }
     if (cheat.god || cheat.slow) text((cheat.god ? 'NO DAMAGE ' : '') + (cheat.slow ? 'SLOW MOTION' : ''), VW / 2, VH - 70, 44, 'center', '#f2b233', 700);
     c.restore();
@@ -1387,6 +1490,7 @@ function createGame(host, projectIn, opts) {
     set('sound', 'Sound: ' + onoff(settings.sound)); set('music', 'Music: ' + onoff(settings.music));
     set('shake', 'Shake and rumble: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
     set('effects', 'Effects: ' + (settings.effects ? 'Full' : 'Simple')); set('difficulty', 'Hearts: ' + ({ relaxed: 'Never run out', normal: 'Normal', hard: 'One only' })[settings.difficulty]);
+    set('size', 'Hearts, score and words: ' + ({ small: 'Small', normal: 'Normal', large: 'Large', huge: 'Very large' })[settings.size]);
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
   }
 
@@ -1415,7 +1519,7 @@ function createGame(host, projectIn, opts) {
     const b = s && (s.querySelector('.gds-main') || s.querySelector('button'));
     if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
     if (name === 'pause') setT('where', scene.name + ' · level ' + (sceneIx + 1) + ' of ' + project.scenes.length);
-    if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; }
+    if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); $('[data-act="two"]').hidden = !project.two; }
   }
   function keysHelp() {
     if (project.scenes[0].kind === '3d') return 'Move: W A S D · Jump: Space · Look: mouse · Each level shows its own keys · Pause: Esc · Gamepad and touch work too';
@@ -1432,15 +1536,18 @@ function createGame(host, projectIn, opts) {
   }
   function startHearts() { lives = settings.difficulty === 'hard' ? 1 : project.lives; }
   function startLevel(ix, fresh) {
+    talkNow = null; talkBox.hidden = true; if (fresh) countReset();
     if (fresh) { score = 0; score0 = 0; totalTime = 0; startHearts(); }
     loadLevel(ix); play(); soundReset(); soundStep(1);
+    if (!is3 && scene.intro && !opts.quiet) startTalk({ o: player.o, p: { talk: JSON.stringify({ sets: [{ lines: scene.intro.split(/\n\s*\n/).filter(Boolean).slice(0, 8).map(t => { const m = /^([^:\n]{1,24}):\s+/.exec(t); return { w: m ? m[1] : '', t: m ? t.slice(m[0].length) : t }; }) }] }) }, x: player.x, y: player.y, told: true });
   }
   function pause() { if (state !== 'play' || ending) return; if (is3) { if (g3 && !g3.paused) g3.pause(true); return; } audio.stopMusic(); audio.quiet(); zoomName(); show('pause'); }
   function act(a) {
     audio.wake(); sfx('menu');
+    if (a === 'two') { twoOn = true; a = 'play'; } else if (a === 'play') twoOn = false;
     if (a === 'play') { const at = progress.done > 0 && progress.done < project.scenes.length ? progress.done : 0; startLevel(at, true); }
     else if (a === 'resume') { play(); soundStep(1); }
-    else if (a === 'restart' || a === 'retry') { score = score0; if (a === 'retry') startHearts(); else lives = Math.max(lives, 1); startLevel(sceneIx, false); score = score0; }
+    else if (a === 'restart' || a === 'retry') { score = score0; count = Object.assign({}, count0); if (a === 'retry') startHearts(); else lives = Math.max(lives, 1); startLevel(sceneIx, false); score = score0; }
     else if (a === 'next') startLevel(jumpTo >= 0 ? jumpTo : sceneIx + 1, false);
     else if (a === 'again') startLevel(0, true);
     else if (a === 'settings') { labels(); show('settings'); }
@@ -1459,6 +1566,7 @@ function createGame(host, projectIn, opts) {
   function setting(k) {
     if (k === 'quality') { const ks = ['auto', '720', '1080', '1440', '2160']; settings.quality = ks[(ks.indexOf(String(settings.quality)) + 1) % ks.length]; autoScale = 1; resize(); }
     else if (k === 'difficulty') { const ks = ['normal', 'relaxed', 'hard']; settings.difficulty = ks[(ks.indexOf(settings.difficulty) + 1) % 3]; }
+    else if (k === 'size') { const ks = ['normal', 'large', 'huge', 'small']; settings.size = ks[(ks.indexOf(settings.size) + 1) % 4]; }
     else settings[k] = !settings[k];
     saveSettings(settings); labels(); sfx('menu');
     if (k === 'music') { if (!settings.music) audio.stopMusic(); else if (prevScreen === 'title') screenMusic('title'); }
@@ -1479,11 +1587,19 @@ function createGame(host, projectIn, opts) {
   function zoomBy(k) { if (!freeZoom()) return false; uz = k ? clamp(uz * k, 0.4, 2.5) : 1; if (Math.abs(uz - 1) < 0.06) uz = 1; if (g3) g3.uz = uz; zoomName(); return true; }
   function zoomName() { const b = $('[data-act="zoom"]'); if (b) { b.hidden = !freeZoom(); b.textContent = 'Zoom: ' + Math.round(uz * 100) + '%'; } }
   root.addEventListener('wheel', function (e) { if (state === 'play' && zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1)) e.preventDefault(); }, { passive: false });
+  const P2KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'NumpadEnter', 'Slash', 'Period', 'ShiftRight'];
+  function forMate(fn) { const was = player; player = mates[0]; try { fn(); } finally { player = was; } }
   function onKeyDown(e) {
     if (destroyed || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.code;
     if (state === 'play' && (k === 'Equal' || k === 'NumpadAdd' || k === 'Minus' || k === 'NumpadSubtract' || k === 'Digit0' && uz !== 1)) { if (zoomBy(k === 'Digit0' ? 0 : k === 'Equal' || k === 'NumpadAdd' ? 1.2 : 1 / 1.2)) { e.preventDefault(); return; } }
+    if (talkNow) { if (k === 'Escape') { endTalk(); e.preventDefault(); return; } if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'KeyS') { talkMove(1); e.preventDefault(); return; } if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'KeyW') { talkMove(-1); e.preventDefault(); return; } if (['Space', 'Enter', 'KeyX', 'KeyE', 'KeyZ'].indexOf(k) >= 0) { if (!e.repeat) talkKey(true); e.preventDefault(); } return; }
     if (state === 'play' && is3) { if (k === 'Escape') pause(); return; }
+    if (state === 'play' && mateMode === 'two' && mates.length && P2KEYS.indexOf(k) >= 0) {       // the second player has the arrow keys
+      if (!e.repeat) { if (k === 'ArrowUp' && side && !(mates[0].climb || ladderAt(mates[0]))) mates[0].sincePress = 0; if (k === 'Enter' || k === 'Slash' || k === 'NumpadEnter') forMate(fire); if (k === 'ShiftRight' || k === 'Period') mates[0].wantDash = true; }
+      held.add(k); e.preventDefault(); return;
+    }
+    if (state === 'play' && mateMode === 'swap' && (k === 'Tab' || k === 'KeyQ' || k === 'KeyE')) { if (!e.repeat) swapHero(); e.preventDefault(); return; }
     if (state === 'play') {
       if (!e.repeat) {
         const climbing = player && (player.climb || (side && ladderAt(player) && (k === 'ArrowUp' || k === 'KeyW')));
@@ -1504,21 +1620,28 @@ function createGame(host, projectIn, opts) {
   function onKeyUp(e) { held.delete(e.code); }
   function onBlur() { held.clear(); if (state === 'play' && opts.standalone && !(is3 && document.pointerLockElement)) pause(); }
   function readInput() {
-    let x = 0, y = 0;
-    if (held.has('ArrowLeft') || held.has('KeyA')) x -= 1;
-    if (held.has('ArrowRight') || held.has('KeyD')) x += 1;
-    if (held.has('ArrowUp') || held.has('KeyW')) y -= 1;
-    if (held.has('ArrowDown') || held.has('KeyS')) y += 1;
+    let x = 0, y = 0; const duo = mateMode === 'two' && mates.length > 0;
+    if ((!duo && held.has('ArrowLeft')) || held.has('KeyA')) x -= 1;
+    if ((!duo && held.has('ArrowRight')) || held.has('KeyD')) x += 1;
+    if ((!duo && held.has('ArrowUp')) || held.has('KeyW')) y -= 1;
+    if ((!duo && held.has('ArrowDown')) || held.has('KeyS')) y += 1;
+    if (duo) { let a = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0) + pad2.x, b = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0) + pad2.y; input2.x = Math.abs(a) < 0.3 ? 0 : clamp(a, -1, 1); input2.y = Math.abs(b) < 0.3 ? 0 : clamp(b, -1, 1); if (side) input2.x = input2.x ? Math.sign(input2.x) : 0; input2.jumpHeld = held.has('ArrowUp') || pad2.jump; input2.dashHeld = held.has('ShiftRight') || pad2.dash; }
     x += touch.x + pad.x; y += touch.y + pad.y;
     input.x = Math.abs(x) < 0.3 ? 0 : clamp(x, -1, 1); input.y = Math.abs(y) < 0.3 ? 0 : clamp(y, -1, 1);
     if (side) input.x = input.x ? Math.sign(input.x) : 0;
     const onLad = side && player && player.climb;
-    input.dashHeld = held.has('ShiftLeft') || held.has('ShiftRight') || !!pad.dash;
-    input.jumpHeld = (onLad ? held.has('Space') || held.has('KeyZ') : JUMP.some(k => held.has(k))) || touch.jump || pad.jump;
+    input.dashHeld = held.has('ShiftLeft') || (!duo && held.has('ShiftRight')) || !!pad.dash;
+    input.jumpHeld = (onLad ? held.has('Space') || held.has('KeyZ') : JUMP.some(k => held.has(k) && !(duo && k === 'ArrowUp'))) || touch.jump || pad.jump;
   }
   /* Controller. Every connected pad is read together, so an idle second device never blocks the one in your hands.
      Play: stick or D-pad move, A jump (A fires in top-down), X Y LB or LT fire, B RB or RT dash, Start pause.
      Menus: stick or D-pad move, A choose, B or Start go back. */
+  const pad2 = { x: 0, y: 0, jump: false, dash: false, was: {} };
+  function pollPad2(g) {
+    const on = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5)), gx = g.axes[0] || 0, gy = g.axes[1] || 0, now2 = { a: on(0), x: on(2) || on(3), b: on(1) || on(5), start: on(9) };
+    pad2.x = on(14) ? -1 : on(15) ? 1 : Math.abs(gx) > 0.3 ? gx : 0; pad2.y = on(12) ? -1 : on(13) ? 1 : Math.abs(gy) > 0.3 ? gy : 0; pad2.jump = now2.a; pad2.dash = now2.b;
+    if (now2.a && !pad2.was.a) { if (side) mates[0].sincePress = 0; else forMate(fire); } if (now2.x && !pad2.was.x) forMate(fire); if (now2.b && !pad2.was.b) mates[0].wantDash = true; if (now2.start && !pad2.was.start) pause(); pad2.was = now2;
+  }
   let padOK = true, padNext = 0, padDev = null, padSeen = false;
   function rumble(ms, power) {
     if (!settings.shake || !padDev) return;
@@ -1534,6 +1657,7 @@ function createGame(host, projectIn, opts) {
     try { const gs = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < gs.length; i++) if (gs[i] && gs[i].connected !== false && gs[i].buttons) list.push(gs[i]); } catch (e) { padOK = false; return; }
     if (!list.length) { pad.x = pad.y = 0; pad.jump = false; pad.was = {}; pad.primed = false; if (padSeen) padHints(false); padDev = null; return; }
     if (!padSeen) padHints(true);
+    if (state === 'play' && !talkNow && mateMode === 'two' && mates.length) { const g = list.pop(); pollPad2(g); if (!list.length) { pad.x = pad.y = 0; pad.jump = false; return; } } else { pad2.x = pad2.y = 0; pad2.jump = pad2.dash = false; }     // with one controller it is the second player's, with two it is the last one
     let ax = 0, ay = 0; const down = {};
     for (const g of list) {
       const on = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
@@ -1547,6 +1671,7 @@ function createGame(host, projectIn, opts) {
     if (!pad.primed) { pad.primed = true; pad.was = now2; return; }          // a button already held when the game starts is not a new press
     const hit = k => now2[k] && !pad.was[k];
     if (is3 && state === 'play') { pad.x = pad.y = 0; pad.was = now2; return; }        // the 3D engine reads the controller itself
+    if (talkNow) { pad.x = pad.y = 0; pad.jump = false; if (hit('a') || hit('x')) talkKey(true); if (hit('b')) endTalk(); if (hit('down') || hit('right')) talkMove(1); if (hit('up') || hit('left')) talkMove(-1); pad.was = now2; return; }
     if (state === 'play') {
       pad.x = down.dl ? -1 : down.dr ? 1 : Math.abs(ax) > 0.3 ? ax : 0;
       pad.y = down.du ? -1 : down.dd ? 1 : Math.abs(ay) > 0.3 ? ay : 0;
@@ -1554,7 +1679,7 @@ function createGame(host, projectIn, opts) {
       if (hit('a')) audio.wake();
       if (hit('a') && side) pressJump();
       if (hit('x') || (hit('a') && !side)) fire();
-      if (hit('b') && player) player.wantDash = true;
+      if (hit('b') && player) { if (mateMode === 'swap' && !(player.p.dash || player.p.blink || player.p.sprint || player.p.recall || player.p.grapple)) swapHero(); else player.wantDash = true; }
       if (hit('start')) pause();
     } else if (screen) {
       pad.x = pad.y = 0; pad.jump = false;
@@ -1588,6 +1713,7 @@ function createGame(host, projectIn, opts) {
     const up = () => { b.classList.remove('on'); if (kind === 'jump') touch.jump = false; };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
+  talkBox.addEventListener('click', function () { talkKey(false); });
   root.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('button') : null; if (!b || b.disabled) return;
     if (b.classList.contains('gds-pause')) pause();
@@ -1609,8 +1735,10 @@ function createGame(host, projectIn, opts) {
     pollPad(now);
     if (is3) { frame3(dt); tGame += dt; }
     else if (state === 'play') {
+      for (const q of toasts) q.t -= dt; while (toasts.length && toasts[0].t <= 0) toasts.shift();
+      if (talkNow) { typeLine(dt); acc = 0; }
       if (cheat.slow) dt *= 0.35;
-      if (freeze > 0) freeze -= dt;
+      if (talkNow) { /* the world waits */ } else if (freeze > 0) freeze -= dt;
       else { acc += dt; let n = 0; while (acc >= STEP && n++ < 14) { step(STEP); acc -= STEP; } if (acc > STEP) acc = 0; }
       if (state === 'play') updateCamera(dt, false, acc / STEP);
       tGame += dt;
@@ -1631,8 +1759,8 @@ function createGame(host, projectIn, opts) {
   const api = {
     start: function () {
       resize();
-      if (opts.standalone) { loadLevel(0); iris = 0; show('title'); }
-      else { score = 0; totalTime = 0; startHearts(); if (opts.difficulty === undefined && !opts.standalone) lives = project.lives; startLevel(opts.startScene || 0, false); }
+      if (opts.standalone) { countReset(); loadLevel(0); iris = 0; show('title'); }
+      else { countReset(); twoOn = !!opts.two; score = 0; totalTime = 0; startHearts(); if (opts.difficulty === undefined && !opts.standalone) lives = project.lives; startLevel(opts.startScene || 0, false); }
       raf = requestAnimationFrame(frame);
       return api;
     },
@@ -1648,12 +1776,12 @@ function createGame(host, projectIn, opts) {
     debug: function (withEnts) {
       if (withEnts) return { ents: ents.map(e => ({ role: e.role, a: e.o.a, id: e.o.id, x: e.x, y: e.y, hw: e.hw, hh: e.hh, hoy: e.hoy, alive: e.alive && !(e.dying > 0) && !e.open && !(e.gone > 0), moving: !!e.m || e.role === 'crate', open: !!e.open, on: !!e.on, off: !!e.s.off, timed: e.role === 'hazard' && +e.p.on > 0 && +e.p.off > 0, hp: e.hp, surface: e.p.surface, ch: e.p.channel, hidden: !!e.hid2, gone: e.gone > 0, opened: !!e.opened, ice: e.iceT > 0, nap: !!e.s.nap, ghosted: !!e.ghosted, w: e.w, spin: e.s.spin || 0, grounded: !!e.grounded, rage: !!e.s.rage, st: e.st || 0 })) };
       const p = player || {};
-      return { state: state, screen: screen, level: sceneIx, score: score, lives: lives, coins: coinsGot, coinsTotal: coinsTotal, keys: keys, x: p.x || 0, y: p.y || 0, vx: p.vx || 0, vy: p.vy || 0, grounded: !!p.grounded, w: cv.width, h: cv.height, fps: fps, ending: ending, camX: camX, camY: camY,
+      return { talking: !!talkNow, count: Object.assign({}, count), mates: mates.length, state: state, screen: screen, level: sceneIx, score: score, lives: lives, coins: coinsGot, coinsTotal: coinsTotal, keys: keys, x: p.x || 0, y: p.y || 0, vx: p.vx || 0, vy: p.vy || 0, grounded: !!p.grounded, w: cv.width, h: cv.height, fps: fps, ending: ending, camX: camX, camY: camY,
         climb: !!p.climb, inWater: !!p.inWater, dashT: p.dashT || 0, sliding: !!p.sliding, shield: !!p.shield, starT: p.starT || 0, speedT: p.speedT || 0, timeLeft: timeLeft, chan: Object.keys(chanOn).join(''), shots: shots.length, shot: shots[0] ? { x: shots[0].x, y: shots[0].y, vx: shots[0].vx, vy: shots[0].vy } : null, facing: p.facing, jumpsLeft: jumpsLeft, ammo: ammo, armor: p.armorLeft, air: p.airJumps, buff: Object.assign({}, p.buff), riseY: riseY, kills: kills, hits: hits, lastPower: lastPower, time: tLevel, low: !!p.low, inv: p.inv, combo: combo, jumpTo: jumpTo, gmul: gmul, dark: isDark(), purse: purse, hang: !!p.hang, zip: !!p.zip, held: p.grabT > 0, size: p.sz || 1, aim: p.aimA, clouds: p.cloudsLeft, flood: floodE ? floodE.top : 0, slow: slowT > 0, respawn: respawn.x, bombs: bombs.length, eb: ebul.slice(0, 8).map(b => ({ vx: b.vx, vy: b.vy })), bullets: ebul.length, frozen: frozenT > 0, parts: parts.length, vw: vw, zoom: zoom };
     },
     tick: function (dt, keysDown) { held.clear(); (keysDown || []).forEach(k => held.add(k)); last = 1; frame(1 + dt * 1000); },          // one picture at a time, for the lessons (opts.manual)
-    advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); if (is3) { if (g3) for (let i = Math.round(secs * 60); i > 0 && g3 && state === 'play'; i--) g3.tick(1 / 60); return; } while (n-- > 0 && state === 'play') step(STEP); updateCamera(0, true); if (!quiet) render(1); },
-    press: function (what) { if (what === 'jump') pressJump(); else if (what === 'fire') fire(); else if (what === 'dash') { if (player) player.wantDash = true; } else if (what === 'pause') pause(); else act(what); },
+    advance: function (secs, keysDown, quiet) { held.clear(); (keysDown || []).forEach(k => held.add(k)); let n = Math.round(secs / STEP); if (is3) { if (g3) for (let i = Math.round(secs * 60); i > 0 && g3 && state === 'play'; i--) g3.tick(1 / 60); return; } if (talkNow) typeLine(secs); while (n-- > 0 && state === 'play' && !talkNow) step(STEP); updateCamera(0, true); if (!quiet) render(1); },
+    press: function (what) { if (what === 'jump') pressJump(); else if (what === 'fire') fire(); else if (what === 'dash') { if (player) player.wantDash = true; } else if (what === 'pause') pause(); else if (what === 'swap') swapHero(); else if (what === 'talk') talkKey(true); else act(what); },
     ui: { show: show, move: moveFocus }, get three() { return g3; }, get stage() { return st3; }, get level() { return sceneIx; }, get is3() { return is3; }, audio: audio, music: () => ({ why: muWhy, ref: audio.state().ref || audio.held() || 'none' }),
     root: root, canvas: cv
   };

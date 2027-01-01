@@ -32,6 +32,8 @@ func _draw() -> void:
 		game.fx.signs(self)
 		draw_set_transform(Vector2.ZERO)
 	var p = R.player
+	var hs: float = float(game.data.get("hud", {}).get("size", 1)) * 1.15
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(hs, hs))
 	for i in int(maxf(0, R.lives)):
 		heart(Vector2(110 + i * 96, 110), 50, Color(0, 0, 0, 0.6))
 		heart(Vector2(110 + i * 96, 106), 42, Color("ff4d6d"))
@@ -41,6 +43,11 @@ func _draw() -> void:
 		draw_circle(Vector2(110, y - 20), 27, Color("ffc93c"))
 		say(Vector2(164, y), "%d / %d" % [int(R.coinsGot), int(R.coinsTotal)], 62)
 		y += 100
+	for q in game.data.get("counters", []):
+		if not q.get("show", true):
+			continue
+		say(Vector2(74, y), str(q.name) + " %d" % int(R.count.get(q.id, 0)) + (" / %d" % int(q.goal) if float(q.get("goal", 0)) > 0 else ""), 56)
+		y += 92
 	if R.keys > 0:
 		say(Vector2(74, y), "Keys: %d" % int(R.keys), 60, Color("ffd23f"))
 		y += 100
@@ -55,6 +62,7 @@ func _draw() -> void:
 		draw_rect(Rect2(84, y + 12, 320 * clampf(c[0] / c[3], 0, 1), 8), Color(c[2]))
 		draw_string(ThemeDB.fallback_font, Vector2(102, y + 2), c[1], HORIZONTAL_ALIGNMENT_LEFT, 300, 40)
 		y += 74
+	draw_set_transform(Vector2.ZERO)
 	var edge := 1240.0 if game.get_node("Touch/Buttons").visible else 1000.0          # room for the pause button
 	var right := func(at_y: float, text: String, px: int, col: Color): say(Vector2(size.x - edge, at_y), text, px, col, HORIZONTAL_ALIGNMENT_RIGHT, 920)
 	right.call(130, str(int(R.score)).pad_zeros(5), 90, Color.WHITE)
@@ -84,3 +92,12 @@ func _draw() -> void:
 		say(Vector2(200, size.y * 0.27), game.level.title.to_upper(), 150, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
 	if R.hintT > 0:
 		say(Vector2(200, size.y - 170), str(R.hint), 72, Color(1, 1, 1, minf(1, R.hintT * 2)), HORIZONTAL_ALIGNMENT_CENTER, size.x - 400)
+	var i := 0
+	for q in game.notes:
+		var k := clampf(minf(q[2], 4.0 - q[2]) / 0.3, 0.0, 1.0)
+		var x := size.x - 980.0 * k - 20.0
+		draw_rect(Rect2(x, 400 + i * 190, 980, 170), Color(0.05, 0.05, 0.06, 0.92))
+		draw_rect(Rect2(x, 400 + i * 190, 14, 170), Color(str(game.data.get("accent", "#f2b233"))))
+		say(Vector2(x + 50, 455 + i * 190), q[0], 46, Color(str(game.data.get("accent", "#f2b233"))))
+		say(Vector2(x + 50, 530 + i * 190), q[1], 62)
+		i += 1

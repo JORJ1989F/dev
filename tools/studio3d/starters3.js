@@ -1,0 +1,23 @@
+/* 4K Game Dev Studio - fighting games: a template to build on and a finished four-fighter game.
+   Produced by Jack Orville Rose Jr. */
+'use strict';
+(() => {
+const G = window.GDS, { rng } = G;
+/* a stage hanging in the sky: a wide solid floor, platforms you can jump up through, and scenery behind */
+G.fightStage = (name, land, sky, seed, plan = 'three') => {
+  const b = new G.Maker(name, seed), p = b.p, q = G.dress(p, land, sky), r = rng(seed); b.land(320, (x, z) => -44 + G.fbm(x * .02, z * .02, 3, 4) * 16, () => G.paintOf(q)); Object.assign(p.world, { grass: 0, fog: .12, sunAngle: 20 }); Object.assign(p.game, { title: name, camera: 'side', dist: 16, fov: 42, hudTimer: true, hudScore: false, hudHealth: false, fallY: -20, blast: { x: 25, up: 18, down: -11 }, music: 'action' });
+  const big = 'ld_' + land + '_large', long = 'ld_' + land + '_long', pt = [{ t: 'passthru' }], P = (x, y, w, o = {}) => b.add(long, x, y, 0, 0, [w / 11, .55, .95], { name: 'Platform', beh: pt, ...o }); b.add(big, 0, 0, 0, 0, [1.62, 1.3, .85], { name: 'Main stage', beh: [] });
+  if (plan === 'three') { P(-4.7, 3.1, 4.4); P(4.7, 3.1, 4.4); P(0, 6, 4.6); } if (plan === 'two') { P(-4.4, 3.3, 5); P(4.4, 3.3, 5); } if (plan === 'moving') { P(0, 3.4, 4.6, { name: 'Lift', beh: [...pt, { t: 'mover', dx: 0, dy: 3, dz: 0, time: 3.4, wait: .8, phase: 0 }] }); P(-11.5, 2.2, 3.6, { name: 'Left ferry', beh: [...pt, { t: 'mover', dx: 4, dy: 1.6, dz: 0, time: 3, wait: .6, phase: 0 }] }); P(11.5, 2.2, 3.6, { name: 'Right ferry', beh: [...pt, { t: 'mover', dx: -4, dy: 1.6, dz: 0, time: 3, wait: .6, phase: .5 }] }); } if (plan === 'tall') { P(-4.6, 2.9, 4); P(4.6, 2.9, 4); P(0, 5.6, 4); P(-4.6, 8.3, 3.4); P(4.6, 8.3, 3.4); }
+  /* behind the fight */ const T = q.trees.filter(a => G.ASSETS[a]), S = q.bits.filter(a => G.ASSETS[a]); for (let i = 0; i < 5; i++) b.add(T[r() * T.length | 0], -6 + i * 3 + r(), -.05, -2.1, r() * 360, .42 + r() * .16, { beh: [] }); for (let i = 0; i < 5; i++) b.add(S[r() * S.length | 0], -7 + i * 3.4 + r(), -.05, -1.7 - r() * .5, r() * 360, .5 + r() * .3, { beh: [] }); for (let i = 0; i < 9; i++) { const x = -44 + i * 11 + r() * 5, z = -24 - r() * 34, y = -10 + r() * 16, s = 1.2 + r() * 1.7; b.add(['ld_' + land, big, 'ld_' + land + '_tall'][i % 3], x, y, z, r() * 360, s, { name: 'Far island ' + (i + 1), beh: [] }); b.add(T[r() * T.length | 0], x, y - .05, z, r() * 360, s * .7, { beh: [] }); }
+  p.view = { t: [0, 2.5, 0], d: 24, a: 0, e: 8 }; return b;
+};
+const F = (b, asset, name, x, y, o = {}) => b.add(asset, x, y, 0, x > 0 ? 270 : 90, 1, { name, beh: [{ t: 'brawler', who: 'cpu', level: 4, stocks: 3, team: 'none', style: 'own', weight: 0, speed: 0, jump: 0, ...o }] });
+function template() { const b = G.fightStage('Platform fighter', 'meadowland', 'fluffy', 11), p = b.p; p.game.intro = 'Hit your rival to fill up their percent. The higher it is, the farther they fly. Knock them off the stage to take a life.'; F(b, 'hero', 'Player', -4, .05, { who: 'p1', style: 'boxer' }); F(b, 'knight', 'Rival', 4, .05, { style: 'iceknight', level: 3 }); p.rules = [{ id: 'f1', e: 'start', a: 'title', text: 'Fight!', wait: 3.2 }]; return p; }
+function demo() {
+  const b = G.fightStage('Skybreak Clash', 'crystalland', 'ringed', 29, 'moving'), p = b.p; Object.assign(p.game, { intro: 'Four fighters, three lives each. Last one standing wins. Grab what falls from the sky.', accent: '#c08aff', timeLimit: 240 }); const A = G.ASSETS, one = (a, z) => A[a] ? a : z;
+  F(b, one('fg_boxer_1', 'ninja'), 'You', -6, .05, { who: 'p1', style: 'stormninja' }); F(b, one('fg_flamedancer_3', 'wizard'), 'Ember', -2, .05, { style: 'firemage', level: 4 }); F(b, one('fg_glacier_5', 'viking'), 'Boreal', 2, .05, { style: 'iceknight', level: 4 }); F(b, one('fg_quarry_2', 'robot'), 'Gravel', 6, .05, { style: 'stonegiant', level: 5 });
+  const names = p.objects.filter(o => (o.b || []).some(q => q.t === 'brawler')); if (A.fg_boxer_1) names.forEach((o, i) => { o.name = i ? A[o.asset].name : 'You'; });
+  p.rules = [{ id: 'd1', e: 'start', a: 'title', text: 'Clash!', wait: 3.2 }, { id: 'd2', e: 'every', n: 13, a: 'skyfall', asset: 'heart', m: 1 }, { id: 'd3', e: 'every', n: 21, a: 'skyfall', asset: 'powgiant', m: 1 }, { id: 'd4', e: 'every', n: 17, a: 'skyfall', asset: 'powspeed', m: 1 }, { id: 'd5', e: 'time', n: 180, a: 'music', mus: 'space' }, { id: 'd6', e: 'time', n: 180, a: 'say', text: 'One minute left' }]; return p;
+}
+G.STARTERS.splice(-1, 0, { id: 'fightkit', name: 'Platform fighter template', kind: 'Fighting: build your own', make: template }, { id: 'skybreak', name: 'Skybreak Clash', kind: 'Fighting, four at once', make: demo });
+})();

@@ -23,7 +23,7 @@ function plain(src, max) {              // keep only simple values from loaded d
     const v = src[k];
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
-    else if (typeof v === 'string') out[k] = v.slice(0, k === 'hs' ? 6000 : 300);
+    else if (typeof v === 'string') out[k] = v.slice(0, k === 'hs' || k === 'text' ? 6000 : k === 'talk' ? 24000 : 300);
     if (++n >= (max || 240)) break;
   }
   return out;
@@ -44,7 +44,7 @@ function normObject(o, assets) {
     role: ROLES[o.role] ? o.role : def.role
   };
   if (o.name) r.name = String(o.name).slice(0, 60);
-  if (o.text != null) r.text = String(o.text).slice(0, 200);
+  if (o.text != null) r.text = String(o.text).slice(0, 2000);
   if (o.lock) r.lock = true;
   if (o.hid) r.hid = true;
   if (o.depth != null && +o.depth !== 1) r.depth = num(o.depth, 1, 0.2, 1.6);
@@ -89,7 +89,7 @@ function normProject(p) {
       if (out.assets[k] && ROLES[a.role]) out.assets[k].role = a.role; if (out.assets[k] && a.dw > 0 && a.dh > 0) { out.assets[k].dw = num(a.dw, 240, 8, 4000); out.assets[k].dh = num(a.dh, 240, 8, 4000); } if (out.assets[k] && typeof a.of3 === 'string') out.assets[k].of3 = a.of3.slice(0, 40); if (out.assets[k]) { const f = normSheet(a.fr); if (f) out.assets[k].fr = f; if (typeof a.toy === 'string') out.assets[k].toy = a.toy.slice(0, 60); if (Array.isArray(a.gr) && a.gr.length === 3) out.assets[k].gr = [Math.round(num(a.gr[0], 64, 1, 4096)), num(a.gr[1], 0, 0, 2048), num(a.gr[2], 1, 0.05, 20)]; }
     }
   }
-  LASTP.p = out;
+  LASTP.p = out; normStory(p, out);
   const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 120) : [];
   for (const s of scenes) {
     if (!s || typeof s !== 'object') continue;
@@ -103,7 +103,7 @@ function normProject(p) {
       gravity: s.gravity !== false,
       music: typeof s.music === 'string' && (SONGS[s.music] || /^(song|clip):[a-z0-9_]+$/i.test(s.music)) ? s.music : 'none', mus: plain(s.mus), amb: AMB[s.amb] ? s.amb : 'none', ambVol: num(s.ambVol, 0.5, 0, 1.5),
       weather: WEATHER[s.weather] ? s.weather : 'none', wx: normWx(s.wx), dark: !!s.dark, zoom: num(s.zoom, 1, 0.25, 4),
-      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none',
+      timeLimit: Math.round(num(s.timeLimit, 0, 0, 3600)), gravityMul: num(s.gravityMul, 1, 0.2, 3), scroll: Math.round(num(s.scroll, 0, 0, 2000)), rules: plain(s.rules), cam: plain(s.cam), filter: normFilter(s.filter), layers: normLayers(s.layers, out.assets), light: LIGHTING[s.light] ? s.light : 'none', intro: String(s.intro || '').slice(0, 1200), doneText: String(s.doneText || '').slice(0, 600),
       objects: (Array.isArray(s.objects) ? s.objects.slice(0, 16000) : []).map(o => normObject(o, out.assets))
     }); joinUp(out.scenes[out.scenes.length - 1].objects);
   }
@@ -139,6 +139,7 @@ const GAME_CSS = [
   '.gds-game [hidden]{display:none!important}',
   '.gds-3d{position:absolute;inset:0;display:none;background:#0e1114;touch-action:none;--game-font:' + FONT + '}.gds-is3 .gds-3d{display:block}.gds-is3>canvas,.gds-is3 .gds-touch{display:none!important}.gds-3d>canvas{position:absolute!important;inset:0;left:0!important;top:0!important;transform:none!important;width:100%!important;height:100%!important;display:block;touch-action:none;outline:none}.gds-3d>p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;margin:0;font-size:20px}.gds-game:not(.gds-live) .gx{visibility:hidden}.gds-is3 .gx .tr{top:66px}',
   '.gds-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.55);padding:calc(var(--u)*1.2);background:rgba(12,13,16,.82);text-align:center;overflow:auto}',
+  '.gds-talk{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(92%,1000px);display:flex;gap:calc(var(--u)*.9);align-items:flex-end;padding:calc(var(--u)*.9);background:rgba(12,13,16,.93);border-top:5px solid var(--acc);z-index:4;font-size:calc(var(--u)*1.15*var(--ts,1));line-height:1.35;text-align:left;max-height:70%;overflow:auto}.gds-talk canvas{flex:none;width:calc(var(--u)*7);height:calc(var(--u)*7);background:rgba(255,255,255,.07)}.gds-talk.me{flex-direction:row-reverse}.gds-talk>div{flex:1;min-width:0}.gds-talk b{color:var(--acc);font-weight:800}.gds-talk p{margin:.15em 0 .5em;min-height:2.7em;overflow-wrap:break-word}.gds-say{display:flex;flex-wrap:wrap;gap:8px;min-height:2.4em}.gds-say .gds-btn{width:auto;min-width:0;font-size:.92em;padding:.5em .9em}.gds-next{margin-left:auto;background:none;border:2px solid var(--acc);color:#fff;font:inherit;font-weight:700;padding:.35em 1em;cursor:pointer}.gds-next:focus-visible,.gds-next:focus{outline:3px solid #fff}.gds-story{max-width:36em;margin:0 auto;line-height:1.45;white-space:pre-line;font-size:calc(var(--u)*1.05)}',
   '.gds-screen[data-screen=title]{background:linear-gradient(rgba(12,13,16,.68),rgba(12,13,16,.9))}',
   '.gds-screen{justify-content:safe center}',
   /* short, wide screens (a phone on its side): buttons sit side by side so nothing runs off the top or bottom */
@@ -176,18 +177,19 @@ const GAME_HTML =
   '<div class="gds-touch" hidden><div class="gds-zone"><div class="gds-stick"><i></i></div></div>' +
   '<button class="gds-tb" data-b="dash" type="button" hidden>DASH</button><button class="gds-tb" data-b="fire" type="button" hidden>FIRE</button><button class="gds-tb" data-b="jump" type="button">JUMP</button></div>' +
   '<button class="gds-pause" type="button" aria-label="Pause" hidden><i></i><i></i></button>' +
+  '<section class="gds-talk" aria-live="polite" hidden><canvas width="220" height="220"></canvas><div><b></b><p></p><div class="gds-say"></div></div></section>' +
   '<section class="gds-screen" data-screen="title" hidden><div class="gds-bars">' + BARS.map(b => '<i style="background:' + b + '"></i>').join('') + '</div>' +
-  '<h1 data-t="name"></h1><p data-t="levels"></p>' +
-  '<button class="gds-btn gds-main" data-act="play" type="button">Play</button><button class="gds-btn" data-act="levels" type="button">Levels</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="full" type="button">Full screen</button>' +
+  '<h1 data-t="name"></h1><p data-t="story" class="gds-story" hidden></p><p data-t="levels"></p>' +
+  '<button class="gds-btn gds-main" data-act="play" type="button">Play</button><button class="gds-btn" data-act="two" type="button" hidden>Two players</button><button class="gds-btn" data-act="levels" type="button">Levels</button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="full" type="button">Full screen</button>' +
   '<small data-t="keys"></small><small data-t="credits"></small></section>' +
   '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small>' +
   '<button class="gds-btn gds-main" data-act="resume" type="button">Resume</button><button class="gds-btn" data-act="restart" type="button">Restart level</button><button class="gds-btn" data-act="zoom" type="button" hidden></button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="quit" type="button"></button></section>' +
   '<section class="gds-screen" data-screen="settings" hidden><h2>Settings</h2>' +
-  '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button>' +
+  '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button><button class="gds-btn" data-set="size" type="button"></button>' +
   '<small data-t="res"></small><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
   '<section class="gds-screen" data-screen="levels" hidden><h2>Levels</h2><div class="gds-list"></div><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
-  '<section class="gds-screen" data-screen="done" hidden><h2>Level complete</h2><div class="gds-stars" data-t="stars"></div><p data-t="stats"></p><button class="gds-btn gds-main" data-act="next" type="button">Next level</button></section>' +
-  '<section class="gds-screen" data-screen="won" hidden><div class="gds-bars">' + BARS.map(b => '<i style="background:' + b + '"></i>').join('') + '</div><h1>You win</h1><p data-t="stats"></p>' +
+  '<section class="gds-screen" data-screen="done" hidden><h2>Level complete</h2><div class="gds-stars" data-t="stars"></div><p data-t="donetext" class="gds-story" hidden></p><p data-t="stats"></p><button class="gds-btn gds-main" data-act="next" type="button">Next level</button></section>' +
+  '<section class="gds-screen" data-screen="won" hidden><div class="gds-bars">' + BARS.map(b => '<i style="background:' + b + '"></i>').join('') + '</div><h1 data-t="endtitle">You win</h1><p data-t="endtext" class="gds-story" hidden></p><p data-t="stats"></p>' +
   '<button class="gds-btn gds-main" data-act="again" type="button">Play again</button><button class="gds-btn" data-act="quit" type="button"></button><small data-t="credits"></small></section>' +
   '<section class="gds-screen" data-screen="over" hidden><h2>Game over</h2><p data-t="stats"></p>' +
   '<button class="gds-btn gds-main" data-act="retry" type="button">Try again</button><button class="gds-btn" data-act="quit" type="button"></button></section>';
@@ -218,6 +220,7 @@ function hitboxOf(o) {
   } else if (role === 'coin' || role === 'life' || role === 'key' || role === 'powerup') { hw += 12; hh += 12; }
   else if (role === 'water') { hh = Math.max(4, h / 2 - 10); hoy = 10; }
   else if (role === 'switch' && o.a === 'mc-switch' && !q) { hh = h * 0.6; hoy = -h * 0.1; }
+  const P = o.p || {}; if (P.sw > 0) hw = w / 2 * num(P.sw, 100, 5, 200) / 100; if (P.sh > 0) hh = h / 2 * num(P.sh, 100, 2, 200) / 100; if (P.sy) hoy += h * num(P.sy, 0, -100, 100) / 100;      // the creator's own solid area
   return { hw: hw, hh: hh, hoy: hoy };
 }
 
@@ -228,8 +231,8 @@ const QUALITY = { auto: 0, 720: 1280, 1080: 1920, 1440: 2560, 2160: 3840 };
 const QNAME = { auto: 'Auto', 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' };
 
 function loadSettings() {
-  const s = { sound: true, music: true, shake: true, quality: 'auto', effects: true, difficulty: 'normal' };
-  try { const j = JSON.parse(localStorage.getItem('gds4k.settings') || 'null'); if (j) { for (const k of ['sound', 'music', 'shake', 'effects']) if (typeof j[k] === 'boolean') s[k] = j[k]; if (['relaxed', 'normal', 'hard'].indexOf(j.difficulty) >= 0) s.difficulty = j.difficulty; if (j.quality in QUALITY) s.quality = String(j.quality); } } catch (e) {}
+  const s = { sound: true, music: true, shake: true, quality: 'auto', effects: true, difficulty: 'normal', size: 'normal' };
+  try { const j = JSON.parse(localStorage.getItem('gds4k.settings') || 'null'); if (j) { for (const k of ['sound', 'music', 'shake', 'effects']) if (typeof j[k] === 'boolean') s[k] = j[k]; if (['relaxed', 'normal', 'hard'].indexOf(j.difficulty) >= 0) s.difficulty = j.difficulty; if (['small', 'normal', 'large', 'huge'].indexOf(j.size) >= 0) s.size = j.size; if (j.quality in QUALITY) s.quality = String(j.quality); } } catch (e) {}
   return s;
 }
 function saveSettings(s) { try { localStorage.setItem('gds4k.settings', JSON.stringify(s)); } catch (e) {} }

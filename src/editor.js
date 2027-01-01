@@ -151,7 +151,7 @@ function tplEmpty() {
 /* =====================================================================
    HISTORY, SAVING
    ===================================================================== */
-const snapState = () => JSON.stringify({ name: project.name, credits: project.credits, accent: project.accent, lives: project.lives, scenes: project.scenes, stamps: project.stamps, audio: audioSettings() });
+let snapState = () => JSON.stringify({ name: project.name, credits: project.credits, accent: project.accent, lives: project.lives, scenes: project.scenes, stamps: project.stamps, audio: audioSettings() });
 function commit() {
   const s = snapState();
   if (s !== history[hIx]) { history.splice(hIx + 1); history.push(s); if (history.length > 80) history.shift(); hIx = history.length - 1; queueSave(); }
@@ -732,7 +732,7 @@ function renderInspector() {
     apply(function (q) { q.role = v; const dd = defOf(q.a); q.p = Object.assign({}, G.ROLES[v].p, dd.role === v ? dd.p : null); if (!Object.keys(q.p).length) delete q.p; if (v !== 'none') delete q.depth; }, true); }))];
   for (const f of (FIELDS[role] || [])) if (!f.when || f.when(P, o)) rows.push(fieldRow(f, P, setP));
   const act = sec('Behaviour', kv.apply(null, rows), h('p', { class: 'note', text: R.help }));
-  if (role === 'sign') act.appendChild(h('textarea', { id: 'p-text', 'aria-label': 'Sign message', maxlength: 200, value: P.text || '', onchange: function () { setP('text', this.value); } }));
+  if (role === 'sign') act.appendChild(h('textarea', { id: 'p-text', 'aria-label': 'Sign message', maxlength: 2000, value: P.text || '', onchange: function () { setP('text', this.value); } }));
   box.appendChild(act);
 
   const m = o.m || { type: 'none' }, mt = m.type || 'none';
@@ -791,7 +791,7 @@ function closeDialog() { $('veil').hidden = true; $('dlg').textContent = ''; $('
 function dialog(title, body, buttons) {
   const d = $('dlg'); d.textContent = ''; d.classList.remove('big');
   d.appendChild(h('h2', { text: title }));
-  for (const b of body) d.appendChild(b);
+  for (const b of body) if (b) d.appendChild(b);
   const acts = h('div', { class: 'acts' });
   for (const b of buttons || [['Close']]) acts.appendChild(h('button', { class: 'wide' + (b[2] ? ' ' + b[2] : ''), type: 'button', text: b[0], onclick: function () { closeDialog(); if (b[1]) b[1](); } }));
   d.appendChild(acts); $('veil').hidden = false;

@@ -49,7 +49,7 @@ Pictures instead of code: put PNG or WebP files with see-through backgrounds in 
 ## Releasing
 
 1. Raise the number in `src/version.txt`.
-2. If that number or anything in `tools/` changed, the 3D half has to be made again with `tools/merge3d.py`. It needs the separate 3D studio files, which are not in this repo. If you don't have them, **keep the number as it is**: the 2D and 3D halves check that they carry the same number.
+2. If that number or anything in `tools/` changed, the 3D half has to be made again with `tools/merge3d.py`. Run `python3 tools/merge3d.py tools/studio3d engine3d`. The 2D and 3D halves check that they carry the same number.
 3. Run `sh build.sh`, open the page, place the new pieces, press Play, and check the browser console for errors.
 4. Commit and push `dev`.
 5. Copy `index.html`, `engine3d/` and `packs/` over the same names in `JORJ1989F44/games/game-dev-studio/`, commit and push.

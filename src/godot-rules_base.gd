@@ -5,6 +5,9 @@ extends RefCounted
 signal heard(sound: String, own: String)                ## a sound effect to play
 signal ended(kind: String)                              ## the level is over: done, won or over
 signal rumbled(ms: float, power: float)
+signal spoke(who, lines: Array)                       ## somebody starts a conversation
+signal noted(head: String, name: String)                ## a new quest, a quest done, an achievement
+signal happened(kind: String, key: String, n: float)    ## what achievements listen for
 signal hushed(all: bool)                               ## the music stops, or everything does
 
 const Thing = preload("res://scripts/thing.gd")
@@ -14,10 +17,10 @@ const VH := 2160.0
 const STEP := 1.0 / 120.0
 const COLUMN := 600.0
 const LIGHTS := {"sc-torch": 2, "sc-lamp": 2, "sc-campfire": 2, "lv-lava": 1, "lv-portal": 1, "sc-neon": 1, "sc-pumpkin": 1, "t-lavarock": 1, "mc-laser": 1, "sc-crystal": 1, "sc-terminal": 1, "sc-lighthouse": 2, "mc-tele": 1}
-const CH := {"A": "#f2b233", "B": "#35c3e8", "C": "#e85fd0", "D": "#57c27a"}
+const CH := {"A": "#f2b233", "B": "#35c3e8", "C": "#e85fd0", "D": "#57c27a", "E": "#ff7a4d", "F": "#8e7bff", "G": "#c6e04a", "H": "#ff5a6e", "I": "#4ad9b6", "J": "#c9a27a", "K": "#9fb4c8", "L": "#f7f2e4"}
 const JUMP := ["Space", "ArrowUp", "KeyW", "KeyZ"]
 
-var project := {"lives": 3, "scenes": [], "audio": {"events": {}, "stay": 3.0}}
+var project := {"lives": 3, "scenes": [], "audio": {"events": {}, "stay": 3.0}, "counters": [], "quests": [], "achs": [], "endings": [], "hud": {"size": 1.0, "text": 1.0, "icon": "own", "says": "above"}}
 var settings := {"effects": true, "shake": true, "difficulty": "normal"}
 var CAT_BY_ID := {}                                     ## pieces that can appear during play: size, colours, options
 var ROLES := {}                                         ## what each kind of piece starts with
@@ -25,6 +28,9 @@ var EVENTS := []
 var held := {}                                          ## keys that are down
 var stick_x := 0.0
 var stick_y := 0.0
+var stick2_x := 0.0
+var stick2_y := 0.0
+var jump2 := false
 var luck := -1.0                                        ## tests set this, so every roll of the dice comes out the same
 var cheat := {"god": false}
 var _expr := {}
@@ -141,6 +147,40 @@ func makeObject(a, x, y, extra = null) -> Dictionary:
 	return o
 
 
+func counterOf(id):
+	for c in project.get("counters", []):
+		if c.id == id:
+			return c
+	return null
+
+
+## Somebody has something to say: the set of lines that fits what has happened so far.
+func startTalk(e) -> void:
+	var t = JSON.parse_string(str(e.p.get("talk", "")))
+	if not (t is Dictionary) or not (t.get("sets") is Array):
+		return
+	for q in t.sets:
+		var need := str(q.get("count", ""))
+		if need != "" and need != "none" and not call("enough", need, str(q.get("op", "least")), N(q.get("n", 0))):
+			continue
+		if str(q.get("on", "")) != "" and not self.chanOn.get(str(q.on), false):
+			continue
+		if not e.told:
+			call("tally", e)
+		e.told = true
+		e.useWas = true
+		spoke.emit(e, q.get("lines", []))
+		return
+
+
+func storyNote(head, name, _icon = "") -> void:
+	noted.emit(str(head), str(name))
+
+
+func storyEvent(kind, key, n) -> void:
+	happened.emit(str(kind), str(key), N(n))
+
+
 ## The line of sloped ground: heights below the top of the box, from left to right.
 func hillLine(p: Dictionary, w0, h0) -> Array:
 	var w := N(w0)
@@ -204,6 +244,13 @@ func hitboxOf(o: Dictionary):
 		"switch":
 			if a == "mc-switch" and not turned:
 				b = [w / 2.0, h * 0.6, -h * 0.1]
+	var P: Dictionary = o.get("p", {}) if o.get("p") is Dictionary else {}
+	if N(P.get("sw", 0)) > 0.0:
+		b[0] = w / 2.0 * clampf(N(P.sw), 5.0, 200.0) / 100.0
+	if N(P.get("sh", 0)) > 0.0:
+		b[1] = h / 2.0 * clampf(N(P.sh), 2.0, 200.0) / 100.0
+	if N(P.get("sy", 0)) != 0.0:
+		b[2] += h * clampf(N(P.sy), -100.0, 100.0) / 100.0
 	return thing({"hw": b[0], "hh": b[1], "hoy": b[2]})
 
 
@@ -245,7 +292,7 @@ func live() -> Array:
 
 
 func still(e) -> bool:
-	return e.role in ["none", "solid", "hill", "platform", "ladder", "water", "fan", "floor", "field", "valve", "music", "sound"] and e.m == null and not (e.ttl > 0.0 or e.hop > 0.0 or e.dropIn or e.kid or e == self.floodE) and not (e.p.get("fall") or e.p.get("sinks") or e.p.get("back") or e.p.get("swell")) and (not e.p.get("wire") or e.p.get("wire") == "none")
+	return e.role in ["none", "solid", "hill", "platform", "ladder", "water", "fan", "floor", "field", "valve", "music", "sound"] and e.m == null and not (e.ttl > 0.0 or e.hop > 0.0 or e.dropIn or e.kid or e == self.floodE) and not (e.p.get("fall") or e.p.get("sinks") or e.p.get("back") or e.p.get("swell")) and (not e.p.get("wire") or e.p.get("wire") == "none") and (not e.p.get("ifCount") or e.p.get("ifCount") == "none")
 
 
 func sort_ground() -> void:
@@ -301,13 +348,26 @@ func finish() -> void:
 func readInput() -> void:
 	var x := stick_x
 	var y := stick_y
-	if held.has("ArrowLeft") or held.has("KeyA"):
+	var duo: bool = self.mateMode == "two" and self.mates.size() > 0
+	if duo:                                             # the second player: arrow keys or the last controller
+		var j = self.input2
+		var x2 := stick2_x + (1.0 if held.has("ArrowRight") else 0.0) - (1.0 if held.has("ArrowLeft") else 0.0)
+		var y2 := stick2_y + (1.0 if held.has("ArrowDown") else 0.0) - (1.0 if held.has("ArrowUp") else 0.0)
+		j.x = 0.0 if absf(x2) < 0.3 else clampf(x2, -1.0, 1.0)
+		j.y = 0.0 if absf(y2) < 0.3 else clampf(y2, -1.0, 1.0)
+		if self.side:
+			j.x = signf(j.x)
+		j.jumpHeld = held.has("ArrowUp") or jump2
+		j.dashHeld = held.has("ShiftRight")
+		x = stick_x + (1.0 if held.has("KeyD") else 0.0) - (1.0 if held.has("KeyA") else 0.0)
+		y = stick_y + (1.0 if held.has("KeyS") else 0.0) - (1.0 if held.has("KeyW") else 0.0)
+	elif held.has("ArrowLeft") or held.has("KeyA"):
 		x -= 1.0
-	if held.has("ArrowRight") or held.has("KeyD"):
+	if not duo and (held.has("ArrowRight") or held.has("KeyD")):
 		x += 1.0
-	if held.has("ArrowUp") or held.has("KeyW"):
+	if not duo and (held.has("ArrowUp") or held.has("KeyW")):
 		y -= 1.0
-	if held.has("ArrowDown") or held.has("KeyS"):
+	if not duo and (held.has("ArrowDown") or held.has("KeyS")):
 		y += 1.0
 	var i = self.input
 	i.x = 0.0 if absf(x) < 0.3 else clampf(x, -1.0, 1.0)
@@ -316,7 +376,7 @@ func readInput() -> void:
 		i.x = signf(i.x)
 	var on_ladder: bool = self.side and self.player != null and self.player.climb
 	i.dashHeld = held.has("ShiftLeft") or held.has("ShiftRight")
-	i.jumpHeld = (held.has("Space") or held.has("KeyZ")) if on_ladder else JUMP.any(func(k): return held.has(k))
+	i.jumpHeld = (held.has("Space") or held.has("KeyZ")) if on_ladder else JUMP.any(func(k): return held.has(k) and not (duo and k == "ArrowUp"))
 
 
 # ---------- a run ----------
@@ -326,6 +386,7 @@ func start_level(ix: int, fresh := false) -> void:
 		self.score0 = 0.0
 		self.totalTime = 0.0
 		self.lives = startMax()
+		call("countReset")
 	call("loadLevel", float(ix))
 	self.state = "play"
 	self.muHold = {}

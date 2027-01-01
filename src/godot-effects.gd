@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	queue_redraw()
+	shade.queue_redraw()
 	glow.queue_redraw()
 
 
@@ -59,6 +60,41 @@ func say(text: String, at: Vector2, size: int, col: Color, wide := 1200.0) -> vo
 	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, size, col)
 
 
+var shot_art := {}
+var shade := Node2D.new()                               ## the soft shadows under things, drawn behind every piece
+
+
+func _enter_tree() -> void:
+	if shade.get_parent() == null:
+		shade.z_index = -60
+		add_child(shade)
+		shade.draw.connect(_shadows)
+
+
+func _shadows() -> void:
+	if game == null or game.R == null or game.level == null:
+		return
+	var R = game.R
+	var view: Rect2 = game.view_box().grow(200)
+	for e in R.ents:
+		if not e.alive or not (e.role in ["player", "enemy", "coin", "key", "life", "powerup", "crate"]) or not view.has_point(Vector2(e.x, e.y)):
+			continue
+		if not R.side:
+			_oval(Vector2(e.x + 10, e.y + e.h * 0.34), Vector2(e.w * 0.42, e.h * 0.16))
+			continue
+		var feet: float = e.y + e.h / 2.0
+		var far: float = R.groundBelow(e.x, feet - 10.0) - feet
+		if far < 460.0:
+			var k := 1.0 - maxf(0.0, far) / 460.0
+			_oval(Vector2(e.x, feet + far + 4.0), Vector2(e.w * 0.42 * k, 12.0 * k))
+
+
+func _oval(at: Vector2, r: Vector2) -> void:
+	shade.draw_set_transform(at, 0.0, r)
+	shade.draw_circle(Vector2.ZERO, 1.0, Color(0.03, 0.04, 0.06, 0.3))
+	shade.draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
 	if game == null or game.R == null or game.level == null:
 		return
@@ -71,6 +107,15 @@ func _draw() -> void:
 	if R.player and not R.T(R.player.gone) and not R.noPlayer:
 		_hero(R, R.player, t)
 	for s in R.shots:
+		var key := str(s.look) + "|" + str(s.col)
+		if game.data.get("shots", {}).has(key):
+			if not shot_art.has(key):
+				shot_art[key] = load("res://" + str(game.data.shots[key]))
+			var turn_it := t * 9.0 if str(s.look) in ["star", "leaf", "bone", "rock", "snow", "bread"] else atan2(s.vy, s.vx) if str(s.look) in ["fire", "arrow", "laser", "bolt", "feather"] else 0.0
+			draw_set_transform(Vector2(s.x, s.y), turn_it, Vector2.ONE * R.num(s.k, 1.0))
+			draw_texture_rect(shot_art[key], Rect2(-64, -64, 128, 128), false)
+			draw_set_transform(Vector2.ZERO)
+			continue
 		draw_rect(Rect2(s.x - 22, s.y - 9, 44, 18), Color("fff3b0"))
 		draw_rect(Rect2(s.x - 22 - signf(s.vx if s.vx != 0 else 1.0) * 16, s.y - 5, 16, 10), Color("ffb13b"))
 	for s in R.ebul:

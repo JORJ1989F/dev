@@ -11,11 +11,11 @@ const ast = acorn.parse(src, { ecmaVersion: 2022, locations: true, onComment: co
 const text = n => src.slice(n.start, n.end), die = (n, m) => { throw new Error('runtime-play.js:' + n.loc.start.line + ' ' + m + ': ' + text(n).slice(0, 140)); };
 
 /* what to take: everything these need, except what Godot does its own way */
-const START = ['step', 'loadLevel', 'fire', 'pressJump', 'updateCamera', 'pickMusic', 'lightOf', 'groundBelow', 'canFire', 'isDark'];
-const HAND = new Set(['hillLine', 'readInput', 'soundStep', 'finish', 'rumble', 'sfx', 'show', 'setT', 'near', 'nearPlats', 'live', 'eventSong', 'startMax', 'makeObject', 'hitboxOf', 'load3', 'leave3', 'lookOf', 'audio', 'settings', 'opts', '$', '$$', 'cheat', 'project', 'say3']);
+const START = ['countReset', 'addCount', 'startQuest', 'enough', 'swapHero', 'tally', 'give', 'step', 'loadLevel', 'fire', 'pressJump', 'updateCamera', 'pickMusic', 'lightOf', 'groundBelow', 'canFire', 'isDark'];
+const HAND = new Set(['hillLine', 'startTalk', 'storyNote', 'storyEvent', 'counterOf', 'readInput', 'soundStep', 'finish', 'rumble', 'sfx', 'show', 'setT', 'near', 'nearPlats', 'live', 'eventSong', 'startMax', 'makeObject', 'hitboxOf', 'load3', 'leave3', 'lookOf', 'audio', 'settings', 'opts', '$', '$$', 'cheat', 'project', 'say3']);
 const OUTER = { clamp: 'num', lerp: 'num', TILE: 'num', VW: 'num', VH: 'num', TAU: 'num', STEP: 'num', FEEL: 'dict', CAT_BY_ID: 'dict', ROLES: 'dict', LIGHTS: 'dict', CH: 'dict', hash: 'num', makeObject: 'dict', hillLine: 'arr', hitboxOf: 'thing', AMB: 'dict', EVENTS: 'arr', uid: 'str', near: 'arr', nearPlats: 'arr', live: 'arr', rumble: 'any', sfx: 'any', readInput: 'any', soundStep: 'any', finish: 'any', eventSong: 'str', startMax: 'num' };
 const FEEL = { accel: 10800, stop: 13200, airControl: 0.65, timeUp: 0.36, fallBoost: 1.6, cutBoost: 2.4, maxFall: 2700, coyote: 0.09, buffer: 0.12 };
-const DICTPROP = new Set(['p', 'm', 'o', 's', 'buff']), DICTVAR = new Set(['RU', 'scene', 'keyBag', 'chanOn', 'coinChan', 'zones', 'muHold', 'project', 'AU', 'CAT_BY_ID', 'ROLES', 'LIGHTS', 'CH', 'AMB', 'PNAME', 'settings', 'opts']);
+const DICTPROP = new Set(['p', 'm', 'o', 's', 'buff']), DICTVAR = new Set(['count', 'count0', 'quest', 'RU', 'scene', 'keyBag', 'chanOn', 'coinChan', 'zones', 'muHold', 'project', 'AU', 'CAT_BY_ID', 'ROLES', 'LIGHTS', 'CH', 'AMB', 'PNAME', 'settings', 'opts']);
 const DROP = /\$\(|\$\$\(|\bopts\b|\bis3\b|load3|leave3|lookOf|setT\(/;
 const RET = { ovl: 'bool', blocks: 'bool', active: 'bool', has: 'bool', isDark: 'bool', standing: 'bool', hazardOn: 'bool', pushCrate: 'bool' };
 const RESERVED = new Set(('in is as self super var func pass and or not match when signal class enum static const extends tool await yield void null true false if elif else for while break continue return assert breakpoint preload PI TAU INF NAN ' +
@@ -272,7 +272,7 @@ let g = 'extends "res://scripts/rules_base.gd"\n## Everything that happens in a 
 const nullable = new Set([...nullVar].filter(x => typeof x === 'string'));
 for (const [name, s, node] of R.vars) { const upper = /^[A-Z_0-9]+$/.test(name) && !/\bdice\b|[a-z_]+\(/.test(s) && !nullable.has(name) && name !== 'RU'; g += (upper ? 'const ' : 'var ') + name + ' = ' + s + '\n'; }
 for (const [name, ps, body2, node] of R.fns) { const min = minArgs.has(name) ? minArgs.get(name) : ps.length; g += '\n\n' + note(node).map(s => s + '\n').join('') + 'func ' + name + '(' + ps.map((q, i) => q + (i >= min ? ' = null' : '')).join(', ') + '):\n' + body2.join('\n') + '\n'; }
-fs.writeFileSync(ROOT + '/src/godot-rules.gd', g);
+fs.writeFileSync(ROOT + '/src/godot-rules.gd', g.replace(/\.zoomable/g, '.get("zoomable")'));
 const def = k => { if (k === 'x' || k === 'y') return '0.0'; const t = propKind(k); return DICTPROP.has(k) ? '{}' : t === 'num' ? '0.0' : t === 'bool' ? 'false' : t === 'str' ? '""' : 'null'; };
 for (const k of ['dashHeld', 'jumpHeld']) { allProp.add(k); learn(oldProp, k, 'bool'); }
 const props = [...allProp].filter(k => !['length'].includes(k)).sort();
