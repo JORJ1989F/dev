@@ -55,6 +55,7 @@ func _glow() -> void:
 
 func say(text: String, at: Vector2, size: int, col: Color, wide := 1200.0) -> void:
 	var f := ThemeDB.fallback_font
+	text = tr(text)
 	at += Vector2(-wide / 2, size * 0.36)
 	draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, size, int(size * 0.22), Color(INK, col.a * 0.85))
 	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_CENTER, wide, size, col)
@@ -226,7 +227,7 @@ func _hero(R, p, t: float) -> void:
 
 ## Words in one of the fifty styles. The studio drew every box with its words; here it gets its place and its tail.
 func _bub(R, e, on: CanvasItem, text: String, style: String, tail: bool) -> bool:
-	var q = game.data.get("bubs", {}).get(style + "|" + text)
+	var q = game.data.get("bubs", {}).get(style + "|" + tr(text))
 	if q == null:
 		return false
 	if not _pics.has(q.f):
@@ -268,7 +269,7 @@ func _sign(R, e, on: CanvasItem, other := "") -> void:
 			return
 	elif other == "" and _bub(R, e, on, str(e.p.get("text") if e.p.get("text") else e.o.get("text", "")), str(game.data.get("hud", {}).get("signbox", "plain")), false):
 		return
-	var words := (other if other != "" else str(e.p.get("text") if e.p.get("text") else e.o.get("text", ""))).split(" ", false)
+	var words := tr(other if other != "" else str(e.p.get("text") if e.p.get("text") else e.o.get("text", ""))).split(" ", false)
 	var lines := []
 	var cur := ""
 	for w in words:

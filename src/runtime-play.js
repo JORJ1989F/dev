@@ -6,6 +6,11 @@ function createGame(host, projectIn, opts) {
   opts = opts || {};
   const project = normProject(projectIn);
   const settings = loadSettings();
+  /* the language: the one picked in Settings, else the one of this device, else the one the game was written in */
+  const LO = project.langs, LPICK = [LO.base].concat(LO.on.filter(k => k !== LO.base)), LC = new Map(); let LG = LO.base;
+  function pickLang() { const dev = ((typeof navigator !== 'undefined' && (navigator.languages || [navigator.language])) || []).map(q => String(q).slice(0, 2).toLowerCase()).find(q => LPICK.indexOf(q) >= 0); LG = LPICK.indexOf(settings.lang) >= 0 ? settings.lang : dev || LO.base; LC.clear(); root.lang = LG; }
+  const W9 = s => { if (LG === 'en' && LO.base === 'en' || !s) return s; s = String(s); let v = LC.get(s); if (v === undefined) { v = wordIn(LG, LG === LO.base ? null : LO.words[LG], s); if (LC.size > 2000) LC.clear(); LC.set(s, v); } return v; };
+  const sayIn = n => { if (n.nodeType === 3) { const src = n.g9 && n.g9[1] === n.data ? n.g9[0] : n.data, v = W9(src); n.g9 = [src, v]; if (v !== n.data) n.data = v; } else if (n.nodeName !== 'CANVAS' && n.nodeName !== 'STYLE') for (const q of Array.from(n.childNodes)) sayIn(q); };
   if (opts.quality && opts.quality in QUALITY) settings.quality = String(opts.quality);
   if (opts.quiet) settings.sound = settings.music = false;                                   // the small games of the lessons
   const audio = makeAudio(settings, project), sfx = audio.sfx;
@@ -18,6 +23,7 @@ function createGame(host, projectIn, opts) {
   const cv = root.querySelector('canvas'); let c = cv.getContext('2d', { alpha: false });
   const $ = s => root.querySelector(s), $$ = s => Array.prototype.slice.call(root.querySelectorAll(s));
   const setT = (k, v) => $$('[data-t="' + k + '"]').forEach(n => { n.textContent = v; n.hidden = !v; });
+  pickLang(); if ((LPICK.length > 1 || LG !== 'en') && typeof MutationObserver === 'function') { sayIn(root); new MutationObserver(L => { for (const m of L) if (m.type === 'characterData') { if (!(m.target.g9 && m.target.g9[1] === m.target.data)) sayIn(m.target); } else m.addedNodes.forEach(sayIn); }).observe(root, { childList: true, characterData: true, subtree: true }); }
 
   let state = 'boot', screen = null, prevScreen = null, destroyed = false;
   let sceneIx = 0, scene = project.scenes[0], ents = [], solids = [], plats = [], hills = [], movers = [], crates = [], switches = [], gates = [], spawners = [], player = null, noPlayer = false;
@@ -1216,7 +1222,7 @@ function createGame(host, projectIn, opts) {
     if (T.did !== T.i) { T.did = T.i; effectOf(l, T.e); } typeLine(0); dressTalk();
   }
   function typeLine(dt) {
-    const T = talkNow, l = T.lines[T.i], p9 = talkBox.querySelector('p'), say9 = talkBox.querySelector('.gds-say'); T.t += dt; const n = Math.min(l.t.length, Math.floor(T.t * 55)); if (T.full) return; if (n >= l.t.length || !settings.effects) T.full = true; p9.textContent = T.full ? l.t : l.t.slice(0, n);
+    const T = talkNow, l = T.lines[T.i], p9 = talkBox.querySelector('p'), say9 = talkBox.querySelector('.gds-say'); T.t += dt; const lt = W9(l.t), n = Math.min(lt.length, Math.floor(T.t * 55)); if (T.full) return; if (n >= lt.length || !settings.effects) T.full = true; p9.textContent = T.full ? lt : lt.slice(0, n);
     if (!T.full) return; const L = l.c.length ? l.c : [{ t: l.go === 'end' || (l.go === '' && T.i >= T.lines.length - 1) ? 'Bye' : 'Next', go: l.go, plain: true }];
     L.forEach((q, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = q.plain ? 'gds-next' : 'gds-btn'; b.textContent = q.t; b.addEventListener('click', function (ev) { ev.stopPropagation(); pickLine(q); }); say9.appendChild(b); if (!i) try { b.focus({ preventScroll: true }); } catch (x) {} });
   }
@@ -1226,7 +1232,7 @@ function createGame(host, projectIn, opts) {
   }
   function talkMove(d) { const L = [...talkBox.querySelectorAll('button')]; if (!L.length) return; const i = L.indexOf(document.activeElement); L[(i + d + L.length) % L.length].focus({ preventScroll: true }); }
   /* notes that slide in at the side: a new quest, an achievement */
-  function storyNote(head, name, icon) { toasts.push({ head: head, name: name, icon: icon || '', t: 4 }); if (toasts.length > 4) toasts.shift(); }
+  function storyNote(head, name, icon) { toasts.push({ head: W9(head), name: W9(name), icon: icon || '', t: 4 }); if (toasts.length > 4) toasts.shift(); }
   function storyEvent(kind, key, n) { achCheck(kind, key, n); }
   function achCheck(kind, key, n) {
     for (const a of project.achs) {
@@ -1372,6 +1378,7 @@ function createGame(host, projectIn, opts) {
   }
   let maskCv = null, vigCv = null;
   function text(str, x, y, size, align, col, weight) {
+    str = W9(str);
     c.font = (weight || 700) + ' ' + size + 'px ' + FONT; c.textAlign = align || 'left'; c.textBaseline = 'middle';
     c.lineJoin = 'round'; c.lineWidth = size * 0.2; c.strokeStyle = 'rgba(12,13,16,.85)'; c.strokeText(str, x, y);
     c.fillStyle = col || '#ffffff'; c.fillText(str, x, y);
@@ -1509,7 +1516,7 @@ function createGame(host, projectIn, opts) {
     if (state === 'play' || state === 'pause' || ending) hudLayer(); else if (hudCv && !hudCv.hidden) hudCv.getContext('2d').clearRect(0, 0, hudCv.width, hudCv.height);
   }
   const bubK = () => project.hud.text * ({ small: 0.85, normal: 1, large: 1.25, huge: 1.5 })[settings.size];
-  function sayBub(e, str, id, tail9) {                // words in one of the fifty styles, with a tail to the one who speaks
+  function sayBub(e, str, id, tail9) { str = W9(str);  // words in one of the fifty styles, with a tail to the one who speaks
     const K = bubK() * 1.3, B = bubSize(c, id, str, K, 24); if (!B.lines.length || !str) return; const how = tail9 ? 'above' : project.hud.says, lift = (tail9 ? 86 : 40) * K, ex = lerp(e.px, e.x, 1), bx = clamp(ex - B.w / 2 + (tail9 ? B.w * 0.12 : 0), camX + 34, Math.max(camX + 34, camX + vw - B.w - 34));
     const hits2 = y => ents.some(q => q !== e && q.alive && (q === player || (q.role === 'enemy' && !(q.dying > 0))) && q.x + q.hw > bx - 20 && q.x - q.hw < bx + B.w + 20 && q.y + q.hh > y - 20 && q.y - q.hh < y + B.h + 20); let by = how === 'top' ? camY + 40 / zoom : how === 'bottom' ? camY + vh - B.h - 50 : e.y - e.h / 2 - B.h - lift, dir = 1;
     if (tail9) { if (by < camY + 24) { by = e.y + e.h / 2 + lift; dir = -1; if (by + B.h > camY + vh - 20) { by = camY + 24; dir = 1; } } } else { if (by < camY + 20) by = camY + 20; if (how !== 'bottom' && hits2(by)) { const top2 = camY + 20, low2 = camY + vh - B.h - 30; if (!hits2(top2)) by = top2; else if (!hits2(low2)) by = low2; } }
@@ -1518,6 +1525,7 @@ function createGame(host, projectIn, opts) {
     paintBub(c, id, bx, by, B.w, B.h, K, project.accent); if (tail9) paintTail(c, id, tx, ty, clamp(dir > 0 ? e.y - e.h / 2 - 14 - ty : ty - (e.y + e.h / 2) - 14, 20, 74 * K), dir, clamp(ex - tx - 14 * K, -40 * K, 40 * K), K, project.accent); paintWords(c, id, B, bx, by); c.restore();
   }
   function sayBox(e, str, prompt) {                  // words by a piece, kept off the hero and off whoever is fighting
+    str = W9(str);
     if (!prompt && project.hud.signbox !== 'plain') return sayBub(e, str, project.hud.signbox, false);
     const K = bubK(), fs9 = 58 * K, lh = 74 * K, lines = wrap(str, 26); if (!lines.length) return; c.font = '600 ' + fs9 + 'px ' + FONT;
     let w = 0; for (const l of lines) w = Math.max(w, c.measureText(l).width); const bw2 = w + 96, bh2 = lines.length * lh + 56, bx = clamp(e.x - bw2 / 2, camX + 30, Math.max(camX + 30, camX + vw - bw2 - 30)), how = project.hud.says;
@@ -1547,7 +1555,7 @@ function createGame(host, projectIn, opts) {
     const p = player, chips = [[p.shield ? 1 : 0, 'Shield', '#3f9bff', 1], [p.starT, 'Star', '#ffd23f', 8], [p.speedT, 'Speed', '#ff8a3c', 8], [p.magnetT, 'Magnet', '#e5372b', 10], [p.featherT, 'High jump', '#7be3ff', 10], [p.blasterT, 'Blaster', '#57c27a', 12], [p.jetT, 'Jet', '#c9d1d9', 6], [frozenT, 'Freeze', '#35c3e8', 6], [doubleT, '×2', '#e85fd0', 15]];
     for (const k in p.buff) if (p.buff[k] > 0) chips.push([p.buff[k], (PNAME[k] || k).split(':')[0], BADBUFF.indexOf(k) >= 0 ? '#ff6a5c' : '#c8a8ff', 10]);
     if (slowT > 0) chips.push([slowT, 'Slow motion', '#7be3ff', 10]);
-    for (const ch of chips) { if (!(ch[0] > 0)) continue; c.fillStyle = 'rgba(12,13,16,.8)'; c.fillRect(74, y - 30, 330, 60); c.fillStyle = ch[2]; c.fillRect(74, y - 30, 10, 60); c.fillRect(84, y + 22, 320 * clamp(ch[0] / ch[3], 0, 1), 8); c.font = '700 40px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText(ch[1], 102, y - 4); y += 74; }
+    for (const ch of chips) { if (!(ch[0] > 0)) continue; c.fillStyle = 'rgba(12,13,16,.8)'; c.fillRect(74, y - 30, 330, 60); c.fillStyle = ch[2]; c.fillRect(74, y - 30, 10, 60); c.fillRect(84, y + 22, 320 * clamp(ch[0] / ch[3], 0, 1), 8); c.font = '700 40px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#ffffff'; c.fillText(W9(ch[1]), 102, y - 4); y += 74; }
     text(String(score).padStart(5, '0'), VW - hudR, 110, 76, 'right');
     { const boss = ents.find(q => q.alive && q.role === 'enemy' && q.p.boss && !(q.dying > 0) && Math.abs(q.x - camX - vw / 2) < vw && sameRoom(q)); if (boss) { const bw3 = 1400, bx3 = VW / 2 - bw3 / 2; c.fillStyle = 'rgba(12,13,16,.85)'; c.fillRect(bx3 - 10, 110, bw3 + 20, 60); c.fillStyle = boss.s.rage ? '#ff4d4d' : '#ffb13b'; c.fillRect(bx3, 120, bw3 * clamp(boss.hp / boss.hp0, 0, 1), 40); text(boss.o.name || (CAT_BY_ID[boss.o.a] || {}).name || 'Boss', VW / 2, 82, 46, 'center', '#f4f1ea', 700); } }
     { let hy = 290; if (jumpsLeft >= 0) { text('Jumps ' + jumpsLeft, VW - hudR, hy, 50, 'right', '#7be3ff', 700); hy += 70; } if (RU.ammo > 0) { text('Shots ' + ammo, VW - hudR, hy, 50, 'right', '#ffd27a', 700); hy += 70; } if (RU.goalCoins > 0) { text('Collect ' + RU.goalCoins, VW - hudR, hy, 50, 'right', '#ffc93c', 700); hy += 70; } if (RU.coinShield) { text('Guard ' + purse, VW - hudR, hy, 50, 'right', purse > 0 ? '#ffc93c' : '#ff6a5c', 700); hy += 70; } if (RU.goalFar > 0) { text(Math.max(0, Math.ceil(RU.goalFar - player.x / TILE)) + ' to go', VW - hudR, hy, 50, 'right', '#7be3ff', 700); hy += 70; } if (RU.goalBreak) { text('Blocks ' + ents.filter(q => q.alive && q.role === 'breakable').length, VW - hudR, hy, 50, 'right', '#ffb13b', 700); hy += 70; } if (RU.goalScore > 0) { text('Reach ' + RU.goalScore, VW - hudR, hy, 50, 'right', '#ffc93c', 700); hy += 70; }
@@ -1558,7 +1566,7 @@ function createGame(host, projectIn, opts) {
       c.globalAlpha = clamp(banner / 0.5, 0, 1) * clamp((2.6 - banner) / 0.25, 0, 1);
       const slide = Math.max(0, banner - 2.3) * 900;
       c.fillStyle = project.accent; c.fillRect(VW / 2 - 260 - slide, VH * 0.26 - 122, 520, 12);
-      { const nm = scene.name.toUpperCase(); c.font = '800 150px ' + FONT; text(nm, VW / 2 + slide, VH * 0.26, Math.min(150, 150 * VW * 0.9 / Math.max(1, c.measureText(nm).width)), 'center', '#ffffff', 800); }
+      { const nm = W9(scene.name).toUpperCase(); c.font = '800 150px ' + FONT; text(nm, VW / 2 + slide, VH * 0.26, Math.min(150, 150 * VW * 0.9 / Math.max(1, c.measureText(nm).width)), 'center', '#ffffff', 800); }
       text('LEVEL ' + (sceneIx + 1) + ' OF ' + project.scenes.length, VW / 2 - slide, VH * 0.26 + 130, 54, 'center', project.accent, 700);
       c.globalAlpha = 1;
     }
@@ -1627,6 +1635,7 @@ function createGame(host, projectIn, opts) {
     set('sound', 'Sound: ' + onoff(settings.sound)); set('music', 'Music: ' + onoff(settings.music));
     set('shake', 'Shake and rumble: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
     set('effects', 'Effects: ' + (settings.effects ? 'Full' : 'Simple')); set('difficulty', 'Hearts: ' + ({ relaxed: 'Never run out', normal: 'Normal', hard: 'One only' })[settings.difficulty]);
+    { const b = $('[data-set="lang"]'); if (b) b.hidden = LPICK.length < 2; } set('lang', 'Language: ' + LANGS[LG]);
     set('sight', 'Colors: ' + SIGHTS[settings.sight][0]); set('contrast', 'High contrast: ' + onoff(settings.contrast)); wearSight();
     set('size', 'Hearts, score and words: ' + ({ small: 'Small', normal: 'Normal', large: 'Large', huge: 'Very large' })[settings.size]);
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
@@ -1745,6 +1754,7 @@ function createGame(host, projectIn, opts) {
     if (k === 'quality') { const ks = ['auto', '720', '1080', '1440', '2160']; settings.quality = ks[(ks.indexOf(String(settings.quality)) + 1) % ks.length]; autoScale = 1; resize(); }
     else if (k === 'difficulty') { const ks = ['normal', 'relaxed', 'hard']; settings.difficulty = ks[(ks.indexOf(settings.difficulty) + 1) % 3]; }
     else if (k === 'size') { const ks = ['normal', 'large', 'huge', 'small']; settings.size = ks[(ks.indexOf(settings.size) + 1) % 4]; }
+    else if (k === 'lang') { settings.lang = LPICK[(LPICK.indexOf(LG) + 1) % LPICK.length]; pickLang(); sayIn(root); }
     else if (k === 'sight') { const ks = Object.keys(SIGHTS); settings.sight = ks[(ks.indexOf(settings.sight) + 1) % ks.length]; }
     else settings[k] = !settings[k];
     saveSettings(settings); labels(); sfx('menu');

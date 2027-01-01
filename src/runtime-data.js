@@ -86,7 +86,7 @@ function normProject(p) {
     credits: String(p.credits == null ? CREDIT : p.credits).slice(0, 160),
     accent: HEX.test(p.accent) ? p.accent : '#f2b233',
     lives: Math.round(num(p.lives, 3, 1, 9)), mode: typeof p.mode === 'string' && /^[a-z0-9]{1,20}$/.test(p.mode) ? p.mode : '',
-    assets: {}, scenes: [], stamps: [], audio: normAudio(p.audio)
+    assets: {}, scenes: [], stamps: [], audio: normAudio(p.audio), langs: normLangs(p.langs)
   };
   if (p.assets && typeof p.assets === 'object') {
     for (const k of Object.keys(p.assets).slice(0, 600)) {
@@ -196,7 +196,7 @@ const GAME_HTML =
   '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small><div class="gds-quests" hidden></div>' +
   '<button class="gds-btn gds-main" data-act="resume" type="button">Resume</button><button class="gds-btn" data-act="restart" type="button">Restart level</button><button class="gds-btn" data-act="zoom" type="button" hidden></button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="quit" type="button"></button></section>' +
   '<section class="gds-screen" data-screen="settings" hidden><h2>Settings</h2>' +
-  '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button><button class="gds-btn" data-act="comfort" type="button">Comfort and keys</button>' +
+  '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button><button class="gds-btn" data-set="lang" type="button" hidden></button><button class="gds-btn" data-act="comfort"type="button">Comfort and keys</button>' +
   '<small data-t="res"></small><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
   '<section class="gds-screen" data-screen="comfort" hidden><h2>Comfort and keys</h2>' +
   '<button class="gds-btn" data-set="size" type="button"></button><button class="gds-btn" data-set="sight" type="button"></button><button class="gds-btn" data-set="contrast" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-act="keys" type="button">Change the keys</button>' +
@@ -249,8 +249,8 @@ const QUALITY = { auto: 0, 720: 1280, 1080: 1920, 1440: 2560, 2160: 3840 };
 const QNAME = { auto: 'Auto', 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' };
 
 function loadSettings() {
-  const s = { sound: true, music: true, shake: true, quality: 'auto', effects: true, difficulty: 'normal', size: 'normal', sight: 'none', contrast: false, keys: {} };
-  try { const j = JSON.parse(localStorage.getItem('gds4k.settings') || 'null'); if (j) { for (const k of ['sound', 'music', 'shake', 'effects', 'contrast']) if (typeof j[k] === 'boolean') s[k] = j[k]; if (['relaxed', 'normal', 'hard'].indexOf(j.difficulty) >= 0) s.difficulty = j.difficulty; if (['small', 'normal', 'large', 'huge'].indexOf(j.size) >= 0) s.size = j.size; if (j.quality in QUALITY) s.quality = String(j.quality); if (SIGHTS[j.sight]) s.sight = j.sight; if (j.keys && typeof j.keys === 'object') for (const q of KEYACTS) if (typeof j.keys[q[0]] === 'string' && /^[A-Za-z0-9]{1,24}$/.test(j.keys[q[0]])) s.keys[q[0]] = j.keys[q[0]]; } } catch (e) {}
+  const s = { sound: true, music: true, shake: true, quality: 'auto', effects: true, difficulty: 'normal', size: 'normal', sight: 'none', contrast: false, lang: '', keys: {} };
+  try { const j = JSON.parse(localStorage.getItem('gds4k.settings') || 'null'); if (j) { for (const k of ['sound', 'music', 'shake', 'effects', 'contrast']) if (typeof j[k] === 'boolean') s[k] = j[k]; if (['relaxed', 'normal', 'hard'].indexOf(j.difficulty) >= 0) s.difficulty = j.difficulty; if (['small', 'normal', 'large', 'huge'].indexOf(j.size) >= 0) s.size = j.size; if (j.quality in QUALITY) s.quality = String(j.quality); if (SIGHTS[j.sight]) s.sight = j.sight; if (LANGS[j.lang]) s.lang = j.lang; if (j.keys && typeof j.keys === 'object') for (const q of KEYACTS) if (typeof j.keys[q[0]] === 'string' && /^[A-Za-z0-9]{1,24}$/.test(j.keys[q[0]])) s.keys[q[0]] = j.keys[q[0]]; } } catch (e) {}
   return s;
 }
 function saveSettings(s) { try { localStorage.setItem('gds4k.settings', JSON.stringify(s)); } catch (e) {} }

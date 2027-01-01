@@ -76,7 +76,7 @@ func _line() -> void:
 	var l: Dictionary = lines[at]
 	shown = 0.0
 	name_tag.text = str(l.get("w", ""))
-	words.text = str(l.get("t", ""))
+	words.text = tr(str(l.get("t", "")))
 	words.visible_characters = 0
 	for c in answers.get_children():
 		answers.remove_child(c)

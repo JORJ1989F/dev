@@ -36,7 +36,7 @@ return {
   FILTERS: FILTERS, FKEYS: FKEYS, normFilter: normFilter, filterOf: filterOf, filterUrl: filterUrl, filterOver: filterOver, filterCanvas: filterCanvas,
   getImage: getImage, SHOTS: SHOTS, shotPic: shotPic, talkOf: talkOf, normStory: normStory, joinUp: joinUp, lightOver: lightOver, lampsOver: lampsOver, LIGHTING: LIGHTING, hillLine: hillLine,
   has3: has3, level3: level3, stage3: stage3, norm3: norm3,
-  BUBS: BUBS, bubsIn: bubsIn, SCREENS: SCREENS, SCREENACTS: SCREENACTS, normScreens: normScreens, screenArt: screenArt, paintScreen: paintScreen, BUBGROUPS: BUBGROUPS, bubOf: bubOf, bubFont: bubFont, bubInk: bubInk, bubSize: bubSize, paintBub: paintBub, paintTail: paintTail, paintWords: paintWords, KEYACTS: KEYACTS, SIGHTS: SIGHTS,
+  LANGS: LANGS, uiDict: uiDict, wordIn: wordIn, normLangs: normLangs, BUBS: BUBS, bubsIn: bubsIn, SCREENS: SCREENS, SCREENACTS: SCREENACTS, normScreens: normScreens, screenArt: screenArt, paintScreen: paintScreen, BUBGROUPS: BUBGROUPS, bubOf: bubOf, bubFont: bubFont, bubInk: bubInk, bubSize: bubSize, paintBub: paintBub, paintTail: paintTail, paintWords: paintWords, KEYACTS: KEYACTS, SIGHTS: SIGHTS,
   FONTS: FONTS, loadFont: loadFont, wantFont: wantFont, gameFont: gameFont, fontName: fontName, fontsOf: fontsOf, fontScript: fontScript, fontBytes: fontBytes,
   createGame: createGame, exportHTML: exportHTML, boot: boot, lit: lit
 };

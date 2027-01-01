@@ -66,6 +66,22 @@ python3 test/packs.py <game>   # draws every piece of a game and says which are 
 5. Copy `index.html`, `engine3d/` and `packs/` over the same names in `JORJ1989F44/games/game-dev-studio/`, commit and push.
 6. The library in `JORJ1989F10` only needs a change when the name, version text or pictures change.
 
+## What is still open
+
+Kept up to date with each release. In this order:
+
+1. Comfort and saving: backups outside the browser, a Publish to GitHub button, Windows and Android exports, double-click start with the game libraries working.
+2. Looks: cutscene timeline, ground and skies that match the plush pieces, sharper big bosses.
+3. Maps and map pieces from all games, each in its game's library.
+4. Cutscene editor, background maker, 100 parallax backgrounds.
+5. 500 animated things, scary pack of 200, 25 more of each Library group, 3D models and levels.
+6. Import of an HTML game with an exact Godot copy.
+7. Piece editor with versions, 25 more level builders, one level from up to 100 kinds, last 3D extras.
+8. 99 demos, one for each art style.
+9. Full tutorial mode (drafts are not in this repo).
+
+Small things: speech bubbles in 3D levels, the animals of Green Hill (their colors come out green, so they are left out), 12 games with nothing to take yet: Critter Haven, Factory Floor, Hawaii Trails, Hundred Nodes, Inkbound, Lantern Lode, Manufacturing Point, Pelagic, The Quiet Within, Seamrippers 1b, Tide of Cinders, Verdigris Elsewhere.
+
 ## Please don't
 
 * Rewrite or reformat existing files. Add new ones.

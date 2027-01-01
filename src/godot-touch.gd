@@ -93,6 +93,6 @@ func _draw() -> void:
 	for q in buttons():
 		draw_circle(q[2], q[3], Color(1, 1, 1, 0.35) if down.values().has(q[0]) else Color(0, 0, 0, 0.32))
 		draw_arc(q[2], q[3], 0, TAU, 40, Color(1, 1, 1, 0.6), 8)
-		draw_string(ThemeDB.fallback_font, q[2] + Vector2(-q[3], 22), q[1], HORIZONTAL_ALIGNMENT_CENTER, q[3] * 2, 62)
+		draw_string(ThemeDB.fallback_font, q[2] + Vector2(-q[3], 22), tr(q[1]), HORIZONTAL_ALIGNMENT_CENTER, q[3] * 2, 62)
 	draw_rect(Rect2(size.x - 200, 70, 24, 100), Color(1, 1, 1, 0.8))
 	draw_rect(Rect2(size.x - 160, 70, 24, 100), Color(1, 1, 1, 0.8))

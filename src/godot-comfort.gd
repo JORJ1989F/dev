@@ -168,7 +168,10 @@ func draw() -> void:
 	box.add_child(t)
 	var list := []
 	if page == "comfort":
-		list = [["Colors: " + SIGHT_NAMES[sight], func(): sight = SIGHTS[(SIGHTS.find(sight) + 1) % SIGHTS.size()]; wear()], ["High contrast: " + ("On" if contrast else "Off"), func(): contrast = not contrast; wear()], ["Change the keys", func(): page = "keys"], ["Back", close]]
+		if has_node("/root/Words") and get_node("/root/Words").pick.size() > 1:
+			var w9 := get_node("/root/Words")
+			list.append(["Language: " + w9.title(), func(): w9.next()])
+		list += [["Colors: " + SIGHT_NAMES[sight], func(): sight = SIGHTS[(SIGHTS.find(sight) + 1) % SIGHTS.size()]; wear()], ["High contrast: " + ("On" if contrast else "Off"), func(): contrast = not contrast; wear()], ["Change the keys", func(): page = "keys"], ["Back", close]]
 	else:
 		for a in ACTS:
 			if a[2].any(func(i): return InputMap.has_action(i)):

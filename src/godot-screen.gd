@@ -11,6 +11,7 @@ func _process(_dt: float) -> void:
 
 func say(at: Vector2, text: String, size_px: int, color := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	var f := ThemeDB.fallback_font
+	text = tr(text)
 	draw_string_outline(f, at, text, align, width, size_px, 18, Color(0, 0, 0, 0.75))
 	draw_string(f, at, text, align, width, size_px, color)
 
@@ -82,7 +83,7 @@ func _draw() -> void:
 		draw_rect(Rect2(74, y - 40, 330, 60), Color(0.05, 0.05, 0.06, 0.8))
 		draw_rect(Rect2(74, y - 40, 10, 60), Color(c[2]))
 		draw_rect(Rect2(84, y + 12, 320 * clampf(c[0] / c[3], 0, 1), 8), Color(c[2]))
-		draw_string(ThemeDB.fallback_font, Vector2(102, y + 2), c[1], HORIZONTAL_ALIGNMENT_LEFT, 300, 40)
+		draw_string(ThemeDB.fallback_font, Vector2(102, y + 2), tr(c[1]), HORIZONTAL_ALIGNMENT_LEFT, 300, 40)
 		y += 74
 	draw_set_transform(Vector2.ZERO)
 	var edge := 1240.0 if game.get_node("Touch/Buttons").visible else 1000.0          # room for the pause button

@@ -91,6 +91,7 @@ function ending9(m) {
     { t: 'Made to suit each player', say: 'Every game you make has Comfort and keys on its Settings and pause screens. Players can change their keys, pick colors for color-blind eyes, turn on high contrast and make the words bigger. You do not have to set anything up.', at: () => el9('#playBtn'), next: 'Next' },
     { t: 'Let it build a level', say: 'Level, Level maker plans a whole level in parts and plays it through to check it. Level, Change in your own words takes a sentence, such as "make this level snowier and harder".', at: () => el9('#levelBtn') || el9('#menuBtn'), next: 'Next' },
     { t: 'Add levels', say: 'The Level menu also adds a 2D or 3D level or copies one. A game can hold 120.', at: () => el9('#levelBtn') || el9('#menuBtn'), next: 'Next' },
+    { t: 'More languages', say: 'Game, Languages adds up to twelve more. The menus are translated already, and a table takes your own texts.', at: () => el9('#menus') || el9('#menuBtn'), next: 'Next' },
     { t: 'Share it', say: 'File, Export makes a web app, one page you can send, or a Godot project. File, Save project file keeps a copy for you. The game also stays in this browser.', at: () => el9('#fileBtn') || el9('#menuBtn'), next: 'Finish' }
   ];
 }

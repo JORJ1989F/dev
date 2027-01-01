@@ -81,8 +81,8 @@ func _draw() -> void:
 		draw_line(spot(k - 1), spot(k), Color(0.08, 0.07, 0.12, 0.6), 40)
 		draw_line(spot(k - 1), spot(k), Color("ffe9b0") if is_open(k) else Color(1, 1, 1, 0.5), 20)
 	var f := ThemeDB.fallback_font
-	draw_string_outline(f, Vector2(120, size.y - 90), "%d. %s" % [at + 1, game.data.names[at]], HORIZONTAL_ALIGNMENT_LEFT, -1, 90, 20, Color(0, 0, 0, 0.8))
-	draw_string(f, Vector2(120, size.y - 90), "%d. %s" % [at + 1, game.data.names[at]], HORIZONTAL_ALIGNMENT_LEFT, -1, 90)
+	draw_string_outline(f, Vector2(120, size.y - 90), "%d. %s" % [at + 1, tr(game.data.names[at])], HORIZONTAL_ALIGNMENT_LEFT, -1, 90, 20, Color(0, 0, 0, 0.8))
+	draw_string(f, Vector2(120, size.y - 90), "%d. %s" % [at + 1, tr(game.data.names[at])], HORIZONTAL_ALIGNMENT_LEFT, -1, 90)
 
 
 func _process(_dt: float) -> void:
