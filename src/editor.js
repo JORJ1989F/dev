@@ -593,19 +593,28 @@ function thumb(cv, a, wCss, hCss) {
   G.drawObject(c, { a: a, x: 0, y: 0, w: d.w, h: d.h, rot: 0, op: 1, color: d.color, color2: d.color2, text: 'Abc', role: d.role }, 0, null, project);
 }
 const CAT_ORDER = ['Heroes', 'Enemies', 'Ground', 'Pick-ups', 'Power-ups', 'Level', 'Machines', 'Cameras', 'Sound', 'Scenery', 'Shapes', 'My pictures', 'My stamps'];
+let heroSet = '';                                   // the art style, or family of styles, of the heroes on show. 'own': the heroes with no style
+const STYLED9 = G.CATALOG.filter(d => d.style), FAMS9 = new Map(); for (const d of STYLED9) { if (!FAMS9.has(d.fam)) FAMS9.set(d.fam, []); if (FAMS9.get(d.fam).indexOf(d.style) < 0) FAMS9.get(d.fam).push(d.style); }
+function heroPick() {
+  const sl = h('select', { 'aria-label': 'Art style of the heroes', title: 'Show the heroes of one art style', style: 'grid-column:1/-1', onchange: function () { heroSet = this.value; renderLibrary(); } }, h('option', { value: '', text: 'All heroes' }), h('option', { value: 'own', text: 'House style' }));
+  for (const [f, L] of FAMS9) { const og = h('optgroup', { label: f }); og.appendChild(h('option', { value: f, text: 'All of ' + f.toLowerCase() })); for (const s of L) og.appendChild(h('option', { value: s, text: s })); sl.appendChild(og); } sl.value = heroSet; return sl;
+}
 function renderLibrary() {
   if (libGame) return renderGame(); const box = $('libCats'); box.textContent = '';
   for (const cName of ['All'].concat(CAT_ORDER, '3D models')) box.appendChild(h('button', { class: 'chip' + (cName === libCat ? ' on' : ''), type: 'button', text: cName, onclick: function () { libCat = cName; renderLibrary(); } }));
   const q = $('libSearch').value.trim().toLowerCase(), gridEl = $('libGrid'); gridEl.textContent = ''; if (libCat === '3D models') return models3(gridEl, q);
   $('libSearch').placeholder = 'Search ' + G.CATALOG.length + ' pieces';
   let items = G.CATALOG.map(a => a.id).concat(Object.keys(project.assets).filter(k => !project.assets[k].toy).map(k => 'img:' + k)).concat(project.stamps.map(st => 'stamp:' + st.id));
-  items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (!q || (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name).toLowerCase().indexOf(q) >= 0); });
+  items = items.filter(a => { const d = defOf(a); return (libCat === 'All' || d.cat === libCat) && (q ? (d.name + ' ' + d.cat + ' ' + (G.ROLES[d.role] || {}).name + (d.style ? ' ' + d.style + ' ' + d.fam : '')).toLowerCase().indexOf(q) >= 0 : libCat === 'All' ? !d.style : d.cat !== 'Heroes' || !heroSet || (heroSet === 'own' ? !d.style : d.style === heroSet || d.fam === heroSet)); });
   items.sort((x, y) => CAT_ORDER.indexOf(defOf(x).cat) - CAT_ORDER.indexOf(defOf(y).cat));
   if (libSee) libSee.disconnect(); const see = libSee = new IntersectionObserver(function (E) { for (const e of E) if (e.isIntersecting) { see.unobserve(e.target); paintTile(e.target.firstChild, e.target.dataset.a, 64, 48); } }, { root: gridEl, rootMargin: '400px' });
-  let lastCat = '';
+  let lastCat = ''; if (libCat === 'Heroes' && !q) gridEl.appendChild(heroPick());
   for (const a of items) {
     const d = defOf(a), cv = h('canvas');
-    if (libCat === 'All' && !q && d.cat !== lastCat) { lastCat = d.cat; gridEl.appendChild(h('div', { class: 'cathead', text: d.cat })); }
+    if ((libCat === 'All' || libCat === 'Heroes') && !q && (d.style || d.cat) !== lastCat) {
+      lastCat = d.style || d.cat; gridEl.appendChild(h('div', { class: 'cathead', text: lastCat }));
+      if (libCat === 'All' && lastCat === 'Heroes' && STYLED9.length) gridEl.appendChild(h('button', { class: 'wide', style: 'grid-column:1/-1', type: 'button', text: STYLED9.length + ' more in ' + [...FAMS9.values()].flat().length + ' art styles', onclick: function () { libCat = 'Heroes'; heroSet = FAMS9.keys().next().value; renderLibrary(); } }));
+    }
     const b = h('button', { class: 'tile' + (tool === 'draw' && armed === a ? ' on' : ''), type: 'button', 'data-a': a, title: d.name + ': ' + (d.stamp ? d.stamp.objects.length + ' pieces' : (G.ROLES[d.role] || G.ROLES.none).name), onclick: function () { arm(a); } }, cv, h('span', { text: d.name }));
     gridEl.appendChild(b);
     see.observe(b);
