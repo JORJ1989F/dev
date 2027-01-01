@@ -330,6 +330,9 @@ sub(E, 'orbit.update(); sizeHandles();', 'orbit.update(); sizeHandles(); grips()
 files['starters4.js'] = (pathlib.Path(__file__).parent / 'starters4.js').read_text()
 files['worlds3.js'] = ''.join(f.read_text() for f in [pathlib.Path(__file__).parent / 'worlds3.js'] + sorted((pathlib.Path(__file__).parent / 'worlds').glob('*.js')))
 files['rt-from2d.js'] = (pathlib.Path(__file__).parent / 'rt-from2d.js').read_text()
+# two kinds of water that lie on the land, for streams and ponds above the lake level
+_k = files['rt-kit2.js']; _i = _k.rindex('})();')
+files['rt-kit2.js'] = _k[:_i] + "def('ld_pond', 'Pond water', 'Nature', k => { k.add(new T.CylinderGeometry(1, 1, .06, 48), 'water', '#4aa8c8', T1); });\ndef('ld_stream', 'Stream water', 'Nature', k => { k.add(new T.BoxGeometry(2, .06, 2), 'water', '#4aa8c8', T1); });\n" + _k[_i:]
 files['rt-toy.js'] = (pathlib.Path(__file__).parent / 'rt-toy.js').read_text()
 V = (pathlib.Path(__file__).parent.parent / 'src/version.txt').read_text().strip()
 files['rt-core.js'] = files['rt-core.js'].replace('G = window.GDS3 = window.GDS3 || {};', "G = window.GDS3 = window.GDS3 || {}; G.BUILD = '" + V + "';", 1); assert 'G.BUILD' in files['rt-core.js']

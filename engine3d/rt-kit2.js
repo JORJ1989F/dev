@@ -233,4 +233,6 @@ def('blaster', 'Blaster', 'Pickups', k => { k.box(.09, .13, .42, 'gloss', '#e8e4
 def('teleporter', 'Teleporter', 'Zones', k => { k.cyl(1.2, 1.3, .16, 'panel', '#8a949c', o([0, .08, 0], null, { n: 32 })).add(S.tor(1, .06, 10, 48), 'neon', '#a05aff', o([0, .2, 0], [90, 0, 0], T1)).add(S.tor(.6, .04, 10, 40), 'neon', '#a05aff', o([0, .2, 0], [90, 0, 0], T1)); ring(4, a => k.cyl(.05, .09, .9, 'metal', '#5b636b', o([cos(a + .78) * 1.15, .55, sin(a + .78) * 1.15])).sph(.1, 'neon', '#a05aff', o([cos(a + .78) * 1.15, 1.05, sin(a + .78) * 1.15], null, T1))); k.ccyl(0, .08, 0, 1.25, .16); }, { beh: [{ t: 'teleport' }, { t: 'emitter', kind: 'magic', y: .3 }] });
 def('skyring', 'Sky ring', 'Zones', k => { k.add(S.tor(4, .28, 18, 72), 'neon', '#ffc22e', o([0, 0, 0], null, T1)); ring(10, a => k.add(S.star(.34, .15, .3), 'gold', '#f5c23e', o([cos(a) * 4, sin(a) * 4, 0], [0, 0, deg(a)]))); }, { beh: [{ t: 'gate' }], y: 6 });
 def('ammocrate', 'Supply crate', 'Farm', k => G.ASSETS.crate.build(k), { beh: [{ t: 'breakable', health: 2, drop: 'heart' }] });
+def('ld_pond', 'Pond water', 'Nature', k => { k.add(new T.CylinderGeometry(1, 1, .06, 48), 'water', '#4aa8c8', T1); });
+def('ld_stream', 'Stream water', 'Nature', k => { k.add(new T.BoxGeometry(2, .06, 2), 'water', '#4aa8c8', T1); });
 })();
