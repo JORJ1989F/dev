@@ -56,7 +56,7 @@ function createGame(host, projectIn, opts) {
     const f = scene.filter; if (!fil) { fil = document.createElement('div'); fil.className = 'gds-fil'; root.insertBefore(fil, cv.nextSibling); }
     const on = !!f && !is3, lay9 = dressed() && !is3, w = cv.clientWidth || parseFloat(cv.style.width) || 960; cv.style.filter = on ? filterUrl(f, w / VW, 'play') : ''; filterOver(on ? f : null, fil); fil.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:' + cv.style.width + ';height:' + cv.style.height;
     if (lay9 && !hudCv) { hudCv = document.createElement('canvas'); hudCv.style.pointerEvents = 'none'; fil.after(hudCv); } if (hudCv) { hudCv.hidden = !lay9; hudCv.style.width = cv.style.width; hudCv.style.height = cv.style.height; }
-    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } const over9 = sty3 && sty3.on ? sty3.cv : st3.cv; if (fil3.previousSibling !== over9) over9.after(fil3); st3.cv.style.filter = f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : ''; filterOver(f, fil3); }
+    if (is3 && st3 && box3) { if (!fil3) { fil3 = document.createElement('div'); fil3.className = 'gds-fil'; } const over9 = sty3 && sty3.on ? sty3.cv : st3.cv; if (fil3.previousSibling !== over9) over9.after(fil3); st3.cv.style.filter = ((f ? filterUrl(f, (box3.clientWidth || 960) / VW, 'play3') : '') + (settings.contrast ? ' contrast(1.3) saturate(1.25)' : '')).trim(); filterOver(f, fil3); }
   }
   const reach9 = () => settings.quality === '2160' || settings.quality === '1440' || settings.quality === 2160 || settings.quality === 1440 ? 2560 : 1920;
   function styleOf() {                               // the art style of a 2D level, painted over the finished picture
@@ -1384,7 +1384,10 @@ function createGame(host, projectIn, opts) {
     if (e.ghosted) { c.save(); c.globalAlpha = 0.28; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (e.p.foeWall && e.role === 'solid') { c.save(); c.globalAlpha = 0.35; drawObject(c, e.o, tGame, s, project); c.restore(); return; }
     if (s.pivot) { c.strokeStyle = 'rgba(20,22,28,.9)'; c.lineWidth = 10; c.beginPath(); c.moveTo(s.pivot[0], s.pivot[1]); c.lineTo(s.dx, s.dy); c.stroke(); c.strokeStyle = '#8f98a3'; c.lineWidth = 5; c.setLineDash([14, 10]); c.stroke(); c.setLineDash([]); c.fillStyle = '#3b4450'; c.fillRect(s.pivot[0] - 16, s.pivot[1] - 16, 32, 32); }
+    const plain9 = settings.contrast && (e.o.depth == null || e.o.depth === 1) ? plainKind(e, e === player) : '';
+    if (plain9) { const w9 = e.w + 20, h9 = e.h + 20; c.fillStyle = PLAINCOL[plain9]; c.globalAlpha = plain9 === 'ground' ? 0.2 : 0.34; c.beginPath(); c.roundRect(s.dx - w9 / 2, s.dy - h9 / 2, w9, h9, 16); c.fill(); c.globalAlpha = 1; }
     drawObject(c, e.o, tGame, s, project);
+    if (plain9) { const g9 = plain9 === 'ground', w9 = e.w + (g9 ? 0 : 20), h9 = e.h + (g9 ? 0 : 20); c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = g9 ? 8 : 13; c.beginPath(); c.roundRect(s.dx - w9 / 2, s.dy - h9 / 2, w9, h9, g9 ? 4 : 16); c.stroke(); c.strokeStyle = PLAINCOL[plain9]; c.lineWidth = g9 ? 4 : 7; c.stroke(); }
     if (s.frozen && e.role === 'enemy') { c.fillStyle = 'rgba(160,225,255,.45)'; c.fillRect(s.dx - e.w / 2 - 6, s.dy - e.h / 2 - 6, e.w + 12, e.h + 12); c.strokeStyle = '#dff4ff'; c.lineWidth = 5; c.strokeRect(s.dx - e.w / 2 - 6, s.dy - e.h / 2 - 6, e.w + 12, e.h + 12); }
     if (s.nap) for (let i = 0; i < 3; i++) { const k = (tGame * 0.6 + i / 3) % 1; c.globalAlpha = 1 - k; text('z', s.dx + 30 + k * 50 + i * 6, s.dy - e.h / 2 - 10 - k * 90, 34 + k * 22, 'center', '#ffffff', 700); c.globalAlpha = 1; }
     if (e.p.aura && !(e.dying > 0)) { c.strokeStyle = 'rgba(123,227,255,.55)'; c.lineWidth = 6; c.setLineDash([26, 20]); c.lineDashOffset = -tGame * 40; c.beginPath(); c.arc(s.dx, s.dy, Math.max(e.w, e.h) * 0.75, 0, TAU); c.stroke(); c.setLineDash([]); }
@@ -1404,6 +1407,7 @@ function createGame(host, projectIn, opts) {
     c.save(); c.scale(zoom, zoom); c.translate(-camX + sx, -camY + sy);
     /* far and near background pieces drift slower than the level */
     for (const e of ents) { const d = e.o.depth; if (!e.alive || d == null || d >= 1) continue; c.save(); c.translate((cx - e.x) * (1 - d), (cy - e.y) * (1 - d) * 0.4); c.globalAlpha = e.o.clear ? 1 : 0.6 + d * 0.4; drawEnt(e, a); c.restore(); }
+    if (settings.contrast) { c.fillStyle = 'rgba(9,10,15,.68)'; c.fillRect(camX - 200, camY - 200, vw + 400, vh + 400); }      // the distance steps back
     if (fx) {                                        // soft contact shadows
       c.fillStyle = 'rgba(8,10,16,.3)';
       for (const e of ents) {
@@ -1547,12 +1551,31 @@ function createGame(host, projectIn, opts) {
     if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     lookOf(); labels();
   }
+  /* ---------- keys the player picks, and sight ---------- */
+  const SIDE9 = ['settings', 'levels', 'achs', 'times', 'comfort', 'keys'], keyDown9 = new Map(); let keyWait = '';
+  function wearSight() { root.style.filter = sightFilter(settings.sight); root.classList.toggle('gds-plain', !!settings.contrast); if (st3) st3.cv.style.filter = (st3.cv.style.filter || '').replace(/ ?contrast\(1\.3\) saturate\(1\.25\)/, '') + (settings.contrast ? ' contrast(1.3) saturate(1.25)' : ''); }
+  function fillKeys() {
+    const box = $('.gds-keys'); box.textContent = ''; const at = keyWait;
+    for (const q of KEYACTS) { const b = document.createElement('button'), n = document.createElement('span'), v = document.createElement('b'); b.className = 'gds-btn'; b.type = 'button'; b.dataset.key = q[0]; n.textContent = q[1]; v.textContent = at === q[0] ? 'Press a key…' : settings.keys[q[0]] ? keyWord(settings.keys[q[0]]) : q[3]; b.append(n, v); box.appendChild(b); if (at === q[0]) b.focus({ preventScroll: true }); }
+    setT('keysay', at ? 'Press the key you want. Esc leaves it as it was.' : 'Choose an action, then press the key you want for it.');
+  }
+  function keyPick(e) {                              // first in line for every key: picks a key, or turns the player's key into the one the levels know
+    if (destroyed || e.gds9) return; const k = e.code;
+    if (keyWait && e.type === 'keydown') {
+      e.preventDefault(); e.stopImmediatePropagation(); const a = keyWait; if (/^(Meta|OS|F\d)/.test(k)) return; keyWait = '';
+      if (k !== 'Escape') { const own = KEYACTS.find(q => q[0] === a)[2]; for (const q in settings.keys) if (settings.keys[q] === k) delete settings.keys[q]; if (k === own) delete settings.keys[a]; else settings.keys[a] = k; saveSettings(settings); sfx('menu'); }
+      fillKeys(); const b = $('[data-key="' + a + '"]'); if (b) b.focus({ preventScroll: true }); return;
+    }
+    let to = ''; if (e.type === 'keyup') { to = keyDown9.get(k) || ''; keyDown9.delete(k); } else if (state === 'play' && !talkNow && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') && !e.metaKey) { for (const q of KEYACTS) if (settings.keys[q[0]] === k) to = q[2]; if (to) keyDown9.set(k, to); }
+    if (!to) return; e.preventDefault(); e.stopImmediatePropagation(); const n = new KeyboardEvent(e.type, { code: to, key: to === 'Space' ? ' ' : to.replace('Key', '').toLowerCase(), repeat: e.repeat, bubbles: true, cancelable: true }); n.gds9 = 1; (e.target && e.target.dispatchEvent ? e.target : window).dispatchEvent(n);
+  }
   function labels() {
     const onoff = v => v ? 'On' : 'Off';
     const set = (k, v) => { const b = $('[data-set="' + k + '"]'); if (b) b.textContent = v; };
     set('sound', 'Sound: ' + onoff(settings.sound)); set('music', 'Music: ' + onoff(settings.music));
     set('shake', 'Shake and rumble: ' + onoff(settings.shake)); set('quality', 'Picture: ' + QNAME[settings.quality]);
     set('effects', 'Effects: ' + (settings.effects ? 'Full' : 'Simple')); set('difficulty', 'Hearts: ' + ({ relaxed: 'Never run out', normal: 'Normal', hard: 'One only' })[settings.difficulty]);
+    set('sight', 'Colors: ' + SIGHTS[settings.sight][0]); set('contrast', 'High contrast: ' + onoff(settings.contrast)); wearSight();
     set('size', 'Hearts, score and words: ' + ({ small: 'Small', normal: 'Normal', large: 'Large', huge: 'Very large' })[settings.size]);
     setT('res', 'Drawing at ' + cv.width + ' × ' + cv.height + (settings.quality === 'auto' ? ' to match this screen. Pick 4K to force 3840 × 2160.' : ''));
   }
@@ -1601,9 +1624,9 @@ function createGame(host, projectIn, opts) {
   function show(name) {
     if (padSeen) padHints(true);
     if (name === 'title' || name === 'done' || name === 'won' || name === 'over') { audio.quiet(); screenMusic(name); }
-    const side9 = ['settings', 'levels', 'achs', 'times'].indexOf(name) >= 0; if (!side9) prevScreen = name;
+    const side9 = SIDE9.indexOf(name) >= 0; if (!side9) prevScreen = name; keyWait = '';
     screen = name; state = side9 ? state : name; root.classList.toggle('gds-live', state === 'play' && !screen);
-    if (name === 'levels') fillLevels(); if (name === 'achs') fillAchs(); if (name === 'times') fillTimes(); if (name === 'pause') fillQuests();
+    if (name === 'levels') fillLevels(); if (name === 'keys') fillKeys(); if (name === 'comfort') labels(); if (name === 'achs') fillAchs(); if (name === 'times') fillTimes(); if (name === 'pause') fillQuests();
     $$('.gds-screen').forEach(s => { s.hidden = s.dataset.screen !== name; });
     $('.gds-pause').hidden = true; if (name === 'map') fillMap();
     held.clear();
@@ -1614,6 +1637,7 @@ function createGame(host, projectIn, opts) {
     if (name === 'title') { setT('keys', keysHelp()); const pb = $('[data-act="play"]'); pb.textContent = progress.done > 0 && progress.done < project.scenes.length ? 'Continue' : 'Play'; $('[data-act="levels"]').hidden = project.scenes.length < 2; setT('story', project.story || ''); { const a9 = $('[data-act="achs"]'), n9 = project.achs.filter(a => progress.achs[a.id]).length; a9.hidden = !project.achs.length; a9.textContent = 'Achievements ' + n9 + ' of ' + project.achs.length; $('[data-act="times"]').hidden = !(project.best && opts.standalone && Object.keys(progress.best).length); } $('[data-act="two"]').hidden = !project.two; }
   }
   function keysHelp() {
+    const own9 = KEYACTS.filter(q => settings.keys[q[0]]).map(q => q[1] + ': ' + keyWord(settings.keys[q[0]])); if (own9.length) return 'Your keys: ' + own9.join(' · ') + ' · the rest as before';
     if (project.scenes[0].kind === '3d') return 'Move: W A S D · Jump: Space · Look: mouse · Each level shows its own keys · Pause: Esc · Gamepad and touch work too';
     const top = project.scenes[0].gravity === false, pl = (project.scenes[0].objects.find(o => o.role === 'player') || {}).p || {};
     return (top ? 'Move: arrow keys or W A S D' : 'Move: arrow keys or A D · Jump: Space') + (pl.dash ? ' · Dash: Shift' : '') + (pl.shoot || pl.sword ? ' · Action: X' : '') + (pl.kit ? ' · Sword and talk: X · Tool: C · Change tool: Q and E' : '') + ' · Pause: Esc · Gamepad and touch work too';
@@ -1650,6 +1674,10 @@ function createGame(host, projectIn, opts) {
     else if (a === 'settings') { labels(); show('settings'); }
     else if (a === 'zoom') { const L = [0.5, 0.75, 1, 1.5, 2], i = L.findIndex(v => v > uz + 0.01); uz = i < 0 ? L[0] : L[i]; if (g3) g3.uz = uz; zoomName(); }
     else if (a === 'levels') show('levels');
+    else if (a === 'comfort' || a === 'keys') show(a);
+    else if (a === 'keysback') { settings.keys = {}; saveSettings(settings); sfx('menu'); fillKeys(); }
+    else if (a === 'back' && screen === 'keys') show('comfort');
+    else if (a === 'back' && screen === 'comfort') { labels(); show('settings'); }
     else if (a === 'back') show(prevScreen || 'pause');
     else if (a === 'full') {                         // some embeds refuse full screen: say so instead of doing nothing
       const btn = $('[data-act="full"]'), no = function () { btn.textContent = 'Full screen is not available here'; btn.disabled = true; };
@@ -1664,6 +1692,7 @@ function createGame(host, projectIn, opts) {
     if (k === 'quality') { const ks = ['auto', '720', '1080', '1440', '2160']; settings.quality = ks[(ks.indexOf(String(settings.quality)) + 1) % ks.length]; autoScale = 1; resize(); }
     else if (k === 'difficulty') { const ks = ['normal', 'relaxed', 'hard']; settings.difficulty = ks[(ks.indexOf(settings.difficulty) + 1) % 3]; }
     else if (k === 'size') { const ks = ['normal', 'large', 'huge', 'small']; settings.size = ks[(ks.indexOf(settings.size) + 1) % 4]; }
+    else if (k === 'sight') { const ks = Object.keys(SIGHTS); settings.sight = ks[(ks.indexOf(settings.sight) + 1) % ks.length]; }
     else settings[k] = !settings[k];
     saveSettings(settings); labels(); sfx('menu');
     if (k === 'music') { if (!settings.music) audio.stopMusic(); else if (prevScreen === 'title') screenMusic('title'); }
@@ -1712,7 +1741,7 @@ function createGame(host, projectIn, opts) {
     } else if (screen) {
       if (k === 'ArrowDown' || k === 'ArrowRight') { moveFocus(1); e.preventDefault(); }
       else if (k === 'ArrowUp' || k === 'ArrowLeft') { moveFocus(-1); e.preventDefault(); }
-      else if (k === 'Escape') { if (['settings', 'levels', 'achs', 'times'].indexOf(screen) >= 0) act('back'); else if (screen === 'map') act('title'); else if (screen === 'pause') act('resume'); }
+      else if (k === 'Escape') { if (SIDE9.indexOf(screen) >= 0) act('back'); else if (screen === 'map') act('title'); else if (screen === 'pause') act('resume'); }
     }
   }
   function onKeyUp(e) { held.delete(e.code); }
@@ -1786,7 +1815,7 @@ function createGame(host, projectIn, opts) {
       if (dir && now > padNext) { moveFocus(dir); padNext = now + (padNext ? 150 : 320); }
       if (!dir) padNext = 0;
       if (hit('a')) { audio.wake(); const f = document.activeElement; if (f && root.contains(f) && f.tagName === 'BUTTON') f.click(); else moveFocus(1); }
-      if (hit('b') || hit('start')) { if (screen === 'settings' || screen === 'levels') act('back'); else if (screen === 'pause') act('resume'); else if (hit('start') && document.activeElement && root.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') document.activeElement.click(); }
+      if (hit('b') || hit('start')) { if (SIDE9.indexOf(screen) >= 0) act('back'); else if (screen === 'pause') act('resume'); else if (hit('start') && document.activeElement && root.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON') document.activeElement.click(); }
     }
     pad.was = now2;
   }
@@ -1819,9 +1848,11 @@ function createGame(host, projectIn, opts) {
     else if (b.dataset.level != null) { audio.wake(); const onMap = screen === 'map'; startLevel(+b.dataset.level, !onMap); }
     else if (b.dataset.act) act(b.dataset.act);
     else if (b.dataset.set) setting(b.dataset.set);
+    else if (b.dataset.key) { keyWait = b.dataset.key; fillKeys(); }
   });
   root.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') $('.gds-touch').hidden = false; });
   root.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('keydown', keyPick, true); window.addEventListener('keyup', keyPick, true); wearSight();
   window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp); window.addEventListener('blur', onBlur);
   let ro = null;
   if (window.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(root); } else window.addEventListener('resize', resize);
@@ -1866,7 +1897,7 @@ function createGame(host, projectIn, opts) {
     destroy: function () {
       if (wx3) { wx3.done(); wx3 = null; }
       destroyed = true; cancelAnimationFrame(raf); if (sty2) sty2.done(); if (sty3) sty3.done(); if (g3) { g3.dispose(); g3 = null; } if (st3) st3.cv.style.filter = ''; if (st3) { if (st3.res0 != null) { st3.screen.res = st3.res0; st3.screen.auto = st3.auto0; } st3.done(); } audio.close();
-      window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keydown', keyPick, true); window.removeEventListener('keyup', keyPick, true); window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (root.parentNode) root.parentNode.removeChild(root);
     },

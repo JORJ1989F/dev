@@ -277,6 +277,47 @@ func _spots(p: Node3D, dt: float) -> void:
 		from_lens = fov
 ''')
 gsub('camera.gd', '\tGame.acts.film(self)', '\t_spots(p, dt)\n\tGame.acts.film(self)')
+# day and night: the studio's own sky, read every half hour, goes along as a table; Godot moves between the rows
+gsub('main.gd', '@export var hour := 12.0\n', '@export var hour := 12.0\n## Seconds for a whole day and night. 0 leaves the light as it is.\n@export var day_length := 0.0\n## The sky, the sun and the air for every half hour: top, horizon, glow, direction, stars, disc, light, strength, ambient, fog.\n@export var day_table: Array = []\nvar shown_hour := -9.0\n')
+gsub('main.gd', 'func set_hour(h: float) -> void:\n', '''func set_hour(h: float) -> void:
+\tif absf(h - shown_hour) < 0.04:
+\t\treturn
+\tshown_hour = h
+\tif not day_table.is_empty():
+\t\tvar k := fposmod(h, 24.0) * day_table.size() / 24.0
+\t\tvar one: Array = day_table[int(k) % day_table.size()]
+\t\tvar two: Array = day_table[(int(k) + 1) % day_table.size()]
+\t\tvar t := k - floorf(k)
+\t\tvar q := []
+\t\tfor i in one.size():
+\t\t\tq.append(lerpf(one[i], two[i], t))
+\t\tvar d1 := Vector3(one[9], one[10], one[11])
+\t\tvar d2 := Vector3(two[9], two[10], two[11])
+\t\tvar to := d1.lerp(d2, t)
+\t\tif d1.dot(d2) < 0.6:                                # the sun goes down and the moon takes over
+\t\t\tto = d1 if t < 0.5 else d2
+\t\t\tq[17] *= absf(t * 2.0 - 1.0)
+\t\tto = to.normalized()
+\t\tvar air: Environment = $Environment.environment
+\t\tvar m: ShaderMaterial = air.sky.sky_material
+\t\tm.set_shader_parameter("top", Vector3(q[0], q[1], q[2]))
+\t\tm.set_shader_parameter("horizon", Vector3(q[3], q[4], q[5]))
+\t\tm.set_shader_parameter("sun_colour", Vector3(q[6], q[7], q[8]))
+\t\tm.set_shader_parameter("sun_dir", to)
+\t\tm.set_shader_parameter("stars", q[12])
+\t\tm.set_shader_parameter("disc", q[13])
+\t\t$Sun.look_at_from_position(Vector3(to.x, maxf(to.y, 0.06), to.z).normalized() * 50.0, Vector3.ZERO)
+\t\t$Sun.light_color = Color(q[14], q[15], q[16])
+\t\t$Sun.light_energy = q[17]
+\t\tair.ambient_light_energy = q[18]
+\t\tair.fog_light_color = Color(q[19], q[20], q[21])
+\t\tair.fog_density = q[22]
+\t\treturn
+''')
+gsub('acts.gd', '\tif day_seconds > 0.0:\n\t\tGame.hour = fmod(Game.hour + dt * 24.0 / day_seconds, 24.0)\n', '\tvar turn: float = day_seconds if day_seconds > 0.0 else Game.main.day_length\n\tif turn > 0.0:\n\t\tGame.hour = fmod(Game.hour + dt * 24.0 / turn, 24.0)\n')
+sub('godot.js', "hour: n4(w.hour),", "hour: n4(w.hour), day_length: w.dayLength > 0 ? n4(w.dayLength) : undefined, day_table: DAY.length ? '[' + DAY.map(q => '[' + q.join(', ') + ']').join(', ') + ']' : undefined,")
+sub('godot.js', "  node('Main', 'Node3D', null,", "  const DAY = []; if (w.dayLength > 0 || p.rules.some(r => r.a === 'hour' || r.a === 'dayrun')) { const S0 = world.sky, pm0 = S0.pm, rt0 = S0.rt, mk = () => ({ texture: rt0.texture, dispose() {} }); S0.pm = { fromScene: mk }; S0.rt = mk(); try { for (let h = 0; h < 24; h += .5) { S0.set({ ...w, hour: h }); const sr = c => c.clone().convertLinearToSRGB().toArray(); DAY.push([...S0.u.uTop.value.toArray(), ...S0.u.uHor.value.toArray(), ...S0.u.uSunC.value.toArray(), ...S0.dir.toArray(), S0.u.uStar.value, S0.u.uDisc.value, ...sr(S0.sun.color), S0.sun.intensity / Math.PI * 1.05, world.scene.environmentIntensity * 1.1, ...sr(S0.fog), world.scene.fog.density * .55].map(v => +(+v).toFixed(4))); } } finally { S0.pm = pm0; S0.rt = rt0; S0.set(w); } }\n  node('Main', 'Node3D', null,")
+sub('godot.js', "The day and night cycle runs in the web version only. In Godot the light stays as it was in the studio.", "A level with a day and night cycle keeps it here: main.gd moves the sky, the sun and the air.")
 for f in sorted((pathlib.Path(__file__).parent / 'gd3').glob('*.gd')): gd['scripts/' + f.name] = f.read_text()
 files['godot-files.js'] = '/* The scripts and shaders that go into every Godot export. Produced by Jack Orville Rose Jr. */\nwindow.GDS3.GODOT = {\n' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in gd.items()) + '\n};\n'
 sub('godot.js', "node('Objects', 'Node3D', '.'); const taken", "{ const S2 = b => { const d = G.BEH[b.t].p, o = {}; for (const k in d) { const v = b[k] ?? d[k].d; if (v !== d[k].d || !(v === 0 || v === false)) o[k] = v; } return o; }, all = p.objects.flatMap(o => (o.b || []).filter(b => G.FROM2D && G.FROM2D.includes(b.t)).map(b => [o, b])), hero = p.objects.find(o => G.beh(o, 'player')), of = t => { const q = all.find(([o, b]) => b.t === t && (t === 'twist' || o === hero)); return q ? S2(q[1]) : {}; }; if (all.length) node('From2D', 'Node', '.', { script: script('from2d'), moves: val(of('moves')), guard: val(of('guard')), weapon: val(of('weapon')), twist: val(of('twist')) }); }\n  node('Objects', 'Node3D', '.'); const taken")

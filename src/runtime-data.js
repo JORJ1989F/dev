@@ -144,9 +144,9 @@ const GAME_CSS = [
   '.gds-screen[data-screen=title]{background:linear-gradient(rgba(12,13,16,.68),rgba(12,13,16,.9))}',
   '.gds-screen{justify-content:safe center}',
   /* short, wide screens (a phone on its side): buttons sit side by side so nothing runs off the top or bottom */
-  '@container (max-height:520px) and (min-width:560px){.gds-screen[data-screen=title],.gds-screen[data-screen=settings]{flex-direction:row;flex-wrap:wrap;align-content:safe center;justify-content:center}' +
-  '.gds-screen[data-screen=title]>:not(.gds-btn),.gds-screen[data-screen=settings]>:not(.gds-btn){flex:0 0 100%;max-width:none}.gds-screen[data-screen=title]>.gds-bars{flex:none}' +
-  '.gds-screen[data-screen=title] .gds-btn{min-width:0;flex:0 1 22%}.gds-screen[data-screen=settings] .gds-btn{min-width:0;flex:0 1 30%}.gds-screen[data-screen=settings] .gds-btn.gds-main{flex-basis:40%}.gds-screen h1{font-size:calc(var(--u)*3.4)}}',
+  '@container (max-height:520px) and (min-width:560px){.gds-screen[data-screen=title],.gds-screen[data-screen=settings],.gds-screen[data-screen=comfort]{flex-direction:row;flex-wrap:wrap;align-content:safe center;justify-content:center}' +
+  '.gds-screen[data-screen=title]>:not(.gds-btn),.gds-screen[data-screen=settings]>:not(.gds-btn),.gds-screen[data-screen=comfort]>:not(.gds-btn){flex:0 0 100%;max-width:none}.gds-screen[data-screen=title]>.gds-bars{flex:none}' +
+  '.gds-screen[data-screen=title] .gds-btn{min-width:0;flex:0 1 22%}.gds-screen[data-screen=settings] .gds-btn,.gds-screen[data-screen=comfort] .gds-btn{min-width:0;flex:0 1 30%}.gds-screen[data-screen=settings] .gds-btn.gds-main,.gds-screen[data-screen=comfort] .gds-btn.gds-main{flex-basis:40%}.gds-screen h1{font-size:calc(var(--u)*3.4)}}',
   '.gds-screen h1,.gds-screen h2{margin:0;font-weight:800;line-height:.95;text-transform:uppercase;text-wrap:balance;max-width:18ch;overflow-wrap:anywhere}',
   '.gds-screen h1{font-size:calc(var(--u)*4)}.gds-screen h2{font-size:calc(var(--u)*2.7)}',
   '.gds-screen p{margin:0;font-size:max(14px,calc(var(--u)*1.05));color:#ebe8e1;max-width:46ch}',
@@ -187,8 +187,12 @@ const GAME_HTML =
   '<section class="gds-screen" data-screen="pause" hidden><h2>Paused</h2><p data-t="where"></p><small class="gds-padhint" hidden></small><div class="gds-quests" hidden></div>' +
   '<button class="gds-btn gds-main" data-act="resume" type="button">Resume</button><button class="gds-btn" data-act="restart" type="button">Restart level</button><button class="gds-btn" data-act="zoom" type="button" hidden></button><button class="gds-btn" data-act="settings" type="button">Settings</button><button class="gds-btn" data-act="quit" type="button"></button></section>' +
   '<section class="gds-screen" data-screen="settings" hidden><h2>Settings</h2>' +
-  '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button><button class="gds-btn" data-set="size" type="button"></button>' +
+  '<button class="gds-btn" data-set="sound" type="button"></button><button class="gds-btn" data-set="music" type="button"></button><button class="gds-btn" data-set="quality" type="button"></button><button class="gds-btn" data-set="effects" type="button"></button><button class="gds-btn" data-set="difficulty" type="button"></button><button class="gds-btn" data-act="comfort" type="button">Comfort and keys</button>' +
   '<small data-t="res"></small><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
+  '<section class="gds-screen" data-screen="comfort" hidden><h2>Comfort and keys</h2>' +
+  '<button class="gds-btn" data-set="size" type="button"></button><button class="gds-btn" data-set="sight" type="button"></button><button class="gds-btn" data-set="contrast" type="button"></button><button class="gds-btn" data-set="shake" type="button"></button><button class="gds-btn" data-act="keys" type="button">Change the keys</button>' +
+  '<button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
+  '<section class="gds-screen" data-screen="keys" hidden><h2>Keys</h2><p data-t="keysay"></p><div class="gds-list gds-keys"></div><button class="gds-btn" data-act="keysback" type="button">Back to the first keys</button><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
   '<section class="gds-screen" data-screen="levels" hidden><h2>Levels</h2><div class="gds-list"></div><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
   '<section class="gds-screen gds-map" data-screen="map" hidden><canvas width="1920" height="1080"></canvas><div class="gds-nodes"></div><div class="gds-mapbar"><b data-t="mapname"></b><span data-t="mapinfo"></span><button class="gds-btn" data-act="title" type="button">Title screen</button></div></section>' +
   '<section class="gds-screen" data-screen="achs" hidden><h2>Achievements</h2><div class="gds-list gds-achs"></div><button class="gds-btn gds-main" data-act="back" type="button">Back</button></section>' +
@@ -236,8 +240,8 @@ const QUALITY = { auto: 0, 720: 1280, 1080: 1920, 1440: 2560, 2160: 3840 };
 const QNAME = { auto: 'Auto', 720: '720p', 1080: '1080p', 1440: '1440p', 2160: '4K' };
 
 function loadSettings() {
-  const s = { sound: true, music: true, shake: true, quality: 'auto', effects: true, difficulty: 'normal', size: 'normal' };
-  try { const j = JSON.parse(localStorage.getItem('gds4k.settings') || 'null'); if (j) { for (const k of ['sound', 'music', 'shake', 'effects']) if (typeof j[k] === 'boolean') s[k] = j[k]; if (['relaxed', 'normal', 'hard'].indexOf(j.difficulty) >= 0) s.difficulty = j.difficulty; if (['small', 'normal', 'large', 'huge'].indexOf(j.size) >= 0) s.size = j.size; if (j.quality in QUALITY) s.quality = String(j.quality); } } catch (e) {}
+  const s = { sound: true, music: true, shake: true, quality: 'auto', effects: true, difficulty: 'normal', size: 'normal', sight: 'none', contrast: false, keys: {} };
+  try { const j = JSON.parse(localStorage.getItem('gds4k.settings') || 'null'); if (j) { for (const k of ['sound', 'music', 'shake', 'effects', 'contrast']) if (typeof j[k] === 'boolean') s[k] = j[k]; if (['relaxed', 'normal', 'hard'].indexOf(j.difficulty) >= 0) s.difficulty = j.difficulty; if (['small', 'normal', 'large', 'huge'].indexOf(j.size) >= 0) s.size = j.size; if (j.quality in QUALITY) s.quality = String(j.quality); if (SIGHTS[j.sight]) s.sight = j.sight; if (j.keys && typeof j.keys === 'object') for (const q of KEYACTS) if (typeof j.keys[q[0]] === 'string' && /^[A-Za-z0-9]{1,24}$/.test(j.keys[q[0]])) s.keys[q[0]] = j.keys[q[0]]; } } catch (e) {}
   return s;
 }
 function saveSettings(s) { try { localStorage.setItem('gds4k.settings', JSON.stringify(s)); } catch (e) {} }

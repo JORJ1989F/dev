@@ -39,6 +39,8 @@ func suit(three: bool) -> void:
 		var e := InputEventKey.new()
 		e.physical_keycode = KEY_ESCAPE
 		InputMap.action_add_event("pause", e)
+		if has_node("/root/Comfort"):
+			get_node("/root/Comfort").fresh(true)
 
 
 ## Called by the 2D game when a level starts. Gives back true when it is a 3D one.
@@ -236,7 +238,7 @@ func more(card: Control) -> void:
 	if at < 0:
 		return
 	var v := card.get_child(0).get_child(0)
-	for q in [["Restart level", func(): get_tree().paused = false; Game.restart()], ["Quit to title", func(): home()]]:
+	for q in [["Restart level", func(): get_tree().paused = false; Game.restart()], ["Comfort and keys", func(): get_node("/root/Comfort").open()], ["Quit to title", func(): home()]]:
 		var b := Button.new()
 		b.text = "  " + q[0] + "  "
 		b.add_theme_font_size_override("font_size", 34)

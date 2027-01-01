@@ -14,6 +14,8 @@ func _draw() -> void:
 		return
 	var level = game.level
 	self_modulate = Color(str(level.options.light)) if str(level.options.get("light", "")) != "" else Color.WHITE
+	if game.comfort and game.comfort.contrast:
+		self_modulate = self_modulate.darkened(0.68)
 	if level.backdrop:
 		draw_texture_rect(level.backdrop, Rect2(Vector2.ZERO, size), false)
 	var view: Rect2 = game.view_box()

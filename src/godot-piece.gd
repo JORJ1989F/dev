@@ -135,9 +135,30 @@ func change(new_frame: int, new_state: String, mirror: bool, new_turn: float, si
 		queue_redraw()
 
 
+## High contrast: one clear color for each job, behind the piece and round it.
+const JOBS := {"enemy": "ff4136", "hazard": "ff4136", "spawner": "ff4136", "cannon": "ff4136", "player": "ffffff", "coin": "ffe14a", "key": "ffe14a", "life": "ffe14a", "powerup": "ffe14a", "item": "ffe14a", "goal": "3fd0ff", "checkpoint": "3fd0ff", "door": "3fd0ff", "gate": "3fd0ff", "switch": "3fd0ff", "spring": "3fd0ff", "ladder": "3fd0ff", "teleport": "3fd0ff", "lever": "3fd0ff", "npc": "3fd0ff", "solid": "c9d1dc", "platform": "c9d1dc", "crumble": "c9d1dc", "breakable": "c9d1dc", "crate": "c9d1dc"}
+
+
+func plain() -> Node:
+	if Engine.is_editor_hint() or not JOBS.has(role) or not is_inside_tree():
+		return null
+	var c := get_node_or_null("/root/Comfort")
+	return c if c and c.contrast and (depth == 1.0) else null
+
+
 func _draw() -> void:
+	var help := plain()
+	if help and not is_ground() and not art.is_empty():
+		var b := StyleBoxFlat.new()
+		b.bg_color = Color(JOBS[role], 0.34)
+		b.set_corner_radius_all(16)
+		b.set_border_width_all(7)
+		b.border_color = Color(JOBS[role])
+		draw_style_box(b, Rect2(-box / 2 - Vector2(10, 10), box + Vector2(20, 20)))
 	if is_ground():
 		draw_ground()
+		if help:
+			draw_rect(Rect2(-box / 2, box), Color(JOBS[role]), false, 6.0)
 		return
 	if Engine.is_editor_hint():
 		mirrored = flipped

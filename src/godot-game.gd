@@ -23,6 +23,7 @@ var left_over := 0.0
 var think := 0.0
 var warn := 0.0
 var low_said := false
+var comfort = null
 var run: Node = null                                    ## joins 2D and 3D levels, when the game has both
 
 ## The numbers other scripts ask for.
@@ -88,6 +89,11 @@ func _ready() -> void:
 		m.axis = a[1]
 		m.axis_value = a[2]
 		InputMap.action_add_event(a[0], m)
+	comfort = get_node_or_null("/root/Comfort")
+	if comfort:
+		comfort.fresh(false)
+		if not comfort.changed.is_connected(_redraw_all):
+			comfort.changed.connect(_redraw_all)
 	snd.setup(data.audio)
 	R = Rules.new()
 	R.CAT_BY_ID = data.kit
@@ -130,6 +136,10 @@ func _ready() -> void:
 	show_menu("title")
 
 
+func _redraw_all() -> void:
+	propagate_call("queue_redraw")
+
+
 # ---------- menus ----------
 func show_menu(kind: String) -> void:
 	state = kind
@@ -147,10 +157,14 @@ func show_menu(kind: String) -> void:
 			list = [["Play", func(): two = false; begin_run()], ["Quit", func(): get_tree().quit()]]
 			if data.get("two", false):
 				list.insert(1, ["Two players", func(): two = true; begin_run()])
+			if comfort:
+				list.insert(list.size() - 1, ["Comfort and keys", func(): comfort.open()])
 		"pause":
 			menu_title.text = "Paused"
 			menu_text.text = level.title
 			list = [["Resume", resume], ["Restart level", func(): R.score = R.score0; start(level_ix, false)], ["Quit to title", to_title]]
+			if comfort:
+				list.insert(2, ["Comfort and keys", func(): comfort.open()])
 			if can_zoom():
 				list.insert(2, ["Zoom: %d%%" % roundi(R.uz * 100), func(): R.uz = {0.5: 0.75, 0.75: 1.0, 1.0: 1.5, 1.5: 2.0}.get(snappedf(R.uz, 0.25), 0.5); show_menu("pause")])
 		"done":
@@ -468,8 +482,8 @@ func _physics_process(dt: float) -> void:
 func _two_inputs() -> void:
 	for k in {"KeyA": KEY_A, "KeyD": KEY_D, "KeyW": KEY_W, "KeyS": KEY_S, "ArrowLeft": KEY_LEFT, "ArrowRight": KEY_RIGHT, "ArrowUp": KEY_UP, "ArrowDown": KEY_DOWN}.keys():
 		R.held.erase(k)
-	for k in [["KeyA", KEY_A], ["KeyD", KEY_D], ["KeyW", KEY_W], ["KeyS", KEY_S], ["ArrowLeft", KEY_LEFT], ["ArrowRight", KEY_RIGHT], ["ArrowUp", KEY_UP], ["ArrowDown", KEY_DOWN]]:
-		if Input.is_physical_key_pressed(k[1]):
+	for k in [["KeyA", KEY_A, "left"], ["KeyD", KEY_D, "right"], ["KeyW", KEY_W, "up"], ["KeyS", KEY_S, "down"], ["ArrowLeft", KEY_LEFT], ["ArrowRight", KEY_RIGHT], ["ArrowUp", KEY_UP], ["ArrowDown", KEY_DOWN]]:
+		if comfort.down(k[2], k[1]) if comfort and k.size() > 2 else Input.is_physical_key_pressed(k[1]):
 			R.held[k[0]] = true
 	var pads := Input.get_connected_joypads()
 	R.stick_x = 0.0
