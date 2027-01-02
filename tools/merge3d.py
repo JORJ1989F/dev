@@ -427,6 +427,10 @@ func _fighters(everyone: Array, dt: float) -> void:
 \t\t\t\t\tf.velocity = Vector3.ZERO
 \t\t\t\t\tGame.play_sound("power")
 """
+gp('scripts/game.gd',
+   ("\tfor axis in plan:\n\t\tvar m := InputEventJoypadMotion.new()\n", "\tfor axis in plan:\n\t\tif not InputMap.has_action(plan[axis]):\n\t\t\tcontinue\n\t\tvar m := InputEventJoypadMotion.new()\n"),
+   ("\tfor a in [\"go\", \"back\", \"hit\", \"run\", \"jump\"]:\n\t\tfor e in", "\tfor a in [\"go\", \"back\", \"hit\", \"run\", \"jump\"].filter(func(n): return InputMap.has_action(n)):\n\t\tfor e in"),
+   ("func _help() -> String:\n\tif Input.get_connected_joypads().size() > 0:\n", "func _help() -> String:\n\tif player and \"is_fighter\" in player:\n\t\tif Input.get_connected_joypads().size() > 0:\n\t\t\treturn \"Left stick to move, A to attack, B for a special move, Y to jump, a trigger to shield, RB to throw, Start to pause\"\n\t\treturn \"A and D to move, Space to jump, J to attack, K for a special move, L to shield, U to throw. Hold W or S with J or K for other moves\"\n\tif Input.get_connected_joypads().size() > 0:\n"))
 gp('scripts/crumble.gd',
    ("\t\t\tif p and Game.state == \"play\" and p is CharacterBody3D and p.is_on_floor():\n\t\t\t\tfor i in p.get_slide_collision_count():\n\t\t\t\t\tif p.get_slide_collision(i).get_collider() == o and p.get_slide_collision(i).get_normal().y > 0.5:\n\t\t\t\t\t\tstage = 1\n\t\t\t\t\t\tt = delay\n",
     "\t\t\tvar who: Array = p.all if p and \"is_fighter\" in p else [p]\n\t\t\tfor q in who:\n\t\t\t\tif stage == 0 and q and Game.state == \"play\" and q is CharacterBody3D and q.is_on_floor():\n\t\t\t\t\tfor i in q.get_slide_collision_count():\n\t\t\t\t\t\tif q.get_slide_collision(i).get_collider() == o and q.get_slide_collision(i).get_normal().y > 0.5:\n\t\t\t\t\t\t\tstage = 1\n\t\t\t\t\t\t\tt = delay\n"))
