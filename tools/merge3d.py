@@ -332,6 +332,10 @@ gp('scripts/brawl.gd',
    ("var depth := 0.0\n", "var depth := 0.0\nvar slip := 1.0\nvar door_rest := 0.0\n"),
    ("\t_fight(dt)\n\tglobal_position.z = depth\n", "\t_fight(dt)\n\tslip = 1.0\n\tglobal_position.z = depth\n"),
    ("\t\t\t_think(dt)\n", "\t\t\t_think(dt)\n\t\t\t_climb()\n"),
+   # between two decisions a computer fighter goes on with what it was doing, as on the web. It used to stand still
+   ("\twant = {}\n\tway = Vector2.ZERO\n\tif go and", "\tif who == \"cpu\" and go:\n\t\twant = {\"shield_held\": want.get(\"shield_held\", false), \"jump_held\": want.get(\"jump_held\", false)}\n\telse:\n\t\twant = {}\n\t\tway = Vector2.ZERO\n\tif go and"),
+   ("\tvar p := global_position\n\twant = {}\n\tstrong = Vector2.ZERO\n", "\tvar p := global_position\n\tstrong = Vector2.ZERO\n"),
+   ("\tthink = lerpf(0.34, 0.05, level / 9.0) * randf_range(0.6, 1.4)\n", "\tthink = lerpf(0.34, 0.05, level / 9.0) * randf_range(0.6, 1.4)\n\twant[\"shield_held\"] = false\n"),
    ("func _slow(to: float, rate: float, dt: float) -> void:\n", "func _slow(to: float, rate: float, dt: float) -> void:\n\tif slip < 1.0 and is_on_floor():\n\t\trate *= minf(1.0, slip * 1.6)\n"),
    ("\tvar home := signf(centre.x - p.x)\n", "\tvar home := signf(centre.x - p.x)\n\tif under.is_empty() or under.position.y < p.y - 14.0:\n\t\thome = signf(_floor_near(p) - p.x)\n"),
    ("func _think(dt: float) -> void:\n", """## Where the nearest floor is: a stage can have a hole in the middle.

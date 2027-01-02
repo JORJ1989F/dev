@@ -28786,7 +28786,7 @@ let eng3 = null, ed3 = null, cur3 = '', want3 = '';
 const is3d = s => !!s && s.kind === '3d', in3d = () => is3d(S()), copyOf = v => JSON.parse(JSON.stringify(v));
 
 /* ---------- the engine ---------- */
-const BUILD9 = '10.7';                            // the same stamp is in engine3d/rt-core.js
+const BUILD9 = '10.8';                            // the same stamp is in engine3d/rt-core.js
 function stale9() {                                  // the studio was updated while this page was open: old page, new engine files
   if (project) saveNow(); const go = async function () { toast('Fetching the new files', 9000); await Promise.all(ENGINE3.map(f => fetch('engine3d/' + f, { cache: 'reload' }).catch(() => 0))); location.reload(); };
   let once = ''; try { once = sessionStorage.getItem('gds.fresh') || ''; if (once !== BUILD9) sessionStorage.setItem('gds.fresh', BUILD9); } catch (e) { once = BUILD9; }
